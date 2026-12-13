@@ -1,0 +1,60 @@
+\setchapterstyle{kao}
+\setchapterpreamble[u]{\margintoc}
+\chapter{메시지 패싱 뉴럴 네트워크}
+\labch{references}
+
+\section{공간적 접근법}
+\index{공간적 접근법}
+공간적 접근법이란 이런 것입니다. 인덱스 부분도 가나다 순으로 잘 될지 모르겠습니다.
+
+\section{메시지 패싱 프레임워크}
+메시지 패싱 프레임워크는 이러한 프레임워크입니다. 참고문헌을 사이드에 열 수도 있네요\sidecite{Ardlie2015}.
+
+James et al. \cite{James2013} 연구 확인, 참고문헌은 어떻게 해야 보이는 것일까요? 이제 잘 보이네요.
+
+\section{어텐션 메커니즘}
+안녕 나는 어텐션 메커니즘이야.
+
+\section{그래프 어텐션 네트워크}
+\labsec{hyprefs}
+
+\index{hyperreferences}
+그래프를 이용한 어텐션 메커니즘의 구현에는 그래프 어텐션 네트워크가 있어.
+
+아래와 같은 방식으로 2열 아이템을 구현할 수 있어.
+
+\begin{multicols}{2}
+\setlength{\columnseprule}{0pt}
+\begin{itemize}
+	\item Page: \Command{labpage}
+	\item Part: \Command{labpart}
+	\item Chapter: \Command{labch}
+	\item Section: \Command{labsec}
+	\item Figure: \Command{labfig}
+	\item Table: \Command{labtab}
+	\item Definition: \Command{labdef}
+	\item Assumption: \Command{labassum}
+	\item Theorem: \Command{labthm}
+	\item Proposition: \Command{labprop}
+	\item Lemma: \Command{lablemma}
+	\item Remark: \Command{labremark}
+	\item Example: \Command{labexample}
+	\item Exercise: \Command{labexercise}
+\end{itemize}
+\end{multicols}
+
+\minisec{미니 섹션}
+
+이런 방식으로 미니섹션을 구현할 수 있습니다. 확인해보세요.
+
+그런데 미니 섹션을 만들고 나면 얼라인이 엉망이 되는 듯 합니다. 한번 확인해보아야 할 문제입니다. 미니섹션으로 챕터를 끝내면 안되네요. 꼭 그렇지 않습니다. 얼라인이 엉망이면 한번 더 컴파일을 시도하면 됩니다.
+
+itemize 외에도 enumerate나 subsubsection 등의 방식도 기억해두세요.
+\subsubsection{안녕}
+이렇게 말이죠.
+
+\begin{enumerate}
+	\item 안녕
+	\item 나는
+	\item enumitem이야.
+\end{enumerate}

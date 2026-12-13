@@ -1,0 +1,48 @@
+# LaTeX build outputs (pdflatex + biber + makeindex + glossaries + nomencl)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.glg
+*.glo
+*.gls
+*.glsdefs
+*.idx
+*.ilg
+*.ind
+*.ist
+*.lof
+*.log
+*.lol
+*.lot
+*.mw
+*.nlg
+*.nlo
+*.nls
+*.out
+*.run.xml
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.xdy
+*.xdv
+_minted*/
+texput.log
+
+# Compiled book (build output; attach to a GitHub Release instead of committing)
+main.pdf
+
+# Archives
+*.zip
+
+# macOS / Windows / editor leftovers
+__MACOSX/
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+*.bak
+*.sav
+*~

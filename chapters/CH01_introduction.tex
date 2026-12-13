@@ -1,0 +1,50 @@
+\setchapterpreamble[u]{\margintoc}
+\chapter{서론}
+\labch{intro}
+
+\section{딥러닝의 역사}
+안녕하세요. 웹사이트 링크는 \url{https://sswu-prism-lab.github.io} 이렇게 넣으면 됩니다.
+
+또는 이런 식으로 \href{http://latextemplates.org/template/kaobook}{latextemplates} 하이퍼링크를 넣을 수도 있죠.
+
+\subsection{유클리드 데이터의 한계}
+안녕 \enquote{유클리드 데이터} 이거는 어떤 기능을 가지고 있는지 확인해봐야 할 것 같아.
+
+\section{기하적 딥러닝의 시작}
+\subsection{비유클리드 데이터의 등장과 시작}
+안녕 labch, labsec, refch, refsec으로 서로 상호작용할 수 있으니 잘 확인해둬.
+
+\subsection{대칭성과 불변성}
+안녕 대칭성과 불변성이 있어.
+
+\begin{description}
+	\item[대칭성] 대칭성이란 대칭적인 성질이야.\marginnote{숫자없는 사이드노트가 있다.}
+	\item[불변성] 불변성은 불변하는 성질이야.\sidenote{숫자있는 사이드노트}
+\end{description}
+
+\section{격자, 그룹, 그래프}
+안녕
+
+\section{고차원 상호작용}
+고차원 데이터의 상호작용은 중요합니다.
+
+\subsection{소셜 네트워크와 단백질 구조의 공통점과 차이점}
+안녕 단백질 구조란 이런거야. 이런 식으로 사이드에 단백질 구조 그림을 넣을수도 있어. (\reffig{marginmonalisa})
+아마 비슷한 방식으로 사이드 테이블도 가능한 것 같아.
+
+이런 글씨체도 있으니 확인해봐 \Class{scrbook}, 한글도 되나? \Class{안녕하세요}.
+
+\begin{marginfigure}[-5.5cm]
+	\includegraphics{monalisa}
+	\caption[The Mona Lisa]{The Mona Lisa.\\ 
+	\url{https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg}}
+	\labfig{marginmonalisa}
+\end{marginfigure}
+
+\marginnote[4mm]{왼쪽에 있는 4mm 키워드를 이용해서 전체적인 노트의 위치를 조정할 수 있어. 나중에 확인해봐.}
+
+유사알고리즘은 아래처럼 할 수 있을거야. \Path{algorithm}이나 \Path{알고리즘}은 글씨체가 바뀌는데 다른 기능이 있는지도 확인해봐야해.
+\begin{lstlisting}[style=kaolstplain,linewidth=1.5\textwidth]
+pdflatex main # Compile template
+makeindex main.nlo -s nomencl.ist -o main.nls # Compile nomenclature
+\end{lstlisting}
