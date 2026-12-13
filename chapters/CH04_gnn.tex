@@ -1,0 +1,130 @@
+\setchapterimage[7.5cm]{seaside}
+\setchapterpreamble[u]{\margintoc}
+%\chapter[Figures and Tables]{Figures and Tables\footnotemark[0]}
+\chapter{그래프 뉴럴 네트워크}
+
+\footnotetext{The credits for the image above the chapter title go to:
+	Bushra Feroz, CC~BY-SA~4.0, \url{https://commons.wikimedia.org/w/index.php?curid=68724647}}
+
+\section{그래프 필터}
+
+\section{그래프 컨볼루션}
+\subsection{그래프 컨볼루션 네트워크}
+
+\section{\Class{ChevNet}과 스펙트럼 필터링의 근사}
+
+확인해볼까요. (\reffig{normalmonalisa})
+
+\begin{figure}[hb]
+	\includegraphics[width=0.45\textwidth]{monalisa}
+	\caption[Mona Lisa, again]{It's Mona Lisa again. \blindtext}
+	\labfig{normalmonalisa}
+\end{figure}
+
+리스팅의 스타일을 이용해서 왼쪽에 라인 넘버가 나오게 할 수 있습니다.
+\reftab{useless}를 만드는 코드입니다. 리스팅은 자동으로 page break가 되는 듯 하네요 굿입니다.
+
+\begin{lstlisting}[caption={Caption of a listing.}]
+\begin{table}
+\begin{tabular}{ c c c c }
+	\toprule
+	col1 & col2 & col3 & col 4 \\
+	\midrule
+	\multirow{3}{4em}{Multiple row} & cell2 & cell3 & cell4\\ &
+	cell5 & cell6 & cell7 \\ &
+	cell8 & cell9 & cell10 \\
+	\multirow{3}{4em}{Multiple row} & cell2 & cell3 & cell4 \\ &
+	cell5 & cell6 & cell7 \\ &
+	cell8 & cell9 & cell10 \\
+	\bottomrule
+\end{tabular}
+\end{table}
+\end{lstlisting}
+
+\begin{table}[ht]
+\caption[A useless table]{A useless table.}
+\labtab{useless}
+\begin{tabular}{ c c c c }
+	\toprule
+	col1 & col2 & col3 & col 4 \\
+	\midrule
+	\multirow{3}{4em}{Multiple row} & cell2 & cell3 & cell4\\ &
+	cell5 & cell6 & cell7 \\ &
+	cell8 & cell9 & cell10 \\
+	\multirow{3}{4em}{Multiple row} & cell2 & cell3 & cell4 \\ &
+	cell5 & cell6 & cell7 \\ &
+	cell8 & cell9 & cell10 \\
+	\bottomrule
+\end{tabular}
+\end{table}
+
+사이드에 표를 만들수도 있습니다. \Environment{margintable}를 확인해볼까요.
+
+\begin{margintable}
+\caption[Another useless table]{Another useless table.}
+\labtab{anotheruseless}
+\raggedright
+\begin{tabular}{ c c c c }
+	\hline
+	col1 & col2 & col3 \\
+	\hline
+	\multirow{3}{4em}{Multiple row} & cell2 & cell3 \\ & cell5 & cell6 
+	\\ & cell8 & cell9 \\ \hline
+\end{tabular}
+\end{margintable}
+
+텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 텍스트를 좀 더 많이 늘려야 할 것 같습니다. 
+
+와우\todo{Improve this part.}, 이런 식으로 코멘트를 추가할 수 있네요.
+
+그림과 표를 넓게 배치할 수도 있습니다.
+
+\begin{figure*}[h!]
+	\includegraphics{seaside}
+	\caption[A wide seaside]{A wide seaside, and a wide caption.
+		Credits: By Bushra Feroz, CC BY-SA 4.0, \url{https://commons.wikimedia.org/w/index.php?curid=68724647}}
+\end{figure*}
+
+\begin{table*}[h!]
+    \caption{A wide table with invented data about three people living in the UK. Note that wide figures and tables are centered and their caption also extends into the margin.}
+    \begin{tabular}{p{2.0cm} p{2.0cm} p{2.0cm} p{2.0cm} p{2.0cm} p{2.0cm} p{1.5cm}}
+        \toprule
+        Name    & Surname   & Job       & Salary           & Age   & Height    & Country \\
+        \midrule
+        Alice   & Red       & Writer    & 4.000 \pounds    & 34    & 167 cm     & England \\
+        Bob     & White     & Bartender & 2.000 \pounds    & 24    & 180 cm     & Scotland \\
+        Drake   & Green     & Scientist & 4.000 \pounds    & 26    & 175 cm     & Wales \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+longtable을 이용해서 페이지를 넘어가는 테이블을 만들 수도 있답니다.
+아래 코드를 사용해서 아래 테이블을 얻을 수 있습니다.
+
+\begin{lstlisting}[caption=Example of a longtable]
+\begin{longtable}{|l c c|}
+    \hline
+    One & Two & Three \\
+    Left & Center & Center \\
+    \hline
+    \caption{Caption of the longtable.}
+\end{longtable}
+\end{lstlisting}
+
+\begin{longtable}{|l c c|}
+    \hline
+    One & Two & Three \\
+    Left & Center & Center \\
+    \hline
+    \caption{Caption of the longtable.}
+\end{longtable}
+
+롱테이블 캡션은 항상 테이블 너비와 맞춰서 움직이는데, 이걸 늘리고 싶다면 아래와 같이 바꾸면 된다고 합니다.
+
+\begin{lstlisting}[caption=Increasing the width of the caption of a \Environment{longtable}.]
+\floatsetup[longtable]{margins=centering,LTcapwidth=table} % Add this line before the longtable to increase the caption width
+\begin{longtable}{lp{8cm}p{5cm}p{2cm}}
+...
+\end{longtable}
+\floatsetup[longtable]{margins=raggedright,LTcapwidth=\textwidth} % Add this line after the longtable to revert the previous change
+\end{lstlisting}
