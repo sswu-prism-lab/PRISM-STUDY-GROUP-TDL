@@ -1,11 +1,388 @@
+% =====================================================================
+% CH04_gnn.tex  (본문 초안, 2026-12-13)
+% 기준 원고: Ver.0.1.3의 chapters/CH04_gnn.tex
+% - 원준 님이 잡아 두신 절·소절 제목과 순서는 그대로 두고, 빈 절만 채웠습니다.
+% - 새로 넣은 장 레이블(\labch{gnn})은 다른 장에서 참조하기 위한 것입니다.
+% - 가라테 클럽 수치와 리스팅 코드, 체비쇼프 근사 오차는 networkx와 numpy로 직접 실행해 확인했습니다.
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
+% 긴 영어 병기와 수식 때문에 줄이 넘치지 않도록 이 장에서만 줄 간격 여유를 조금 둡니다.
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{3em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{그래프 뉴럴 네트워크}
+\labch{gnn}
+
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}그}{래프} 뉴럴 네트워크\mycmt{graph neural network}는 그래프 위에서 정의된 데이터를 입력으로 받는 뉴럴 네트워크입니다. 1장에서 우리는 이미지 위의 컨볼루션이 이동 등변성이라는 귀납적 편향을 가진다는 것을 보았고, 그래프 위의 모델은 노드의 번호를 바꾸는 순열에 대해 같은 종류의 성질을 가져야 한다는 것을 보았습니다. 이 장에서는 그 요구를 만족하는 첫 번째 모델들을 다룹니다.
+
+출발점은 2장과 3장에서 준비한 도구입니다. 2장에서 우리는 원형 그래프 위의 이산 푸리에 변환의 기저가 라플라시안의 고유벡터라는 것을 보았고, 3장에서는 그래프 라플라시안이 일반적인 그래프 위에서도 신호가 얼마나 매끄러운지를 재는 도구라는 것을 보았습니다. 그렇다면 그래프 라플라시안의 고유벡터를 푸리에 기저로 삼아, 그래프 위에서도 컨볼루션을 정의할 수 있지 않을까요? 이 장은 이 질문에서 출발해 스펙트럼 그래프 컨볼루션, 그 계산을 빠르게 만드는 다항식 근사, 그리고 오늘날 가장 널리 쓰이는 그래프 컨볼루션 네트워크까지를 차례로 살펴봅니다.
+
+\begin{kaobox}[title=그래프 뉴럴 네트워크라는 이름]
+	2005년 고리\mycmt{Marco Gori}, 몬파르디니\mycmt{Gabriele Monfardini}, 스카르셀리\mycmt{Franco Scarselli}는 그래프 영역의 학습을 위한 새로운 뉴럴 모델을 제안하면서 그 이름을 그래프 뉴럴 네트워크라고 붙였고\cite{gori2005new}, 2009년 스카르셀리 등이 이 모델을 자세히 정리했습니다\cite{scarselli2009graph,wu2021comprehensive}. 이 초기 모델에서는 각 노드가 상태 벡터를 가지고, 이웃 노드들의 상태로 자신의 상태를 갱신하는 일을 상태가 더 이상 변하지 않을 때까지 반복합니다. 갱신 함수가 축소 사상\mycmt{contraction mapping}이 되도록 제약하면, 바나흐 고정점 정리에 의해 이 반복이 유일한 고정점으로 수렴한다는 것이 보장됩니다.
+
+	오늘날의 그래프 뉴럴 네트워크는 고정점까지 반복하는 대신 서로 다른 파라미터를 가진 층을 몇 개 쌓는 방식을 씁니다. 이 흐름은 2014년 브루나\mycmt{Joan Bruna} 등이 그래프 라플라시안의 고유벡터를 이용해 그래프 위의 컨볼루션을 정의하면서 시작되었고\cite{bruna2014spectral}, 2016년 디페라드\mycmt{Micha\"el Defferrard} 등의 체비쇼프 다항식 근사\cite{defferrard2016convolutional}를 거쳐 2017년 키프\mycmt{Thomas N. Kipf}와 벨링\mycmt{Max Welling}의 그래프 컨볼루션 네트워크\cite{kipf2017semi}로 이어졌습니다. 이 장은 바로 이 흐름을 따라갑니다.
+\end{kaobox}
+
+그래프 뉴럴 네트워크로 푸는 문제는 크게 세 가지로 나눌 수 있습니다\sidenote{세 문제의 예를 들면, 논문 인용 그래프에서 각 논문의 분야를 맞히는 것은 노드 분류, 사용자와 상품 사이에 앞으로 생길 구매 관계를 맞히는 것은 링크 예측, 분자 그래프를 보고 그 분자의 독성을 맞히는 것은 그래프 분류입니다.}. 노드마다 답을 내는 노드 분류\mycmt{node classification}, 두 노드 사이에 엣지가 있을지를 맞히는 링크 예측\mycmt{link prediction}, 그리고 그래프 전체에 대해 하나의 답을 내는 그래프 분류\mycmt{graph classification}입니다. 이 장에서는 주로 노드 분류를 예로 들고, 그래프 전체를 요약하는 방법은 5장에서 다룹니다.
 
 \section{그래프 필터}
+\labsec{graph-filter}
+신호 처리에서 필터\mycmt{filter}란 신호를 입력받아 원하는 성분은 남기고 원하지 않는 성분은 걸러내는 연산입니다. 소리에서 낮은 음만 남기는 저역 통과 필터나 사진의 잡음을 줄이는 흐림 필터가 그 예입니다. 1장에서 본 이미지 컨볼루션도 학습 가능한 필터의 일종입니다. 이 절에서는 그래프 위의 신호에 대해 필터를 정의합니다.
+
+\subsection*{그래프 신호와 주파수}
+\begin{definition}[그래프 신호\mycmt{graph signal}]
+	그래프 $\mathcal{G}=(V,E)$ 위의 신호는 각 노드에 실수를 하나씩 대응시키는 함수 $x:V\to\mathbb{R}$이다. 노드에 $1$부터 $n$까지 번호를 붙이면 신호는 벡터 $\mathbf{x}\in\mathbb{R}^n$으로 쓸 수 있다. 각 노드가 $d$개의 값을 가지면 신호는 행렬 $\mathbf{X}\in\mathbb{R}^{n\times d}$이 되고, 그 $u$번째 행 $\mathbf{x}_u$를 노드 $u$의 특징 벡터\mycmt{feature vector}라고 한다.
+\end{definition}
+\index{그래프 신호}
+
+2장에서 본 $\mathbb{R}^V$가 바로 그래프 신호들의 벡터 공간입니다. 뇌파 데이터라면 각 전극이 노드이고, 한 시점에 전극마다 측정된 전압이 그래프 신호가 됩니다. 인용 그래프라면 각 논문이 노드이고, 논문의 초록에 어떤 단어들이 들어 있는지를 나타내는 벡터가 노드의 특징 벡터가 됩니다.
+
+시간에 따라 변하는 신호에서 `주파수'는 신호가 얼마나 빨리 진동하는지를 나타냅니다. 그래프 신호에서는 시간 축이 없으므로, 대신 \emph{이웃한 노드 사이에서 신호가 얼마나 크게 변하는지}를 진동의 척도로 삼습니다. 3장의 식 \eqref{eq:dirichlet-energy}에서 본 디리클레 에너지
+\begin{equation}
+	\mathbf{x}^\top\mathbf{L}\mathbf{x}=\sum_{\{u,v\}\in E}(x_u-x_v)^2
+\end{equation}
+가 바로 그 척도입니다. 이웃한 노드끼리 값이 비슷한 신호는 에너지가 작고, 이웃끼리 값이 크게 다른 신호는 에너지가 큽니다.
+
+라플라시안 $\mathbf{L}$은 대칭 행렬이므로 2장의 스펙트럼 정리(정리 \ref{thm:spectral})에 의해 정규직교 고유벡터 $\mathbf{u}_1,\ldots,\mathbf{u}_n$으로 대각화됩니다. 고윳값을 $0=\lambda_1\le\lambda_2\le\cdots\le\lambda_n$으로 정렬하면, 단위 고유벡터 $\mathbf{u}_k$의 디리클레 에너지는
+\begin{equation}
+	\mathbf{u}_k^\top\mathbf{L}\mathbf{u}_k=\lambda_k\mathbf{u}_k^\top\mathbf{u}_k=\lambda_k
+\end{equation}
+입니다. 즉 고윳값이 작은 고유벡터일수록 그래프 위에서 천천히 변하고, 고윳값이 큰 고유벡터일수록 빠르게 진동합니다. 2장의 원형 그래프에서는 고윳값 $\lambda_k=4\sin^2(\pi k/n)$이 정확히 $k$번째 주파수에 대응했습니다(식 \eqref{eq:cycle-laplacian-eigen}). 일반적인 그래프에서도 라플라시안의 고윳값을 주파수처럼 읽을 수 있는 것입니다.
+
+\begin{definition}[그래프 푸리에 변환\mycmt{graph Fourier transform}]
+	라플라시안의 고유분해를 $\mathbf{L}=\mathbf{U}\boldsymbol{\Lambda}\mathbf{U}^\top$이라 하자. 여기서 $\mathbf{U}=[\mathbf{u}_1\,\cdots\,\mathbf{u}_n]$은 직교 행렬이고 $\boldsymbol{\Lambda}=\operatorname{diag}(\lambda_1,\ldots,\lambda_n)$이다. 그래프 신호 $\mathbf{x}$의 그래프 푸리에 변환과 그 역변환은 다음과 같다.
+	\begin{equation}
+		\hat{\mathbf{x}}=\mathbf{U}^\top\mathbf{x},\qquad\mathbf{x}=\mathbf{U}\hat{\mathbf{x}}=\sum_{k=1}^{n}\hat{x}_k\mathbf{u}_k
+		\labeq{gft}
+	\end{equation}
+\end{definition}
+\index{그래프 푸리에 변환}
+
+$\hat{x}_k=\mathbf{u}_k^\top\mathbf{x}$는 신호 $\mathbf{x}$에 $k$번째 주파수 성분이 얼마나 들어 있는지를 나타냅니다. $\mathbf{U}$가 직교 행렬이므로 이 변환은 신호의 길이를 바꾸지 않고, 정보를 잃지 않고 되돌릴 수 있습니다\sidenote{고윳값이 겹치면 고유벡터를 고르는 방법이 하나로 정해지지 않고, 겹치지 않더라도 각 고유벡터의 부호는 마음대로 바꿀 수 있습니다. 따라서 그래프 푸리에 기저는 그래프마다, 심지어 같은 그래프에서도 계산할 때마다 달라질 수 있습니다. 이 점은 뒤에서 스펙트럼 방법의 약점이 됩니다.}. 라플라시안 대신 3장의 정규화 라플라시안 $\mathbf{L}_{\mathrm{sym}}$을 써도 같은 이야기가 성립하며, 이때는 모든 고윳값이 $[0,2]$ 구간에 들어갑니다.
+
+\subsection*{스펙트럼 필터}
+2장에서 우리는 원형 그래프 위의 컨볼루션이 푸리에 변환 뒤에는 단순한 곱셈이 된다는 것을 보았습니다. 이를 거꾸로 이용하면, 일반적인 그래프에서도 \emph{주파수 성분마다 정해진 값을 곱하는 연산}을 컨볼루션으로 정의할 수 있습니다.
+
+\begin{definition}[스펙트럼 필터\mycmt{spectral filter}]
+	함수 $\hat{g}:\mathbb{R}\to\mathbb{R}$에 대해, 그래프 신호 $\mathbf{x}$에 다음과 같이 작용하는 연산을 주파수 응답\mycmt{frequency response}이 $\hat{g}$인 스펙트럼 필터라고 한다.
+	\begin{equation}
+		\mathbf{y}=\mathbf{U}\,\hat{g}(\boldsymbol{\Lambda})\,\mathbf{U}^\top\mathbf{x}=\hat{g}(\mathbf{L})\,\mathbf{x},\qquad\hat{g}(\boldsymbol{\Lambda})=\operatorname{diag}\bigl(\hat{g}(\lambda_1),\ldots,\hat{g}(\lambda_n)\bigr)
+		\labeq{spectral-filter}
+	\end{equation}
+\end{definition}
+\index{스펙트럼 필터}\index{주파수 응답}
+
+식 \eqref{eq:spectral-filter}은 세 단계로 읽을 수 있습니다. 먼저 $\mathbf{U}^\top$으로 신호를 주파수 성분으로 분해하고, $k$번째 성분에 $\hat{g}(\lambda_k)$를 곱한 뒤, $\mathbf{U}$로 다시 노드 위의 신호로 되돌립니다. 2장의 스펙트럼 정리를 읽던 방식과 똑같습니다. $\hat{g}$가 작은 $\lambda$에서 크고 큰 $\lambda$에서 작으면 매끄러운 성분만 남기는 저역 통과 필터\mycmt{low-pass filter}가 되고, 그 반대면 빠르게 변하는 성분을 남기는 고역 통과 필터\mycmt{high-pass filter}가 됩니다(\reffig{frequency-response}).
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[x=2.6cm, y=1.6cm]
+		\draw[->, gray] (0,0) -- (2.2,0) node[right, black] {$\lambda$};
+		\draw[->, gray] (0,-1.1) -- (0,1.25) node[above, black] {$\hat{g}(\lambda)$};
+		\foreach \t in {0,1,2} \draw[gray] (\t,0.03) -- (\t,-0.03) node[below, black, font=\small] {$\t$};
+		\foreach \t in {-1,1} \draw[gray] (0.03,\t) -- (-0.03,\t) node[left, black, font=\small] {$\t$};
+		\draw[prismB, line width=1pt, domain=0:2, samples=60] plot (\x, {exp(-2*\x)});
+		\draw[prismR, line width=1pt, domain=0:2] plot (\x, {1-\x});
+		\draw[prismG, line width=1pt, domain=0:2] plot (\x, {\x/2});
+		\node[prismB, font=\small, anchor=west] at (0.55,0.62) {$e^{-2\lambda}$};
+		\node[prismR, font=\small, anchor=west] at (1.55,-0.38) {$1-\lambda$};
+		\node[prismG, font=\small, anchor=west] at (1.62,0.98) {$\lambda/2$};
+	\end{tikzpicture}
+	\caption[세 가지 필터의 주파수 응답]{정규화 라플라시안의 고윳값 구간 $[0,2]$에서 본 세 필터의 주파수 응답. 열 커널 $e^{-2\lambda}$(파랑)와 $1-\lambda$(빨강)는 낮은 주파수를 남기는 저역 통과 필터이고, $\lambda/2$(초록)는 높은 주파수를 남기는 고역 통과 필터입니다. 빨간 직선은 이 장의 뒤에서 볼 그래프 컨볼루션 네트워크의 주파수 응답과 같은 모양입니다.}
+	\labfig{frequency-response}
+\end{figure}
+
+\begin{example}[열 확산]
+	\labexample{heat-kernel}
+	주파수 응답이 $\hat{g}(\lambda)=e^{-t\lambda}$ $(t>0)$인 필터 $e^{-t\mathbf{L}}$을 열 커널\mycmt{heat kernel}이라 한다. 그래프 위의 열 방정식
+	\begin{equation*}
+		\frac{d\mathbf{x}(t)}{dt}=-\mathbf{L}\mathbf{x}(t)
+	\end{equation*}
+	의 해는 $\mathbf{x}(t)=e^{-t\mathbf{L}}\mathbf{x}(0)$이다. 3장의 식 \eqref{eq:laplacian-action}에 따르면 $-(\mathbf{L}\mathbf{x})_u=\sum_{v\in\mathcal{N}(u)}(x_v-x_u)$이므로, 각 노드의 값은 이웃보다 높으면 내려가고 낮으면 올라간다. 시간이 흐를수록 높은 주파수 성분은 $e^{-t\lambda_k}$의 비율로 빠르게 사라지고, $\lambda_1=0$에 대응하는 성분만 남는다. 그래프가 연결되어 있으면 이 성분은 상수 벡터이므로, 결국 모든 노드의 값이 처음 값들의 평균으로 같아진다. 노드 위의 측정값에 섞인 잡음을 줄일 때 이런 저역 통과 필터를 쓴다.
+\end{example}
+\index{열 커널}
+
+\subsection*{다항식 필터}
+스펙트럼 필터는 깔끔하지만 계산이 비쌉니다. $\mathbf{U}$를 얻으려면 고유분해에 $O(n^3)$의 계산이 필요하고, $\mathbf{U}$는 대부분의 원소가 $0$이 아닌 밀집 행렬이라 신호 하나를 거르는 데에도 $O(n^2)$의 곱셈이 듭니다. 노드가 수백만 개인 그래프에서는 쓸 수 없는 방법입니다.
+
+주파수 응답 $\hat{g}$를 다항식 $\hat{g}(\lambda)=\sum_{k=0}^{K}\theta_k\lambda^k$로 제한하면 이 문제가 사라집니다. $\mathbf{L}^k=\mathbf{U}\boldsymbol{\Lambda}^k\mathbf{U}^\top$이므로
+\begin{equation}
+	\hat{g}(\mathbf{L})=\mathbf{U}\Bigl(\sum_{k=0}^{K}\theta_k\boldsymbol{\Lambda}^k\Bigr)\mathbf{U}^\top=\sum_{k=0}^{K}\theta_k\mathbf{L}^k
+\end{equation}
+가 되어 고유분해 없이 라플라시안을 반복해서 곱하는 것만으로 필터를 계산할 수 있습니다. 라플라시안은 $0$이 아닌 원소가 $n+2m$개뿐인 희소 행렬이므로, $\mathbf{L}\mathbf{x}$ 한 번에 $O(m)$의 계산이면 충분합니다.
+
+이 아이디어는 라플라시안이 아닌 다른 행렬에도 똑같이 적용됩니다. 그래프 신호 처리에서는 이웃 사이에서만 값을 옮기는 행렬을 일반적으로 다룹니다\cite{sandryhaila2013discrete,ortega2018graph}.
+
+\begin{definition}[그래프 이동 연산자\mycmt{graph shift operator}]
+	행렬 $\mathbf{S}\in\mathbb{R}^{n\times n}$가 $u\neq v$이고 $\{u,v\}\notin E$일 때마다 $S_{uv}=0$을 만족하면 $\mathbf{S}$를 그래프 $\mathcal{G}$의 이동 연산자라고 한다.
+\end{definition}
+\index{그래프 이동 연산자}
+
+인접 행렬 $\mathbf{A}$, 라플라시안 $\mathbf{L}$, 정규화 라플라시안 $\mathbf{L}_{\mathrm{sym}}$이 모두 그래프 이동 연산자입니다. `이동'이라는 이름은 시계열 신호 처리에서 왔습니다\sidenote{2장에서 본 원형 이동 행렬 $\mathbf{S}$, 즉 $(\mathbf{S}\mathbf{f})_k=f_{k-1}$은 방향이 있는 원형 그래프의 인접 행렬입니다. 시간 축의 한 칸 이동이 그래프 위에서는 `이웃으로 한 칸 옮기기'가 되는 셈입니다.}.
+
+\begin{definition}[다항식 그래프 필터\mycmt{polynomial graph filter}]
+	그래프 이동 연산자 $\mathbf{S}$와 계수 $h_0,\ldots,h_K\in\mathbb{R}$에 대해 다음 행렬을 $K$차 다항식 그래프 필터라고 한다.
+	\begin{equation}
+		\mathbf{H}(\mathbf{S})=\sum_{k=0}^{K}h_k\mathbf{S}^k
+		\labeq{polynomial-filter}
+	\end{equation}
+\end{definition}
+\index{다항식 그래프 필터}
+
+다항식 필터에는 두 가지 중요한 성질이 있습니다. 첫째는 \emph{지역성}입니다.
+
+\begin{proposition}[다항식 필터의 지역성]
+	\labprop{filter-locality}
+	$\mathbf{H}(\mathbf{S})$가 $K$차 다항식 그래프 필터이고 두 노드 $u,v$ 사이의 거리가 $K$보다 크면 $\mathbf{H}(\mathbf{S})_{uv}=0$이다. 따라서 $\mathbf{y}=\mathbf{H}(\mathbf{S})\mathbf{x}$의 $u$번째 값 $y_u$는 $u$에서 거리 $K$ 이내에 있는 노드들의 값만으로 정해진다.
+\end{proposition}
+\begin{proof}
+	$(\mathbf{S}^k)_{uv}=\sum_{w_1,\ldots,w_{k-1}}S_{uw_1}S_{w_1w_2}\cdots S_{w_{k-1}v}$이다. 3장의 명제 \ref{prop:walk-count}를 증명할 때처럼, 합의 각 항이 $0$이 아니려면 이웃한 두 첨자가 같거나 엣지로 이어져 있어야 한다. 같은 노드에 머무르는 걸음을 빼면 이런 항은 $u$에서 $v$로 가는 길이 $k$ 이하의 보행에 대응한다. 거리가 $K$보다 크면 길이 $K$ 이하의 보행이 없으므로 $k\le K$인 모든 항이 $0$이다.
+\end{proof}
+
+둘째는 1장에서 그래프 위의 모델에 요구했던 \emph{순열 등변성}입니다. 노드의 번호를 순열 행렬 $\mathbf{P}$로 바꾸면 인접 행렬은 $\mathbf{P}\mathbf{A}\mathbf{P}^\top$이 되고(식 \eqref{eq:adjacency-permutation}), 신호는 $\mathbf{P}\mathbf{x}$가 됩니다.
+
+\begin{proposition}[다항식 필터의 순열 등변성]
+	\labprop{filter-equivariance}
+	임의의 순열 행렬 $\mathbf{P}$에 대해 $\mathbf{H}(\mathbf{P}\mathbf{S}\mathbf{P}^\top)\,\mathbf{P}\mathbf{x}=\mathbf{P}\,\mathbf{H}(\mathbf{S})\,\mathbf{x}$이다.
+\end{proposition}
+\begin{proof}
+	순열 행렬은 직교 행렬이므로 $\mathbf{P}^\top\mathbf{P}=\mathbf{I}$이다. 따라서 $(\mathbf{P}\mathbf{S}\mathbf{P}^\top)^k=\mathbf{P}\mathbf{S}^k\mathbf{P}^\top$이고, $\mathbf{H}(\mathbf{P}\mathbf{S}\mathbf{P}^\top)\mathbf{P}\mathbf{x}=\sum_k h_k\mathbf{P}\mathbf{S}^k\mathbf{P}^\top\mathbf{P}\mathbf{x}=\mathbf{P}\mathbf{H}(\mathbf{S})\mathbf{x}$이다.
+\end{proof}
+
+노드의 번호를 바꾼 다음 필터를 적용하든, 필터를 적용한 다음 번호를 바꾸든 결과가 같다는 뜻입니다. 즉 다항식 필터는 노드에 번호를 어떻게 붙였는지와 상관없이 그래프의 구조만으로 동작합니다. 이 두 성질은 1장에서 본 이미지 컨볼루션의 두 성질, 즉 작은 커널에서 오는 지역성과 이동 등변성을 그대로 옮겨 온 것입니다.
+
+노드가 여러 개의 값을 가질 때에는 입력 $\mathbf{X}\in\mathbb{R}^{n\times d}$에 대해 계수 $h_k$ 대신 행렬 $\boldsymbol{\Theta}_k\in\mathbb{R}^{d\times d'}$를 써서
+\begin{equation}
+	\mathbf{Y}=\sum_{k=0}^{K}\mathbf{S}^k\mathbf{X}\boldsymbol{\Theta}_k
+	\labeq{multichannel-filter}
+\end{equation}
+로 확장합니다. $\mathbf{S}^k$가 노드 방향으로 정보를 섞고, $\boldsymbol{\Theta}_k$가 특징 방향으로 정보를 섞습니다. 이미지 컨볼루션에서 입력 채널 $d$개를 출력 채널 $d'$개로 바꾸는 것과 같은 구조입니다.
 
 \section{그래프 컨볼루션}
+\labsec{graph-conv}
+그래프 필터의 계수를 데이터로부터 학습하면 그래프 컨볼루션 층\mycmt{graph convolution layer}이 됩니다. 처음으로 이런 층을 제안한 브루나 등은 스펙트럼 필터의 주파수 응답 자체를 파라미터로 두었습니다\cite{bruna2014spectral}.
+\begin{equation}
+	\mathbf{y}=\sigma\bigl(\mathbf{U}\operatorname{diag}(\boldsymbol{\theta})\,\mathbf{U}^\top\mathbf{x}\bigr),\qquad\boldsymbol{\theta}\in\mathbb{R}^n
+	\labeq{spectral-cnn}
+\end{equation}
+여기서 $\sigma$는 1장에서 본 활성 함수입니다. 이 방법은 그래프 위의 컨볼루션을 처음으로 학습 가능하게 만들었지만, 네 가지 문제가 있습니다.
+\begin{itemize}
+	\item \textbf{계산량}: 고유분해에 $O(n^3)$, 매번의 순전파에 $O(n^2)$이 든다.
+	\item \textbf{지역성이 없음}: $\boldsymbol{\theta}$를 마음대로 정하면 필터가 그래프 전체에 퍼진다\sidenote{브루나 등은 이 문제를 줄이기 위해 $\boldsymbol{\theta}$가 주파수 축에서 매끄럽게 변하도록 제약했습니다. 주파수 응답이 매끄러울수록 필터가 노드 위에서 좁게 모인다는 성질을 이용한 것입니다.}.
+	\item \textbf{파라미터 수}: 필터 하나에 노드 수만큼의 파라미터가 필요하다.
+	\item \textbf{그래프에 묶임}: $\theta_k$는 특정 그래프의 $k$번째 고유벡터에 곱하는 값이므로, 다른 그래프에서는 같은 필터를 쓸 수 없다.
+\end{itemize}
+
+앞 절의 다항식 필터는 처음 세 문제를 한꺼번에 해결합니다. $K$차 다항식 필터는 파라미터가 $K+1$개이고, 거리 $K$ 이내의 노드만 보며, 희소 행렬 곱셈 $K$번으로 계산됩니다. 네 번째 문제도 상당 부분 풀립니다. $\sum_k h_k\mathbf{S}^k$는 어떤 그래프의 이동 연산자에 대해서도 정의되므로, 한 그래프에서 학습한 계수를 다른 그래프에 그대로 적용할 수 있습니다.
+
 \subsection{그래프 컨볼루션 네트워크}
+키프와 벨링은 가장 단순한 다항식 필터, 즉 $1$차 필터에 파라미터를 하나만 둔 층을 여러 개 쌓는 방법을 제안했습니다\cite{kipf2017semi}. 이것이 그래프 컨볼루션 네트워크\mycmt{graph convolutional network}, 줄여서 \texttt{GCN}입니다.
+
+\begin{definition}[그래프 컨볼루션 네트워크의 층]
+	인접 행렬에 자기 고리를 더한 행렬을 $\tilde{\mathbf{A}}=\mathbf{A}+\mathbf{I}$, 그 차수 행렬을 $\tilde{\mathbf{D}}=\operatorname{diag}(\tilde{\mathbf{A}}\mathbf{1})$라 하고, 정규화된 행렬을
+	\begin{equation}
+		\hat{\mathbf{A}}=\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\tilde{\mathbf{D}}^{-1/2}
+		\labeq{gcn-normalized-adjacency}
+	\end{equation}
+	라 하자. $l$번째 층의 입력을 $\mathbf{H}^{(l)}\in\mathbb{R}^{n\times d_l}$이라 할 때 \texttt{GCN}의 층은 다음과 같다.
+	\begin{equation}
+		\mathbf{H}^{(l+1)}=\sigma\bigl(\hat{\mathbf{A}}\mathbf{H}^{(l)}\mathbf{W}^{(l)}\bigr)
+		\labeq{gcn}
+	\end{equation}
+	여기서 $\mathbf{W}^{(l)}\in\mathbb{R}^{d_l\times d_{l+1}}$은 학습되는 가중치이고, 첫 층의 입력은 노드 특징 행렬 $\mathbf{H}^{(0)}=\mathbf{X}$이다.
+\end{definition}
+\index{그래프 컨볼루션 네트워크}
+
+식 \eqref{eq:gcn}을 노드 하나의 입장에서 다시 쓰면 의미가 더 잘 보입니다. $\tilde{d}_u=d_u+1$을 자기 고리를 포함한 차수라 하면
+\begin{equation}
+	\mathbf{h}_u^{(l+1)}=\sigma\Bigl(\mathbf{W}^{(l)\top}\sum_{v\in\mathcal{N}(u)\cup\{u\}}\frac{1}{\sqrt{\tilde{d}_u\tilde{d}_v}}\,\mathbf{h}_v^{(l)}\Bigr)
+	\labeq{gcn-node}
+\end{equation}
+입니다. 각 노드는 자기 자신과 이웃들의 특징 벡터를 가중 평균하고, 모든 노드가 함께 쓰는 선형 변환 $\mathbf{W}^{(l)}$을 적용한 뒤 활성 함수를 통과시킵니다. 이미지 컨볼루션에서 같은 커널을 모든 픽셀 위치에 쓰듯이, \texttt{GCN}에서는 같은 $\mathbf{W}^{(l)}$을 모든 노드에 씁니다.
+
+정규화 계수 $1/\sqrt{\tilde{d}_u\tilde{d}_v}$에는 이유가 있습니다. 정규화 없이 이웃의 특징을 그냥 더하면, 이웃이 많은 노드일수록 값이 커져 층을 지날 때마다 노드마다 크기가 제각각이 됩니다\sidenote{정규화 방법은 이것 하나만 있는 것이 아닙니다. 행 정규화 $\tilde{\mathbf{D}}^{-1}\tilde{\mathbf{A}}$를 쓰면 정확히 이웃들의 평균을 구하게 되며, 이는 각 노드에서 이웃 중 하나로 무작위로 옮겨 가는 무작위 보행의 전이 행렬과 같습니다. 대칭 정규화는 이 행렬과 닮음 관계에 있어 고윳값이 같으면서도 대칭 행렬이라는 장점이 있습니다.}. 자기 고리를 더하는 이유는 이웃의 정보를 모으면서도 자기 자신의 정보를 잃지 않기 위해서입니다.
+
+\paragraph{주파수 영역에서 본 GCN} 자기 고리를 더한 그래프의 정규화 라플라시안을 $\tilde{\mathbf{L}}_{\mathrm{sym}}=\mathbf{I}-\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\tilde{\mathbf{D}}^{-1/2}$라 하면 $\hat{\mathbf{A}}=\mathbf{I}-\tilde{\mathbf{L}}_{\mathrm{sym}}$입니다. 즉 $\hat{\mathbf{A}}$는 주파수 응답이 $\hat{g}(\tilde{\lambda})=1-\tilde{\lambda}$인 스펙트럼 필터이며, \reffig{frequency-response}의 빨간 직선처럼 낮은 주파수를 남기고 높은 주파수를 줄이는 저역 통과 필터입니다. \texttt{GCN}의 층을 지날 때마다 노드의 특징은 이웃들과 비슷해지는 쪽으로 매끄러워집니다. 이웃한 노드끼리 같은 클래스에 속하는 경우가 많은 그래프에서는 이것이 잡음을 줄여 분류를 돕지만, 층을 너무 많이 쌓으면 모든 노드가 구별되지 않을 만큼 비슷해지는 문제가 생깁니다. 이 오버스무딩 현상은 6장에서 다룹니다.
+
+\paragraph{재정규화의 효과} 자기 고리를 더하기 전의 행렬 $\mathbf{I}+\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}=2\mathbf{I}-\mathbf{L}_{\mathrm{sym}}$을 대신 쓰면 어떨까요? 정규화 라플라시안의 고윳값이 $[0,2]$에 있으므로 이 행렬의 고윳값도 $[0,2]$에 있고, 가장 매끄러운 성분은 층을 지날 때마다 $2$배가 됩니다. 층을 쌓으면 값이 폭발하거나 기울기가 사라질 수 있습니다. 키프와 벨링은 이를 막기 위해 자기 고리를 미리 더한 뒤 정규화하는 재정규화 기법\mycmt{renormalization trick}을 썼습니다\cite{kipf2017semi}. 3장의 가라테 클럽 그래프(예제 \ref{example:karate})에서 직접 계산해 보면, $\mathbf{I}+\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}$의 고윳값은 약 $0.285$부터 $2$까지인 반면, $\hat{\mathbf{A}}$의 고윳값은 약 $-0.420$부터 $1$까지로 모두 절댓값이 $1$ 이하입니다\sidenote{자기 고리를 더하면 정규화 라플라시안의 가장 큰 고윳값이 줄어든다는 것은 우 등이 증명했습니다\cite{wu2019simplifying}. 그래서 $\hat{\mathbf{A}}$의 고윳값은 $(-1,1]$ 구간에 들어갑니다.}.
+\index{재정규화 기법}
+
+\paragraph{준지도 노드 분류} \texttt{GCN}이 처음 쓰인 문제는 일부 노드에만 정답이 있는 준지도\mycmt{semi-supervised} 노드 분류입니다. 두 층짜리 \texttt{GCN}은
+\begin{equation}
+	\mathbf{Z}=\operatorname{softmax}\Bigl(\hat{\mathbf{A}}\,\operatorname{ReLU}\bigl(\hat{\mathbf{A}}\mathbf{X}\mathbf{W}^{(0)}\bigr)\mathbf{W}^{(1)}\Bigr)
+	\labeq{gcn-two-layer}
+\end{equation}
+이고, 소프트맥스는 각 행마다 따로 계산합니다. $Z_{uc}$는 노드 $u$가 클래스 $c$에 속할 확률의 추정값이 됩니다. 학습에는 정답이 있는 노드들의 집합 $\mathcal{Y}_L$에 대한 교차 엔트로피
+\begin{equation}
+	\mathcal{L}=-\sum_{u\in\mathcal{Y}_L}\sum_{c=1}^{C}Y_{uc}\ln Z_{uc}
+\end{equation}
+만을 씁니다. 정답이 없는 노드도 $\hat{\mathbf{A}}$를 통해 이웃의 특징을 전해 주므로 학습에 간접적으로 참여합니다.
+
+\begin{margintable}
+	\centering
+	\small
+	\setlength{\tabcolsep}{3pt}
+	\begin{tabular}{@{}lccc@{}}
+		\toprule
+		& 노드 & 클래스 & 정확도 \\
+		\midrule
+		Citeseer & 3,327 & 6 & 70.3 \\
+		Cora & 2,708 & 7 & 81.5 \\
+		Pubmed & 19,717 & 3 & 79.0 \\
+		\bottomrule
+	\end{tabular}
+	\caption[GCN의 인용 그래프 분류 정확도]{세 인용 그래프에서 두 층 \texttt{GCN}의 노드 분류 정확도(\%)\cite{kipf2017semi}. 클래스마다 정답 노드를 20개씩만 주고 학습했습니다.}
+	\labtab{gcn-citation}
+\end{margintable}
+
+키프와 벨링은 논문을 노드로, 인용 관계를 엣지로, 초록에 나오는 단어를 특징으로 둔 인용 그래프에서 이 모델을 실험했습니다. 클래스마다 정답 노드를 20개씩만 주었는데도, \reftab{gcn-citation}처럼 당시의 다른 방법들보다 높은 정확도를 보였습니다\cite{kipf2017semi}. 한 층의 계산량은 엣지 수에 비례하므로 큰 그래프에도 쓸 수 있습니다\sidenote{정확히는 $\hat{\mathbf{A}}$의 $0$이 아닌 원소가 $n+2m$개이므로 $\hat{\mathbf{A}}(\mathbf{H}\mathbf{W})$의 계산량은 $O(nd_ld_{l+1}+md_{l+1})$입니다.}. 다만 이 설정에서는 학습할 때 시험용 노드의 특징까지 포함한 그래프 전체를 보기 때문에, 학습 때 없던 새 노드나 새 그래프에 바로 쓰기는 어렵습니다. 이런 방식을 전이적\mycmt{transductive} 학습이라 하고, 새 노드에도 쓸 수 있는 귀납적\mycmt{inductive} 학습은 5장에서 다룹니다.
+
+\texttt{GCN}의 순전파는 아래 코드처럼 몇 줄로 쓸 수 있습니다. 실제로는 PyTorch Geometric 같은 라이브러리가 제공하는 층을 쓰는 것이 편리합니다\cite{fey2019fast}.
+
+\begin{lstlisting}[language=Python, caption={가라테 클럽 그래프 위에서 두 층 GCN의 순전파}, label={lst:gcn-forward}, basicstyle=\ttfamily\small, columns=fullflexible]
+import numpy as np
+import networkx as nx
+
+G = nx.karate_club_graph()
+A = nx.to_numpy_array(G, weight=None)      # unweighted adjacency
+n = A.shape[0]
+
+# renormalization trick: A_hat = D~^{-1/2} (A + I) D~^{-1/2}
+A_tilde = A + np.eye(n)
+d_inv_sqrt = A_tilde.sum(axis=1) ** -0.5
+A_hat = d_inv_sqrt[:, None] * A_tilde * d_inv_sqrt[None, :]
+print(np.linalg.eigvalsh(A_hat)[[0, -1]])  # about [-0.420, 1.000]
+
+rng = np.random.default_rng(0)
+X = np.eye(n)                              # one-hot features
+W0 = rng.normal(scale=0.1, size=(n, 16))
+W1 = rng.normal(scale=0.1, size=(16, 2))
+
+H = np.maximum(A_hat @ X @ W0, 0)          # layer 1: ReLU
+logits = A_hat @ H @ W1                    # layer 2
+Z = np.exp(logits) / np.exp(logits).sum(axis=1, keepdims=True)
+print(Z.shape)                             # (34, 2)
+\end{lstlisting}
+
+노드 특징이 따로 없을 때에는 위 코드처럼 각 노드를 원-핫 벡터로 두기도 합니다. 이 경우 첫 층의 $\mathbf{X}\mathbf{W}^{(0)}=\mathbf{W}^{(0)}$는 노드마다 학습되는 임베딩 벡터가 됩니다.
+
+\texttt{GCN}이 잘 동작하는 이유가 무엇일까요? 우 등은 \texttt{GCN}에서 층 사이의 활성 함수를 모두 빼고 $\operatorname{softmax}(\hat{\mathbf{A}}^K\mathbf{X}\mathbf{W})$만 남긴 단순화 모델로도 인용 그래프에서 비슷한 정확도를 얻을 수 있음을 보였습니다\cite{wu2019simplifying}. 이 결과는 \texttt{GCN}의 성능 상당 부분이 $\hat{\mathbf{A}}$를 여러 번 곱하는 저역 통과 필터링에서 온다는 것을 보여 줍니다.
 
 \section{\Class{ChebNet}과 스펙트럼 필터링의 근사}
+% [검토 메모] 절 제목의 ChevNet을 ChebNet으로 고쳤습니다(체비쇼프 다항식에서 딴 이름, 저장소 PR #8과 같음).
+\labsec{chebnet}
+앞 절의 \texttt{GCN}은 $1$차 필터만 씁니다. 더 정교한 주파수 응답, 예를 들어 \reffig{frequency-response}의 열 커널 같은 필터를 쓰고 싶다면 어떻게 해야 할까요? 다항식 필터는 계산이 빠르므로, 원하는 주파수 응답 $\hat{g}$를 다항식으로 잘 근사할 수만 있으면 됩니다. 디페라드 등은 이를 위해 체비쇼프 다항식을 썼고\cite{defferrard2016convolutional}, 이후의 문헌에서는 이 모델을 흔히 \Class{ChebNet}이라고 부릅니다\sidenote{디페라드 등은 필터와 함께 그래프를 단계적으로 성기게 만드는 풀링 방법도 제안했습니다. 이미지 CNN에서 해상도를 줄여 가며 특징을 모으는 것을 그래프 위에서 흉내 낸 것입니다.}. 같은 방법은 그 전에 해먼드 등이 그래프 위의 웨이블릿을 빠르게 계산하는 데 썼습니다\cite{hammond2011wavelets}.
 
+$\hat{g}(\lambda)=\sum_k\theta_k\lambda^k$처럼 거듭제곱을 그대로 쓰는 것은 수치적으로 좋지 않습니다. $\lambda^k$는 $\lambda$가 $1$보다 크면 $k$에 따라 폭발하고 $1$보다 작으면 $0$으로 사라지므로, 계수를 조금만 바꿔도 필터가 크게 달라지고 학습이 불안정해집니다. 체비쇼프 다항식은 이 문제가 없는 다항식 기저입니다.
 
+\begin{definition}[체비쇼프 다항식\mycmt{Chebyshev polynomial}]
+	다음 점화식으로 정의되는 다항식 $T_k$를 $k$차 체비쇼프 다항식이라 한다.
+	\begin{equation}
+		\begin{gathered}
+			T_0(x)=1,\qquad T_1(x)=x,\\
+			T_k(x)=2x\,T_{k-1}(x)-T_{k-2}(x)\quad(k\ge2)
+		\end{gathered}
+		\labeq{chebyshev-recurrence}
+	\end{equation}
+\end{definition}
+\index{체비쇼프 다항식}
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}[x=1.75cm, y=1.3cm]
+		\draw[->, gray] (-1.15,0) -- (1.25,0) node[right, black, font=\small] {$x$};
+		\draw[->, gray] (0,-1.2) -- (0,1.3);
+		\draw[gray] (-1,0.03) -- (-1,-0.03) node[below, black, font=\scriptsize] {$-1$};
+		\draw[gray] (1,0.03) -- (1,-0.03) node[below, black, font=\scriptsize] {$1$};
+		\draw[gray, dashed] (-1,1) -- (1,1); \draw[gray, dashed] (-1,-1) -- (1,-1);
+		\draw[prismP, line width=.9pt] (-1,1) -- (1,1);
+		\draw[prismB, line width=.9pt, domain=-1:1] plot (\x, {\x});
+		\draw[prismG, line width=.9pt, domain=-1:1, samples=40] plot (\x, {2*\x*\x-1});
+		\draw[prismR, line width=.9pt, domain=-1:1, samples=60] plot (\x, {4*\x*\x*\x-3*\x});
+	\end{tikzpicture}
+	\caption[체비쇼프 다항식]{$[-1,1]$ 구간의 체비쇼프 다항식 $T_0$(보라), $T_1$(파랑), $T_2$(초록), $T_3$(빨강). 모두 $-1$과 $1$ 사이에서만 움직입니다.}
+	\labfig{chebyshev}
+\end{marginfigure}
+
+$T_2(x)=2x^2-1$, $T_3(x)=4x^3-3x$처럼 점화식을 따라가면 차례로 다항식이 만들어집니다. 체비쇼프 다항식에는 $T_k(\cos\phi)=\cos(k\phi)$라는 성질이 있습니다\sidenote{코사인의 덧셈 정리 $\cos(k\phi)+\cos((k-2)\phi)=2\cos\phi\cos((k-1)\phi)$가 바로 점화식 \eqref{eq:chebyshev-recurrence}입니다.}. 그래서 $x\in[-1,1]$이면 $|T_k(x)|\le1$이고, $k$가 커져도 값이 폭발하지 않습니다(\reffig{chebyshev}). 또한 매끄러운 함수는 체비쇼프 다항식들의 합으로 빠르게 근사되며, 이렇게 얻은 근사의 최대 오차는 같은 차수의 다항식 중 최대 오차가 가장 작은 다항식의 오차보다 조금 클 뿐입니다\cite{hammond2011wavelets}.
+
+체비쇼프 다항식은 $[-1,1]$ 구간에서 정의되므로, 라플라시안의 고윳값을 이 구간으로 옮겨야 합니다. 라플라시안의 가장 큰 고윳값을 $\lambda_{\max}$라 하고
+\begin{equation}
+	\tilde{\mathbf{L}}=\frac{2}{\lambda_{\max}}\mathbf{L}-\mathbf{I}
+\end{equation}
+로 두면 $\tilde{\mathbf{L}}$의 고윳값은 $[-1,1]$에 들어갑니다. \Class{ChebNet}의 필터는
+\begin{equation}
+	\hat{g}_{\boldsymbol{\theta}}(\mathbf{L})\,\mathbf{x}=\sum_{k=0}^{K}\theta_kT_k(\tilde{\mathbf{L}})\,\mathbf{x}
+	\labeq{chebnet}
+\end{equation}
+입니다. 이 필터는 $\tilde{\mathbf{L}}$의 $K$차 다항식이므로 명제 \ref{prop:filter-locality}에 의해 거리 $K$ 이내의 노드만 보고, 명제 \ref{prop:filter-equivariance}에 의해 순열 등변입니다.
+
+식 \eqref{eq:chebnet}의 장점은 계산에 있습니다. $\bar{\mathbf{x}}_k=T_k(\tilde{\mathbf{L}})\mathbf{x}$라 하면 점화식 \eqref{eq:chebyshev-recurrence}에서
+\begin{equation}
+	\bar{\mathbf{x}}_0=\mathbf{x},\qquad\bar{\mathbf{x}}_1=\tilde{\mathbf{L}}\mathbf{x},\qquad\bar{\mathbf{x}}_k=2\tilde{\mathbf{L}}\bar{\mathbf{x}}_{k-1}-\bar{\mathbf{x}}_{k-2}
+\end{equation}
+를 얻습니다. 각 단계는 희소 행렬과 벡터의 곱 한 번이므로, 필터 전체를 $O(Km)$의 계산으로 구할 수 있습니다. 고유분해는 전혀 필요 없고, $\lambda_{\max}$만 추정하면 됩니다\sidenote{$\lambda_{\max}$는 거듭제곱법으로 빠르게 추정할 수 있고, 정규화 라플라시안을 쓰면 $\lambda_{\max}\le2$라는 것이 알려져 있으므로 그냥 $2$로 두기도 합니다.}.
+
+\begin{margintable}
+	\centering
+	\small
+	\begin{tabular}{cc}
+		\toprule
+		차수 $K$ & 최대 오차 \\
+		\midrule
+		1 & $3.4\times10^{-1}$ \\
+		2 & $9.1\times10^{-2}$ \\
+		3 & $2.0\times10^{-2}$ \\
+		4 & $3.7\times10^{-3}$ \\
+		5 & $5.7\times10^{-4}$ \\
+		6 & $7.8\times10^{-5}$ \\
+		\bottomrule
+	\end{tabular}
+	\caption[열 커널의 체비쇼프 근사 오차]{$[0,2]$ 구간에서 열 커널 $e^{-2\lambda}$를 $K$차 체비쇼프 다항식으로 보간했을 때의 최대 오차. 차수를 하나 올릴 때마다 오차가 4배에서 7배 가까이 줄어듭니다.}
+	\labtab{chebyshev-error}
+\end{margintable}
+
+\begin{example}[열 커널의 근사]
+	\labexample{chebyshev-heat}
+	정규화 라플라시안의 고윳값 구간 $[0,2]$에서 예제 \ref{example:heat-kernel}의 열 커널 $\hat{g}(\lambda)=e^{-2\lambda}$를 체비쇼프 다항식으로 근사해 보자. 체비쇼프 점에서 보간한 $K$차 다항식의 최대 오차는 \reftab{chebyshev-error}와 같다. $K=5$이면 오차가 $10^{-3}$보다 작아지므로, 거리 5 이내의 이웃만 보는 필터로 그래프 전체에 퍼지는 열 커널을 거의 정확하게 흉내 낼 수 있다.
+\end{example}
+
+\paragraph{GCN은 ChebNet의 특수한 경우} 이제 앞 절의 \texttt{GCN}이 어디서 왔는지 볼 수 있습니다. 식 \eqref{eq:chebnet}에서 $K=1$로 두고, 정규화 라플라시안 $\mathbf{L}_{\mathrm{sym}}$을 쓰며 $\lambda_{\max}\approx2$로 근사하면 $\tilde{\mathbf{L}}=\mathbf{L}_{\mathrm{sym}}-\mathbf{I}=-\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}$이므로
+\begin{equation}
+	\hat{g}_{\boldsymbol{\theta}}(\mathbf{L})\,\mathbf{x}=\theta_0\mathbf{x}-\theta_1\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}\mathbf{x}
+\end{equation}
+가 됩니다. 여기서 두 계수를 하나로 묶어 $\theta=\theta_0=-\theta_1$로 두면
+\begin{equation}
+	\hat{g}_{\theta}(\mathbf{L})\,\mathbf{x}=\theta\bigl(\mathbf{I}+\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}\bigr)\mathbf{x}
+\end{equation}
+를 얻고, 괄호 안의 행렬을 재정규화한 것이 식 \eqref{eq:gcn-normalized-adjacency}의 $\hat{\mathbf{A}}$입니다. 즉 \texttt{GCN}은 \Class{ChebNet}에서 차수를 $1$로 낮추고 파라미터를 하나로 줄인 모델입니다. 키프와 벨링은 차수가 높은 필터 하나 대신 $1$차 필터를 여러 층 쌓으면, 층 사이의 활성 함수 덕분에 표현력을 잃지 않으면서 차수가 제각각인 그래프의 국소 구조에 과적합되는 것을 줄일 수 있으리라고 기대했습니다\cite{kipf2017semi}. $L$개의 층을 쌓으면 각 노드는 거리 $L$ 이내의 노드들로부터 정보를 받습니다.
+
+\begin{table}[htb]
+	\centering
+	\small
+	\begin{tabular}{lccc}
+		\toprule
+		& 브루나 등\cite{bruna2014spectral} & \Class{ChebNet}\cite{defferrard2016convolutional} & \texttt{GCN}\cite{kipf2017semi} \\
+		\midrule
+		필터의 형태 & $\mathbf{U}\operatorname{diag}(\boldsymbol{\theta})\mathbf{U}^\top$ & $\sum_{k=0}^{K}\theta_kT_k(\tilde{\mathbf{L}})$ & $\theta\hat{\mathbf{A}}$ \\
+		필터당 파라미터 & $n$ & $K+1$ & $1$ \\
+		보는 범위 & 그래프 전체 & 거리 $K$ 이내 & 이웃 \\
+		계산량 & 고유분해, $O(n^2)$ & $O(Km)$ & $O(m)$ \\
+		다른 그래프에 적용 & 어려움 & 가능 & 가능 \\
+		\bottomrule
+	\end{tabular}
+	\caption[스펙트럼 그래프 컨볼루션의 비교]{세 가지 스펙트럼 그래프 컨볼루션의 비교. 계산량은 신호 하나에 필터 하나를 적용하는 데 드는 양이며, $n$은 노드 수, $m$은 엣지 수입니다.}
+	\labtab{spectral-gnn-compare}
+\end{table}
+
+\reftab{spectral-gnn-compare}는 이 장에서 본 세 모델을 정리한 것입니다. 스펙트럼에서 출발한 모델들이 계산을 줄이는 과정에서 결국 `이웃의 정보를 정규화해 모으는' 단순한 연산에 도달했다는 점이 흥미롭습니다. 그렇다면 처음부터 주파수를 거치지 않고, 노드가 이웃에게서 정보를 모으는 방식을 직접 설계할 수도 있지 않을까요? 5장에서는 이 관점에서 그래프 뉴럴 네트워크를 일반화한 메시지 패싱 뉴럴 네트워크를 다룹니다.
+
+스펙트럼 관점은 이 책의 뒷부분에서 다시 등장합니다. 10장에서는 노드 위의 신호뿐 아니라 엣지나 삼각형 위의 신호에 대해서도 라플라시안을 정의하는 호지 라플라시안을 다루고, 12장에서는 이 장의 다항식 필터를 호지 라플라시안으로 바꾼 단체 컨볼루션을 다룹니다\cite{ebli2020simplicial,yang2022simplicial}. 이 장에서 쌓은 `라플라시안의 다항식으로 필터를 만든다'는 아이디어가 고차 구조 위에서도 그대로 쓰이는 것입니다.
+
+% 그림이 다음 장 시작 전에 모두 출력되도록 장 끝에서 페이지를 비웁니다.
+\clearpage
+\setlength{\emergencystretch}{\prismOldEmergency}

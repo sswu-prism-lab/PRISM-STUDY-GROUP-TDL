@@ -1,23 +1,274 @@
+% =====================================================================
+% CH03_graph_theory.tex  (본문 초안, 2026-12-13)
+% 기준 원고: Ver.0.1.3의 chapters/CH03_graph_theory.tex
+% - 원준 님이 잡아 두신 절·소절 제목과 순서는 그대로 두고, TBA 자리만 채웠습니다.
+% - 새로 넣은 장 레이블(\labch{graph})은 다른 장에서 참조하기 위한 것입니다.
+% - 가라테 클럽 예제의 수치와 리스팅 코드는 networkx 3.7, numpy로 직접 실행해 확인했습니다.
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
+% 긴 영어 병기와 수식 때문에 줄이 넘치지 않도록 이 장에서만 줄 간격 여유를 조금 둡니다.
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{3em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{그래프 이론}
+\labch{graph}
 
-TBA
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}그}{래프}\mycmt{graph}는 대상들과 그 대상들 사이의 관계를 표현하는 가장 단순한 수학적 구조입니다. 사람과 친구 관계, 원자와 화학 결합, 뇌 영역과 영역 사이의 기능적 연결, 논문과 인용 관계처럼 서로 전혀 다른 분야의 데이터가 모두 `점과 선'이라는 같은 모양으로 표현됩니다. 1장에서 보았듯이 그래프는 격자보다 훨씬 자유로운 구조이며, 2부에서 다룰 그래프 뉴럴 네트워크는 바로 이 구조 위에서 동작합니다. 이 장에서는 그래프의 기본 개념과 종류를 정리하고, 그래프의 연결성과 중심성을 살펴본 뒤, 2장의 선형대수와 그래프를 이어 주는 그래프 라플라시안을 소개합니다. 그래프 라플라시안은 4장의 스펙트럼 그래프 컨볼루션과 10장의 호지 라플라시안의 출발점입니다. 이 장의 내용은 네트워크 과학과 그래프 표현 학습 교재들\cite{newman2018networks,hamilton2020graph}을 바탕으로 정리했습니다.
+
+\begin{kaobox}[title=쾨니히스베르크의 일곱 다리]
+	18세기 프로이센의 도시 쾨니히스베르크\mycmt{Königsberg}에는 프레겔강이 흐르고, 강 한가운데의 섬과 강가를 잇는 일곱 개의 다리가 있었습니다. 이 도시의 주민들 사이에는 `모든 다리를 정확히 한 번씩만 건너 도시를 한 바퀴 돌 수 있을까?'라는 수수께끼가 있었다고 합니다.
+
+	레온하르트 오일러\mycmt{Leonhard Euler}는 1735년 상트페테르부르크 학술원에서 이 문제에 대한 답을 발표했고, 그 논문은 1741년에 출판되었습니다\cite{euler1741solutio}. 오일러는 땅의 모양이나 다리의 길이는 문제와 아무 상관이 없고, \emph{어느 땅이 어느 땅과 다리로 이어져 있는가}만이 중요하다는 것을 꿰뚫어 보았습니다. 그리고 한 번에 모든 다리를 건너는 경로가 있으려면 연결된 다리의 수가 홀수인 땅이 없거나 정확히 두 개여야 한다는 것을 보였습니다. 쾨니히스베르크의 네 땅에는 각각 다리가 $5$개, $3$개, $3$개, $3$개 연결되어 있어 네 땅 모두 홀수이므로, 그런 경로는 존재하지 않습니다.
+
+	오일러 자신은 오늘날 우리가 그리는 것처럼 점과 선으로 그림을 그리지는 않았지만, 이 논문은 그래프 이론의 시작으로 여겨집니다. 오일러는 논문 제목에서 이 문제를 `위치의 기하학'\mycmt{geometria situs}에 속하는 문제라고 불렀는데, 길이나 각도가 아니라 연결 관계만을 다루는 이 기하학은 훗날 위상수학으로 발전합니다. 그래프 이론과 위상수학은 처음부터 한 뿌리였던 셈입니다.
+\end{kaobox}
 
 \section{그래프의 정의와 종류}
-TBA
+\begin{definition}[그래프\mycmt{graph}]
+	그래프 $\mathcal{G}=(V,E)$는 노드\mycmt{node}의 집합 $V$와, 두 노드를 잇는 엣지\mycmt{edge}의 집합 $E$로 이루어진다. 노드 $u$와 $v$를 잇는 엣지를 $\{u,v\}$ 또는 간단히 $uv$로 쓴다.
+\end{definition}
+\index{그래프}
+
+노드는 꼭짓점\mycmt{vertex}, 엣지는 변 또는 링크\mycmt{link}라고도 부릅니다\sidenote{이 책에서는 딥러닝 문헌의 관례를 따라 노드와 엣지라는 말을 씁니다. 8장의 단체 복합체에서는 같은 대상을 $0$차원 단체와 $1$차원 단체라고 부릅니다.}. 이 책에서는 특별한 언급이 없으면 노드의 수 $n=|V|$와 엣지의 수 $m=|E|$가 유한하고, 한 노드가 자기 자신과 이어지는 고리\mycmt{self-loop}나 같은 두 노드 사이의 여러 엣지\mycmt{multi-edge}가 없는 단순 그래프\mycmt{simple graph}를 다룹니다.
+
+노드 $u$와 엣지로 이어진 노드들의 집합을 $u$의 이웃\mycmt{neighborhood}이라 하고 $\mathcal{N}(u)=\{v\in V:\{u,v\}\in E\}$로 씁니다. 이웃의 수 $d_u=|\mathcal{N}(u)|$를 $u$의 차수\mycmt{degree}라고 합니다.
+\index{이웃}\index{차수}
+
+노드에 $1$부터 $n$까지 번호를 붙이면 그래프를 행렬로 표현할 수 있습니다. 1장에서 잠시 소개했던 인접 행렬 $\mathbf{A}\in\{0,1\}^{n\times n}$은
+\begin{equation}
+	A_{uv}=\begin{cases}1&\{u,v\}\in E\\0&\text{그 외}\end{cases}
+	\labeq{adjacency}
+\end{equation}
+로 정의되고, 각 노드의 차수를 대각 성분으로 가지는 대각 행렬 $\mathbf{D}=\operatorname{diag}(d_1,\dots,d_n)$을 차수 행렬\mycmt{degree matrix}이라고 합니다. $\mathbf{A}$의 $u$번째 행의 합이 $d_u$이므로 $\mathbf{D}=\operatorname{diag}(\mathbf{A}\mathbf{1})$입니다.
+\index{인접 행렬}\index{차수 행렬}
+
+\begin{figure}[h]
+	\centering
+	\begin{tikzpicture}[scale=1.0,
+		v/.style={circle, draw=prismB, fill=white, inner sep=1.5pt, font=\scriptsize}]
+		\node[v] (1) at (0,0) {1};
+		\node[v] (2) at (1.1,0.75) {2};
+		\node[v] (3) at (1.1,-0.75) {3};
+		\node[v] (4) at (2.2,0) {4};
+		\node[v] (5) at (3.3,0) {5};
+		\draw[gray, line width=.8pt] (1)--(2) (1)--(3) (2)--(3) (2)--(4) (3)--(4) (4)--(5);
+		\node[right] at (3.8,0) {$\mathbf{A}=\left[\begin{smallmatrix}0&1&1&0&0\\1&0&1&1&0\\1&1&0&1&0\\0&1&1&0&1\\0&0&0&1&0\end{smallmatrix}\right],\enspace
+			\mathbf{D}=\operatorname{diag}(2,3,3,3,1)$};
+	\end{tikzpicture}
+	\caption[작은 그래프와 인접 행렬]{노드가 $5$개, 엣지가 $6$개인 그래프와 그 인접 행렬, 차수 행렬. 이 장의 예제에서 계속 사용합니다.}
+	\labfig{toy-graph}
+\end{figure}
 
 \subsection{유향 그래프와 무향 그래프}
-TBA
+지금까지 정의한 그래프의 엣지 $\{u,v\}$는 순서가 없는 쌍이므로 $u$에서 $v$로 가는 관계와 $v$에서 $u$로 가는 관계가 같습니다. 이런 그래프를 무향 그래프\mycmt{undirected graph}라고 합니다. 친구 관계나 화학 결합처럼 대칭적인 관계가 여기에 해당하며, 무향 그래프의 인접 행렬은 대칭 행렬입니다.
+
+반면 논문의 인용 관계나 소셜 미디어의 팔로우 관계처럼 방향이 있는 관계도 있습니다. A가 B를 팔로우한다고 해서 B가 A를 팔로우하는 것은 아닙니다.
+
+\begin{definition}[유향 그래프\mycmt{directed graph}]
+	엣지가 순서쌍 $(u,v)$로 주어지는 그래프를 유향 그래프라 한다. 엣지 $(u,v)$는 $u$에서 $v$로 향하는 엣지이다.
+\end{definition}
+\index{유향 그래프}
+
+유향 그래프에서는 노드로 들어오는 엣지의 수인 진입 차수\mycmt{in-degree}와 나가는 엣지의 수인 진출 차수\mycmt{out-degree}를 구분합니다. 인접 행렬을 $(u,v)\in E$일 때 $A_{uv}=1$로 정의하면, $\mathbf{A}$는 일반적으로 대칭이 아니며 행의 합이 진출 차수, 열의 합이 진입 차수가 됩니다. 2장에서 강조했듯이 대칭 행렬은 스펙트럼 정리라는 강력한 도구를 쓸 수 있지만 비대칭 행렬은 그렇지 않기 때문에, 이 책의 대부분은 무향 그래프를 다룹니다\sidenote{유향 그래프를 위한 그래프 뉴럴 네트워크도 활발히 연구되고 있지만, 이 책의 범위를 벗어납니다.}.
+
+무향 그래프의 차수에 대해서는 간단하지만 유용한 성질이 있습니다.
+
+\begin{proposition}[악수 보조정리\mycmt{handshaking lemma}]
+	무향 그래프 $\mathcal{G}=(V,E)$에서 $\sum_{u\in V}d_u=2|E|$이다.
+\end{proposition}
+
+\begin{proof}
+	엣지 $\{u,v\}$ 하나는 $u$의 차수와 $v$의 차수에 각각 한 번씩, 모두 두 번 세어진다.
+\end{proof}
+
+이 명제로부터 차수가 홀수인 노드의 수는 항상 짝수라는 사실이 따라 나옵니다. 파티에서 악수를 홀수 번 한 사람의 수는 언제나 짝수라는 뜻입니다.
 
 \subsection{가중치 그래프}
-TBA
+엣지에 따라 관계의 세기가 다를 수 있습니다. 도로망에서는 도로의 길이나 통행 시간이, 친구 관계에서는 연락하는 빈도가, 뇌 연결망에서는 두 영역의 신호가 얼마나 비슷하게 움직이는지가 엣지마다 다릅니다.
+
+\begin{definition}[가중치 그래프\mycmt{weighted graph}]
+	각 엣지 $e\in E$에 양의 실수 가중치 $w_e>0$이 주어진 그래프를 가중치 그래프라 한다. 가중치 인접 행렬 $\mathbf{W}$는 $\{u,v\}\in E$이면 $W_{uv}=w_{uv}$, 그렇지 않으면 $W_{uv}=0$으로 정의하고, 노드 $u$의 가중 차수는 $d_u=\sum_vW_{uv}$로 정의한다.
+\end{definition}
+\index{가중치 그래프}
+
+가중치를 다룰 때는 그 의미가 \emph{유사도}\mycmt{similarity}인지 \emph{거리}\mycmt{distance}인지를 분명히 해야 합니다. 유사도라면 가중치가 클수록 강하게 연결된 것이고, 거리라면 가중치가 클수록 멀리 떨어진 것입니다. 이 장의 뒤에서 다룰 그래프 라플라시안이나 2부의 그래프 뉴럴 네트워크는 대개 가중치를 유사도로 해석합니다. 거리로 주어진 데이터는 예를 들어 $w_{uv}=\exp(-\operatorname{dist}(u,v)^2/\sigma^2)$와 같은 가우스 커널로 유사도로 바꿔 쓰는 경우가 많습니다.
+
+\begin{example}
+	뇌전도 분석에서는 각 전극을 노드로 두고, 두 전극에서 측정한 신호 사이의 상관 계수나 코히런스\mycmt{coherence}를 엣지 가중치로 하는 기능적 연결망\mycmt{functional connectivity}을 자주 만든다. 이렇게 만든 그래프는 모든 노드 쌍 사이에 가중치가 있는 완전 그래프에 가깝기 때문에, 가중치가 작은 엣지를 잘라내 성긴\mycmt{sparse} 그래프로 만든 뒤 사용하기도 한다.
+\end{example}
 
 \subsection{이분 그래프}
-TBA
+\begin{definition}[이분 그래프\mycmt{bipartite graph}]
+	노드 집합을 서로소인 두 집합 $V=U\cup W$로 나누어, 모든 엣지가 $U$의 노드와 $W$의 노드를 잇도록 할 수 있는 그래프를 이분 그래프라 한다.
+\end{definition}
+\index{이분 그래프}
+
+같은 쪽에 속한 노드끼리는 엣지가 없습니다. 사용자와 상품을 잇는 구매 기록, 저자와 논문을 잇는 저술 관계, 배우와 영화를 잇는 출연 관계처럼, 서로 종류가 다른 두 대상 사이의 관계가 이분 그래프로 자연스럽게 표현됩니다.
+
+\begin{theorem}
+	그래프가 이분 그래프일 필요충분조건은 길이가 홀수인 순환을 포함하지 않는 것이다.
+\end{theorem}
+
+순환의 정의는 다음 절에서 하겠지만, 직관적으로는 쉽게 이해할 수 있습니다. 순환을 따라 걸으면 $U$와 $W$를 번갈아 지나야 하므로, 출발점으로 돌아오려면 짝수 번 걸어야 합니다. 그래서 삼각형이 하나라도 있는 그래프, 예를 들어 \reffig{toy-graph}의 그래프는 이분 그래프가 아닙니다.
+
+이분 그래프는 1장에서 소개한 고차 관계와도 깊이 관련되어 있습니다. 1장 \reffig{clique-vs-hyperedge}의 공동 연구 예를 다시 보면, 저자들을 한쪽에, 논문들을 다른 쪽에 놓고 각 저자와 그 저자가 쓴 논문을 이은 이분 그래프는 `세 명이 함께 쓴 논문 한 편'과 `두 명씩 쓴 논문 세 편'을 정확히 구분합니다. 이처럼 하이퍼그래프는 노드와 하이퍼엣지를 양쪽에 둔 이분 그래프로 바꿔 표현할 수 있으며, 이 아이디어는 11장에서 다시 등장합니다.
 
 \section{연결성, 경로, 중심성}
-TBA
+그래프에서 가장 기본적인 질문은 `한 노드에서 다른 노드로 갈 수 있는가, 간다면 얼마나 멀리 가야 하는가'입니다.
+
+\begin{definition}[보행, 경로, 순환]
+	노드의 나열 $v_0,v_1,\dots,v_k$에서 이웃한 두 노드가 모두 엣지로 이어져 있으면 이를 길이가 $k$인 보행\mycmt{walk}이라 한다. 같은 노드를 두 번 지나지 않는 보행을 경로\mycmt{path}라 하고, $k\ge 3$이고 $v_0=v_k$이며 그 외에는 같은 노드를 두 번 지나지 않는 보행을 순환\mycmt{cycle}이라 한다.
+\end{definition}
+\index{보행}\index{경로}\index{순환}
+
+인접 행렬의 거듭제곱은 보행의 수를 셉니다.
+
+\begin{proposition}
+	\labprop{walk-count}
+	$(\mathbf{A}^k)_{uv}$는 노드 $u$에서 노드 $v$로 가는 길이 $k$인 보행의 수이다.
+\end{proposition}
+
+\begin{proof}
+	$k$에 대한 귀납법을 쓴다. $k=1$이면 정의에 의해 성립한다. $k-1$일 때 성립한다고 가정하면, $u$에서 $v$로 가는 길이 $k$인 보행은 $u$에서 $v$의 어떤 이웃 $w$로 가는 길이 $k-1$인 보행 뒤에 엣지 $wv$를 붙인 것이므로 그 수는 $\sum_w(\mathbf{A}^{k-1})_{uw}A_{wv}=(\mathbf{A}^k)_{uv}$이다.
+\end{proof}
+
+예를 들어 \reffig{toy-graph}에서 $(\mathbf{A}^2)_{uu}=d_u$이고, $(\mathbf{A}^3)_{uu}$는 노드 $u$를 포함하는 삼각형의 수의 두 배입니다\sidenote{삼각형 하나를 두 방향으로 돌 수 있기 때문입니다. 따라서 그래프 전체의 삼각형의 수는 $\operatorname{tr}(\mathbf{A}^3)/6$입니다.}. 이웃의 이웃을 보는 것이 행렬을 한 번 더 곱하는 것과 같다는 이 사실은, 그래프 뉴럴 네트워크의 층을 하나 쌓을 때마다 한 칸 더 먼 이웃의 정보가 모인다는 4장과 5장의 직관으로 이어집니다.
+
+\begin{definition}[연결 그래프\mycmt{connected graph}와 연결 성분\mycmt{connected component}]
+	모든 두 노드 사이에 경로가 있는 무향 그래프를 연결 그래프라 한다. 일반적인 그래프에서 서로 경로로 이어진 노드들의 극대 집합을 연결 성분이라 한다.
+\end{definition}
+\index{연결 그래프}\index{연결 성분}
+
+연결 성분의 수는 1장에서 소개한 베티 수 $\beta_0$, 즉 `몇 덩어리로 나뉘어 있는가'와 같습니다. 두 노드 $u$, $v$ 사이의 가장 짧은 경로의 길이를 최단 거리\mycmt{shortest path distance} $\operatorname{dist}(u,v)$라 하며, 가중치가 없는 그래프에서는 너비 우선 탐색\mycmt{breadth-first search}으로 $O(n+m)$ 시간에 한 노드로부터 모든 노드까지의 최단 거리를 구할 수 있습니다. 모든 노드 쌍의 최단 거리 중 가장 큰 값을 그래프의 지름\mycmt{diameter}이라고 합니다.
+
+\paragraph{중심성.} 그래프에서 어떤 노드가 `중요한지'는 질문에 따라 다릅니다. 이를 수치로 나타낸 것을 중심성\mycmt{centrality}이라고 하며, 대표적인 것은 다음과 같습니다.
+\index{중심성}
+\begin{itemize}
+	\item \textbf{차수 중심성}\mycmt{degree centrality}: 차수 $d_u$ 자체입니다. 친구가 많은 사람이 중요하다는 관점입니다.
+	\item \textbf{근접 중심성}\mycmt{closeness centrality}: $C(u)=(n-1)/\sum_{v\neq u}\operatorname{dist}(u,v)$입니다. 다른 모든 노드에 평균적으로 가까운 노드가 중요하다는 관점입니다.
+	\item \textbf{매개 중심성}\mycmt{betweenness centrality}: 노드 $s$와 $t$ 사이의 최단 경로의 수를 $\sigma_{st}$, 그중 $u$를 지나는 것의 수를 $\sigma_{st}(u)$라 할 때 $B(u)=\sum_{s\neq u\neq t}\sigma_{st}(u)/\sigma_{st}$입니다. 다른 노드들 사이의 길목에 있는 노드가 중요하다는 관점입니다\sidecite{freeman1977set}.
+	\item \textbf{고유벡터 중심성}\mycmt{eigenvector centrality}: 중요한 노드와 이어진 노드가 중요하다는 관점입니다. 노드 $u$의 중요도 $x_u$가 이웃들의 중요도의 합에 비례한다고 하면 $\lambda x_u=\sum_vA_{uv}x_v$, 즉 $\mathbf{A}\mathbf{x}=\lambda\mathbf{x}$이므로 중요도는 인접 행렬의 고유벡터입니다\sidecite{bonacich1972factoring}. 연결 그래프에서는 가장 큰 고윳값에 대응하는 고유벡터의 성분을 모두 양수로 고를 수 있어 이를 중요도로 씁니다\sidenote{이 사실은 음이 아닌 행렬에 대한 페론--프로베니우스 정리\mycmt{Perron--Frobenius theorem}에서 나옵니다.}.
+	\item \textbf{페이지랭크}\mycmt{PageRank}: 고유벡터 중심성을 유향 그래프에 맞게 고친 것으로, 웹 페이지 사이를 링크를 따라 무작위로 돌아다니는 사람이 각 페이지에 머무를 확률로 중요도를 정의합니다. 노드 $u$로 들어오는 엣지를 가진 노드들의 집합을 $\mathcal{N}^{\mathrm{in}}(u)$, 노드 $v$의 진출 차수를 $d_v^{\mathrm{out}}$이라 하면
+	\begin{equation*}
+		\operatorname{PR}(u)=\frac{1-\alpha}{n}+\alpha\sum_{v\in\mathcal{N}^{\mathrm{in}}(u)}\frac{\operatorname{PR}(v)}{d_v^{\mathrm{out}}}
+	\end{equation*}
+	입니다. $\alpha$는 링크를 따라갈 확률로 보통 $0.85$를 쓰며, $1-\alpha$의 확률로는 아무 페이지로나 순간이동합니다\sidecite{brin1998anatomy}.
+\end{itemize}
+
+\begin{example}
+	\labexample{karate}
+	자카리\mycmt{Wayne Zachary}는 1970년대 초 한 대학의 가라테 클럽 회원 $34$명 사이의 친분 관계를 관찰해 엣지 $78$개짜리 그래프를 기록했다\cite{zachary1977information}. 관찰 도중 강사와 클럽 운영진 사이에 갈등이 생겨 클럽은 결국 둘로 나뉘었는데, 이 그래프는 오늘날 그래프 분석의 가장 유명한 예제가 되었다. \texttt{networkx}의 번호(0번부터 시작)를 따르면 강사는 0번, 운영진 대표는 33번 노드이다. 직접 계산해 보면 차수 중심성은 33번($17$)과 0번($16$)이 가장 높고, 매개 중심성은 0번이 가장 높으며 33번이 그다음이다. 두 사람이 각 무리의 중심이자 무리 사이의 길목에 있다는 것을 중심성이 잘 보여준다.
+\end{example}
 
 \section{그래프 라플라시안}
-TBA
+이제 이 장의 핵심인 그래프 라플라시안을 정의합니다. 물리학에서 라플라시안 $\nabla^2f=\sum_i\partial^2f/\partial x_i^2$은 한 점의 값이 주변 값들의 평균과 얼마나 다른지를 재는 연산자입니다. 열 방정식 $\partial_tf=\nabla^2f$에서 열이 주변보다 뜨거운 곳에서 차가운 곳으로 퍼져 나가는 것도 이 때문입니다. 그래프 라플라시안은 같은 일을 그래프 위에서 합니다.
 
+\begin{definition}[그래프 라플라시안\mycmt{graph Laplacian}]
+	무향 그래프의 인접 행렬 $\mathbf{A}$와 차수 행렬 $\mathbf{D}$에 대해
+	\begin{equation}
+		\mathbf{L}=\mathbf{D}-\mathbf{A}
+		\labeq{laplacian}
+	\end{equation}
+	를 그래프 라플라시안이라 한다. 가중치 그래프에서는 $\mathbf{A}$ 대신 가중치 인접 행렬 $\mathbf{W}$와 가중 차수 행렬을 쓴다.
+\end{definition}
+\index{그래프 라플라시안}
+
+신호 $\mathbf{x}\in\mathbb{R}^n$에 $\mathbf{L}$을 곱하면
+\begin{equation}
+	(\mathbf{L}\mathbf{x})_u=d_ux_u-\sum_{v\in\mathcal{N}(u)}x_v=\sum_{v\in\mathcal{N}(u)}(x_u-x_v)
+	\labeq{laplacian-action}
+\end{equation}
+이므로, 그래프 라플라시안은 각 노드에서 자신의 값과 이웃의 값의 차이를 모두 더합니다. 노드의 값이 이웃들의 평균보다 크면 양수, 작으면 음수가 됩니다\sidenote{그래프 라플라시안은 해석학의 라플라시안과 부호가 반대여서 $-\nabla^2$에 해당합니다. 2장의 식 \eqref{eq:cycle-laplacian-eigen}에서 본 것처럼 순환 그래프에서는 이계 차분 $-(x_{j+1}-2x_j+x_{j-1})$이 됩니다. 이렇게 부호를 정하면 고윳값이 모두 $0$ 이상이 됩니다.}.
+
+라플라시안의 성질을 이해하는 가장 좋은 방법은 이차 형식을 보는 것입니다.
+\begin{proposition}
+	\labprop{laplacian-quadratic}
+	가중치 그래프의 라플라시안 $\mathbf{L}$과 임의의 신호 $\mathbf{x}\in\mathbb{R}^n$에 대해
+	\begin{equation}
+		\mathbf{x}^\top\mathbf{L}\mathbf{x}=\sum_{\{u,v\}\in E}w_{uv}(x_u-x_v)^2
+		\labeq{dirichlet-energy}
+	\end{equation}
+	이다.
+\end{proposition}
+
+\begin{proof}
+	$\mathbf{x}^\top\mathbf{D}\mathbf{x}=\sum_ud_ux_u^2=\sum_{\{u,v\}\in E}w_{uv}(x_u^2+x_v^2)$이고 $\mathbf{x}^\top\mathbf{W}\mathbf{x}=\sum_{u,v}W_{uv}x_ux_v=\sum_{\{u,v\}\in E}2w_{uv}x_ux_v$이다. 두 식을 빼면 $\sum_{\{u,v\}\in E}w_{uv}(x_u-x_v)^2$을 얻는다.
+\end{proof}
+
+식 \eqref{eq:dirichlet-energy}의 값을 디리클레 에너지\mycmt{Dirichlet energy}라고 합니다. 이웃한 노드끼리 값이 비슷하면 작고, 크게 다르면 큽니다. 즉 \emph{라플라시안의 이차 형식은 신호가 그래프 위에서 얼마나 울퉁불퉁한지를 잽니다}. 이 식으로부터 라플라시안의 기본 성질들이 바로 나옵니다.
+\index{디리클레 에너지}
+\begin{itemize}
+	\item $\mathbf{L}$은 대칭이고 양의 준정부호입니다. 따라서 2장의 스펙트럼 정리에 의해 $\mathbf{L}=\mathbf{U}\mathbf{\Lambda}\mathbf{U}^\top$로 쓸 수 있고, 고윳값은 모두 $0$ 이상입니다. 이 책에서는 이를 $0=\lambda_1\le\lambda_2\le\cdots\le\lambda_n$으로 정렬합니다.
+	\item $\mathbf{L}\mathbf{1}=\mathbf{0}$입니다. 상수 신호는 울퉁불퉁함이 전혀 없으므로 가장 작은 고윳값 $0$의 고유벡터입니다.
+	\item 2장 식 \eqref{eq:rayleigh}의 레일리 몫에 의해, 고윳값이 작은 고유벡터일수록 그래프 위에서 매끄럽게 변하는 신호이고, 고윳값이 큰 고유벡터일수록 이웃끼리 값이 크게 다른 신호입니다. 2장의 순환 그래프에서 고윳값이 진동수의 역할을 했던 것과 같습니다.
+\end{itemize}
+
+\begin{theorem}
+	\labthm{laplacian-components}
+	그래프 라플라시안의 고윳값 $0$의 중복도는 그래프의 연결 성분의 수와 같다.
+\end{theorem}
+
+\begin{proof}
+	$\mathbf{L}\mathbf{x}=\mathbf{0}$이면 $\mathbf{x}^\top\mathbf{L}\mathbf{x}=0$이고, 식 \eqref{eq:dirichlet-energy}에 의해 모든 엣지에서 $x_u=x_v$이다. 따라서 $\mathbf{x}$는 각 연결 성분 안에서 상수이다. 반대로 각 연결 성분 안에서 상수인 신호는 $\mathbf{L}\mathbf{x}=\mathbf{0}$을 만족한다. 연결 성분이 $c$개이면, 각 성분에서만 $1$이고 나머지에서 $0$인 신호 $c$개가 영공간의 기저가 되므로 영공간은 $c$차원이다. $\mathbf{L}$은 대칭이므로 고윳값 $0$의 대수적 중복도는 영공간의 차원과 같다.
+\end{proof}
+
+2장 예제 \ref{example:path-difference}에서 미리 보았던 사실, 즉 `영공간의 차원이 덩어리 수를 센다'가 정확한 정리가 되었습니다. 그래프가 연결되어 있으면 $\lambda_2>0$이며, 피들러\mycmt{Miroslav Fiedler}는 이 값을 대수적 연결도\mycmt{algebraic connectivity}라 부르고 그래프가 얼마나 잘 이어져 있는지를 나타내는 척도로 제안했습니다\sidecite{fiedler1973algebraic}. $\lambda_2$가 $0$에 가까울수록 그래프는 거의 두 덩어리로 끊어질 듯한 상태입니다. $\lambda_2$에 대응하는 고유벡터를 피들러 벡터\mycmt{Fiedler vector}라고 하며, 상수 신호와 직교하는 신호 중 가장 매끄러운 신호입니다. 피들러 벡터의 부호에 따라 노드를 둘로 나누면, 엣지를 적게 끊으면서 그래프를 두 덩어리로 나누는 좋은 근사해를 얻습니다. 이것이 스펙트럼 군집화\mycmt{spectral clustering}의 가장 단순한 형태입니다\sidecite{vonluxburg2007tutorial}.
+\index{피들러 벡터}\index{대수적 연결도}
+
+\begin{example}
+	예제 \ref{example:karate}의 가라테 클럽 그래프에서 라플라시안의 두 번째로 작은 고윳값은 $\lambda_2\approx 0.4685$이다. 피들러 벡터의 부호로 회원들을 둘로 나누면 $34$명 중 $32$명이 실제로 클럽이 갈라졌을 때 속한 쪽과 일치한다. 그래프의 연결 구조만으로 사람들의 선택을 대부분 맞힌 셈이다. 리스팅 \ref{lst:karate-fiedler}는 이 계산을 하는 코드이다.
+\end{example}
+
+\begin{lstlisting}[language=Python, caption={가라테 클럽 그래프의 피들러 벡터로 클럽 나누기}, label={lst:karate-fiedler}, basicstyle=\ttfamily\small, columns=fullflexible]
+import networkx as nx
+import numpy as np
+
+# Zachary's karate club: 34 members, 78 friendships
+G = nx.karate_club_graph()
+
+# Graph Laplacian L = D - A (ignore edge weights)
+A = nx.to_numpy_array(G, weight=None)
+D = np.diag(A.sum(axis=1))
+L = D - A
+
+# Eigendecomposition of the symmetric matrix L
+eigvals, eigvecs = np.linalg.eigh(L)
+
+# Fiedler vector: eigenvector of the second-smallest eigenvalue
+fiedler = eigvecs[:, 1]
+pred = (fiedler > 0).astype(int)
+
+# Compare the sign split with the real split of the club
+truth = np.array([G.nodes[v]["club"] == "Officer" for v in G]).astype(int)
+acc = max((pred == truth).mean(), (pred != truth).mean())
+print("agreement with the real split:", acc)   # 0.941... (32 of 34)
+\end{lstlisting}
+
+\paragraph{정규화된 라플라시안.} 차수가 노드마다 크게 다른 그래프에서는 차수가 큰 노드가 $\mathbf{L}$을 지배하기 쉽습니다. 이를 보정하기 위해 차수로 나눠 준 정규화된 라플라시안\mycmt{normalized Laplacian}을 자주 씁니다.
+\begin{equation}
+	\begin{aligned}
+		\mathbf{L}_{\mathrm{sym}}&=\mathbf{D}^{-1/2}\mathbf{L}\mathbf{D}^{-1/2}=\mathbf{I}-\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2},\\
+		\mathbf{L}_{\mathrm{rw}}&=\mathbf{D}^{-1}\mathbf{L}=\mathbf{I}-\mathbf{D}^{-1}\mathbf{A}
+	\end{aligned}
+	\labeq{normalized-laplacian}
+\end{equation}
+여기서는 모든 노드의 차수가 $0$보다 크다고 가정합니다. $\mathbf{L}_{\mathrm{sym}}$은 대칭이고, $\mathbf{L}_{\mathrm{rw}}$는 대칭은 아니지만 $\mathbf{L}_{\mathrm{sym}}$과 닮은 행렬이므로 같은 고윳값을 가집니다\sidenote{$\mathbf{L}_{\mathrm{rw}}=\mathbf{D}^{-1/2}\mathbf{L}_{\mathrm{sym}}\mathbf{D}^{1/2}$입니다. $\mathbf{D}^{-1}\mathbf{A}$는 각 노드에서 이웃 중 하나로 같은 확률로 이동하는 무작위 보행\mycmt{random walk}의 전이 행렬이어서 rw라는 이름이 붙었습니다.}. 정규화된 라플라시안의 고윳값은 모두 $0$과 $2$ 사이에 있으며, $2$가 고윳값이 되는 것은 그래프에 이분 그래프인 연결 성분이 있을 때뿐입니다\sidecite{chung1997spectral}. 4장에서 다룰 그래프 컨볼루션 네트워크\mycmt{graph convolutional network}은 바로 이 $\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}$ 꼴의 행렬을 사용합니다.
+
+\paragraph{근접 행렬과 라플라시안.} 2장 예제 \ref{example:path-difference}에서 본 근접 행렬을 정식으로 정의하겠습니다. 무향 그래프의 각 엣지에 임의로 방향을 하나씩 정하고, 엣지 $e$가 노드 $u$에서 $v$로 향한다고 할 때
+\begin{equation}
+	B_{ue}=-1,\qquad B_{ve}=+1,\qquad\text{그 외의 } B_{we}=0
+	\labeq{incidence}
+\end{equation}
+으로 정의한 $n\times m$ 행렬 $\mathbf{B}$를 근접 행렬\mycmt{incidence matrix}이라고 합니다. $\mathbf{B}^\top\mathbf{x}$는 각 엣지에서 양 끝 노드의 값의 차이를 계산하는, 일종의 그래프 위의 기울기\mycmt{gradient}입니다. 이때
+\begin{equation}
+	\mathbf{L}=\mathbf{B}\mathbf{B}^\top
+	\labeq{laplacian-incidence}
+\end{equation}
+가 성립하며, 이는 엣지의 방향을 어떻게 정하든 마찬가지입니다\sidenote{가중치 그래프에서는 엣지 가중치를 대각 성분으로 가지는 $m\times m$ 행렬 $\mathbf{W}_E$에 대해 $\mathbf{L}=\mathbf{B}\mathbf{W}_E\mathbf{B}^\top$입니다.}. 식 \eqref{eq:dirichlet-energy}가 $\mathbf{x}^\top\mathbf{L}\mathbf{x}=\|\mathbf{B}^\top\mathbf{x}\|^2$, 즉 `기울기의 크기의 제곱합'이라는 것도 이로부터 바로 알 수 있습니다. $\mathbf{B}^\top$은 노드 위의 신호를 엣지 위의 신호로 보내고, 그 수반연산자인 $\mathbf{B}$는 엣지 위의 신호를 다시 노드로 모읍니다. 라플라시안은 노드에서 엣지로 갔다가 다시 노드로 돌아오는 왕복 여행인 셈입니다.
+
+이 관점은 이 책 3부와 4부의 열쇠입니다. 8장에서 단체 복합체를 다루면 엣지와 삼각형 사이에도 근접 행렬이 생기는데, 이것을 경계 연산자\mycmt{boundary operator}라고 부릅니다. 그러면 엣지 위의 신호에 대해서도 노드 쪽으로 갔다 오는 길과 삼각형 쪽으로 갔다 오는 길, 두 가지 왕복 여행을 생각할 수 있고, 이 둘을 더한 것이 10장의 호지 라플라시안입니다. 그래프 라플라시안 $\mathbf{L}=\mathbf{B}\mathbf{B}^\top$은 그중 가장 낮은 차원의 경우에 해당합니다.
+\setlength{\emergencystretch}{\prismOldEmergency}

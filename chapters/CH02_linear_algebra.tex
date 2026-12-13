@@ -1,60 +1,502 @@
+% =====================================================================
+% CH02_linear_algebra.tex  (본문 초안, 2026-12-13)
+% 기준 원고: Ver.0.1.3의 chapters/CH02_linear_algebra.tex
+% - 원준 님이 잡아 두신 절·소절 제목과 순서는 그대로 두고, TBA 자리만 채웠습니다.
+% - "%특수상대성 이론 읽어보기로 소개하기" 메모 자리에는 로런츠 변환의 고윳값을
+%   다루는 읽어보기 상자를 넣었습니다. 의도하신 내용과 다르면 바꾸겠습니다.
+% - 새로 넣은 장 레이블(\labch{linalg})은 다른 장에서 참조하기 위한 것입니다.
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
+% 긴 영어 병기와 수식 때문에 줄이 넘치지 않도록 이 장에서만 줄 간격 여유를 조금 둡니다.
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{3em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{선형대수 및 스펙트럼 이론}
-TBA
+\labch{linalg}
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}선}{형대수}\mycmt{linear algebra}는 이 책 전체에서 쓰이는 언어입니다. 그래프는 인접 행렬과 라플라시안이라는 행렬로, 그래프 위의 신호는 벡터로 표현되고, 그래프 뉴럴 네트워크의 한 층은 결국 행렬 곱셈과 비선형 함수의 조합입니다. 단체 복합체로 넘어가도 사정은 같아서, 8장의 경계 연산자와 10장의 호지 라플라시안 역시 행렬로 쓰입니다. 이 장에서는 이후 장들을 읽는 데 필요한 선형대수를 정리하되, 특히 행렬을 고윳값과 고유벡터로 쪼개어 보는 스펙트럼\mycmt{spectral} 관점에 초점을 맞춥니다. 이 관점은 4장에서 그래프 위의 컨볼루션을 정의하는 출발점이 됩니다. 이 장의 내용은 선형대수 교재들\cite{strang2016introduction,axler2024linear}을 바탕으로 이 책에 필요한 부분만 추려 정리한 것입니다.
 
 \section{벡터 공간}
-TBA
+고등학교에서 배운 벡터는 화살표, 즉 크기와 방향을 가진 양이었습니다. 선형대수에서는 이 개념을 넓혀, \emph{더하고 실수배를 할 수 있는} 대상이면 무엇이든 벡터로 봅니다. 중요한 것은 대상 자체가 아니라 덧셈과 스칼라배가 만족하는 규칙입니다.
+
+\begin{definition}[벡터 공간\mycmt{vector space}]
+	\marginnote{이 책에서 스칼라는 특별한 언급이 없으면 실수입니다. 실수 대신 복소수를 쓰면 복소 벡터 공간이 되며, 푸리에 변환을 다룰 때 잠시 사용합니다.}
+	집합 $V$에 덧셈 $+:V\times V\to V$와 스칼라배 $\cdot:\mathbb{R}\times V\to V$가 정의되어 있고, 모든 $\mathbf{u},\mathbf{v},\mathbf{w}\in V$와 $a,b\in\mathbb{R}$에 대해 아래 성질을 만족하면 $V$를 실수 위의 벡터 공간이라 하고, $V$의 원소를 벡터라고 한다.
+	\begin{itemize}
+		\item $(V,+)$는 아벨 군이다. 즉 덧셈은 결합법칙과 교환법칙을 만족하고, 영벡터 $\mathbf{0}$과 각 $\mathbf{v}$의 덧셈에 대한 역원 $-\mathbf{v}$가 존재한다.
+		\item $a(b\mathbf{v})=(ab)\mathbf{v}$이고 $1\mathbf{v}=\mathbf{v}$이다.
+		\item $a(\mathbf{u}+\mathbf{v})=a\mathbf{u}+a\mathbf{v}$이고 $(a+b)\mathbf{v}=a\mathbf{v}+b\mathbf{v}$이다.
+	\end{itemize}
+\end{definition}
+\index{벡터 공간}
+
+첫 번째 조건에 나오는 아벨 군은 \ref{ch:set}장에서 정의합니다. 군을 아직 읽지 않았다면 `덧셈이 우리가 아는 덧셈처럼 동작한다' 정도로 이해해도 충분합니다.
+
+\begin{example}
+	다음은 모두 벡터 공간이다.
+	\begin{enumerate}
+		\item $n$개의 실수를 세로로 늘어놓은 $\mathbb{R}^n$. 덧셈과 스칼라배는 성분별로 한다.
+		\item 차수가 $2$ 이하인 실수 계수 다항식 전체의 집합 $\mathcal{P}_2=\{a_0+a_1t+a_2t^2\}$.
+		\item 유한집합 $V$에서 실수로 가는 함수 전체의 집합 $\mathbb{R}^V=\{x:V\to\mathbb{R}\}$. 덧셈은 $(x+y)(v)=x(v)+y(v)$로 정의한다.
+	\end{enumerate}
+\end{example}
+
+세 번째 예가 이 책에서 특히 중요합니다. $V$를 그래프의 노드 집합이라 하면, $\mathbb{R}^V$의 원소는 각 노드에 실수 하나를 붙인 것, 즉 1장의 식 \eqref{eq:signal-on-domain}에서 본 \emph{그래프 위의 신호}입니다. 노드에 $1$부터 $n$까지 번호를 붙이면 신호 $x$는 벡터 $\mathbf{x}=(x(1),\dots,x(n))^\top\in\mathbb{R}^n$으로 쓸 수 있습니다\sidenote{번호를 붙이는 순간 1장에서 본 순열의 문제가 따라온다는 점을 기억해 두시기 바랍니다.}.
 
 \subsection{부분공간}
-TBA
+\begin{definition}[부분공간\mycmt{subspace}]
+	벡터 공간 $V$의 부분집합 $W$가 $V$와 같은 덧셈과 스칼라배에 대해 그 자체로 벡터 공간이 될 때, $W$를 $V$의 부분공간이라고 한다.
+\end{definition}
+\index{부분공간}
+
+정의대로라면 벡터 공간의 모든 조건을 확인해야 하지만, 실제로는 세 가지만 보면 됩니다. 나머지 성질은 $V$로부터 그대로 물려받기 때문입니다.
+
+\begin{proposition}
+	\labprop{subspace-test}
+	벡터 공간 $V$의 부분집합 $W$가 부분공간일 필요충분조건은 다음 세 가지가 모두 성립하는 것이다.
+	\begin{enumerate}
+		\item $\mathbf{0}\in W$
+		\item $\mathbf{u},\mathbf{v}\in W$이면 $\mathbf{u}+\mathbf{v}\in W$
+		\item $\mathbf{v}\in W$, $a\in\mathbb{R}$이면 $a\mathbf{v}\in W$
+	\end{enumerate}
+\end{proposition}
+
+\begin{example}
+	$\mathbb{R}^2$에서 원점을 지나는 직선 $\{(t,2t):t\in\mathbb{R}\}$은 부분공간이지만, 원점을 지나지 않는 직선 $\{(t,2t+1):t\in\mathbb{R}\}$은 영벡터를 포함하지 않으므로 부분공간이 아니다.
+\end{example}
+
+\begin{example}
+	행렬 $\mathbf{A}\in\mathbb{R}^{m\times n}$에 대해 연립방정식 $\mathbf{A}\mathbf{x}=\mathbf{0}$의 해 전체의 집합은 $\mathbb{R}^n$의 부분공간이다. 두 해를 더해도, 해에 실수를 곱해도 여전히 해이기 때문이다.
+\end{example}
+
+그래프 위의 신호에서도 부분공간을 쉽게 찾을 수 있습니다. 모든 노드에서 같은 값을 갖는 상수 신호들의 집합 $\{c\mathbf{1}:c\in\mathbb{R}\}$은 $\mathbb{R}^n$의 부분공간입니다. 여기서 $\mathbf{1}$은 모든 성분이 $1$인 벡터입니다. 이 부분공간은 3장에서 그래프 라플라시안의 영공간으로 다시 등장합니다.
 
 \subsection{일차결합, 일차종속, 일차독립}
-TBA
+\begin{definition}[일차결합\mycmt{linear combination}과 생성\mycmt{span}]
+	벡터 $\mathbf{v}_1,\dots,\mathbf{v}_k\in V$와 스칼라 $a_1,\dots,a_k$에 대해 $a_1\mathbf{v}_1+\cdots+a_k\mathbf{v}_k$를 $\mathbf{v}_1,\dots,\mathbf{v}_k$의 일차결합이라 한다. 가능한 모든 일차결합의 집합을 $\operatorname{span}\{\mathbf{v}_1,\dots,\mathbf{v}_k\}$로 쓰고, $\mathbf{v}_1,\dots,\mathbf{v}_k$가 생성하는 부분공간이라 한다.
+\end{definition}
+\index{일차결합}\index{생성}
+
+1장의 퍼셉트론에서 입력 뉴런들의 `선형 결합'에 활성화 함수를 씌웠던 것을 떠올려 보면, 뉴럴 네트워크의 각 뉴런은 입력 벡터의 성분들의 일차결합을 계산하고 있는 셈입니다.
+
+\begin{definition}[일차종속\mycmt{linearly dependent}과 일차독립\mycmt{linearly independent}]
+	$a_1\mathbf{v}_1+\cdots+a_k\mathbf{v}_k=\mathbf{0}$을 만족하는 스칼라가 $a_1=\cdots=a_k=0$뿐이면 $\mathbf{v}_1,\dots,\mathbf{v}_k$는 일차독립이라 하고, 그렇지 않으면 일차종속이라 한다.
+\end{definition}
+\index{일차독립}\index{일차종속}
+
+일차종속이라는 것은 벡터들 중 적어도 하나를 나머지의 일차결합으로 쓸 수 있다는 뜻입니다. 즉 그 벡터는 이미 다른 벡터들이 가진 정보를 되풀이하고 있으며, 빼더라도 생성하는 부분공간이 줄어들지 않습니다.
+
+\begin{example}
+	$\mathbb{R}^3$의 벡터 $\mathbf{v}_1=(1,0,1)^\top$, $\mathbf{v}_2=(0,1,1)^\top$, $\mathbf{v}_3=(1,1,2)^\top$는 $\mathbf{v}_1+\mathbf{v}_2-\mathbf{v}_3=\mathbf{0}$이므로 일차종속이다. 반면 $\mathbf{v}_1$과 $\mathbf{v}_2$만 보면 $a_1\mathbf{v}_1+a_2\mathbf{v}_2=(a_1,a_2,a_1+a_2)^\top=\mathbf{0}$에서 $a_1=a_2=0$이므로 일차독립이다.
+\end{example}
 
 \subsection{기저와 차원}
+\begin{definition}[기저\mycmt{basis}]
+	벡터 공간 $V$의 벡터들의 순서 있는 모임 $\beta=\{\mathbf{v}_1,\dots,\mathbf{v}_n\}$이 일차독립이면서 $V$를 생성할 때, $\beta$를 $V$의 기저라고 한다.
+\end{definition}
+\index{기저}
+
+기저가 있으면 $V$의 모든 벡터를 기저 벡터들의 일차결합으로 \emph{단 한 가지 방법으로} 쓸 수 있습니다. 생성한다는 조건이 `적어도 한 가지 방법'을, 일차독립이라는 조건이 `많아야 한 가지 방법'을 보장하기 때문입니다. 이때 일차결합의 계수들을 모은 벡터를 기저 $\beta$에 대한 좌표 벡터\mycmt{coordinate vector}라 하고 $[\mathbf{v}]_\beta$로 씁니다.
+
+\begin{theorem}
+	유한 개의 벡터로 생성되는 벡터 공간의 기저들은 모두 같은 수의 벡터를 가진다.
+\end{theorem}
+
+\begin{definition}[차원\mycmt{dimension}]
+	유한 개의 벡터로 생성되는 벡터 공간 $V$의 기저가 가진 벡터의 수를 $V$의 차원이라 하고 $\dim V$로 쓴다.
+\end{definition}
+\index{차원}
+
+$\mathbb{R}^n$에서는 $i$번째 성분만 $1$이고 나머지는 $0$인 벡터 $\mathbf{e}_i$들의 모임 $\{\mathbf{e}_1,\dots,\mathbf{e}_n\}$이 기저가 되며, 이를 표준 기저\mycmt{standard basis}라고 합니다. 따라서 $\dim\mathbb{R}^n=n$입니다. 다항식 공간 $\mathcal{P}_2$는 $\{1,t,t^2\}$을 기저로 가지므로 $3$차원입니다. 노드가 $n$개인 그래프 위의 신호 공간 $\mathbb{R}^V$에서 표준 기저 $\mathbf{e}_i$는 노드 $i$에서만 $1$이고 나머지에서 $0$인 신호, 즉 한 노드에 꽂힌 `점 신호'입니다.
+
+기저는 하나가 아닙니다. 같은 공간이라도 어떤 기저를 고르느냐에 따라 같은 벡터가 전혀 다른 좌표로 표현됩니다. 이 장의 후반부와 4장에서 보겠지만, 그래프 위의 신호를 점 신호들의 합으로 보는 대신 `얼마나 매끄러운가'에 따라 정렬된 기저로 바꿔 보는 것이 그래프 신호 처리의 핵심 아이디어입니다.
 
 \section{선형변환과 행렬}
-TBA
+벡터 공간 자체보다 더 중요한 것은 벡터 공간 사이의 함수입니다. 그중에서도 벡터 공간의 구조, 즉 덧셈과 스칼라배를 보존하는 함수를 선형변환이라고 합니다.
+
+\begin{definition}[선형변환\mycmt{linear transformation}]
+	벡터 공간 $V$, $W$에 대해 함수 $T:V\to W$가 모든 $\mathbf{u},\mathbf{v}\in V$와 $a\in\mathbb{R}$에 대해
+	\begin{equation*}
+		T(\mathbf{u}+\mathbf{v})=T(\mathbf{u})+T(\mathbf{v}),\qquad T(a\mathbf{v})=aT(\mathbf{v})
+	\end{equation*}
+	를 만족하면 $T$를 선형변환이라고 한다.
+\end{definition}
+\index{선형변환}
+
+\begin{example}
+	다음은 모두 선형변환이다.
+	\begin{enumerate}
+		\item 평면의 벡터를 원점을 중심으로 $\theta$만큼 돌리는 회전 $R_\theta:\mathbb{R}^2\to\mathbb{R}^2$.
+		\item 다항식을 미분하는 $D:\mathcal{P}_2\to\mathcal{P}_2$, $D(a_0+a_1t+a_2t^2)=a_1+2a_2t$.
+		\item 그래프 위의 신호 $x$를 받아, 각 노드에서 이웃들의 값을 더한 신호를 돌려주는 변환 $(Tx)(u)=\sum_{v\in\mathcal{N}(u)}x(v)$. 1장의 식 \eqref{eq:graph-aggregation}의 이웃 합이 바로 이것이다.
+	\end{enumerate}
+\end{example}
+
+선형변환은 영벡터를 영벡터로 보냅니다($T(\mathbf{0})=T(0\cdot\mathbf{0})=0\cdot T(\mathbf{0})=\mathbf{0}$). 그래서 $f(x)=2x+1$처럼 그래프가 원점을 지나지 않는 일차함수는, 고등학교에서 `일차함수'라고 불렀더라도 선형변환이 아닙니다\sidenote{이런 함수는 선형변환에 평행이동을 더한 아핀 변환\mycmt{affine transformation}입니다. 뉴럴 네트워크의 한 층 $\mathbf{W}\mathbf{x}+\mathbf{b}$도 엄밀히는 아핀 변환이며, 1장에서 $x_0=1$을 덧붙여 바이어스를 가중치에 흡수한 것은 아핀 변환을 한 차원 높은 공간의 선형변환으로 바꾸는 요령입니다.}.
 
 \subsection{선형변환, 영공간, 상공간}
-TBA
+\begin{definition}[영공간\mycmt{null space}과 상공간\mycmt{range}]
+	선형변환 $T:V\to W$에 대해
+	\begin{equation*}
+		N(T)=\{\mathbf{v}\in V:T(\mathbf{v})=\mathbf{0}\},\qquad R(T)=\{T(\mathbf{v}):\mathbf{v}\in V\}
+	\end{equation*}
+	를 각각 $T$의 영공간과 상공간이라고 한다. $N(T)$는 $V$의 부분공간이고 $R(T)$는 $W$의 부분공간이다. 영공간의 차원을 퇴화차수\mycmt{nullity}, 상공간의 차원을 계수\mycmt{rank}라 하고 각각 $\operatorname{nullity}(T)$, $\operatorname{rank}(T)$로 쓴다.
+\end{definition}
+\index{영공간}\index{상공간}\index{계수}\index{퇴화차수}
+
+영공간은 $T$가 `보지 못하는' 입력들, 즉 $T$를 거치면 흔적도 없이 사라지는 방향들입니다. 상공간은 $T$의 출력이 도달할 수 있는 범위입니다. 두 공간의 차원 사이에는 간단하지만 강력한 관계가 있습니다.
+
+\begin{theorem}[차원 정리\mycmt{rank-nullity theorem}]
+	\labthm{rank-nullity}
+	$V$가 유한차원이고 $T:V\to W$가 선형변환이면
+	\begin{equation}
+		\operatorname{nullity}(T)+\operatorname{rank}(T)=\dim V
+		\labeq{rank-nullity}
+	\end{equation}
+	이다.
+\end{theorem}
+\index{차원 정리}
+
+입력 공간의 차원은 `사라지는 방향'과 `살아남는 방향'으로 정확히 나누어진다는 뜻입니다.
+
+\begin{example}
+	\labexample{path-difference}
+	노드 $1$--$2$--$3$이 한 줄로 이어진 그래프에서, 노드 신호 $\mathbf{x}\in\mathbb{R}^3$을 받아 각 엣지의 양 끝 값의 차이를 돌려주는 변환을 생각하자.
+	\begin{equation*}
+		\mathbf{B}^\top\mathbf{x}=\begin{bmatrix}x_2-x_1\\ x_3-x_2\end{bmatrix},\qquad
+		\mathbf{B}^\top=\begin{bmatrix}-1&1&0\\0&-1&1\end{bmatrix}
+	\end{equation*}
+	$\mathbf{B}^\top\mathbf{x}=\mathbf{0}$이려면 $x_1=x_2=x_3$이어야 하므로 영공간은 상수 신호들의 집합 $\operatorname{span}\{\mathbf{1}\}$이고 퇴화차수는 $1$이다. 차원 정리에 의해 계수는 $3-1=2$이다.
+\end{example}
+
+이 예는 작지만 이 책의 큰 줄기를 미리 보여줍니다. 그래프가 하나로 이어져 있으면 엣지 위의 차이가 모두 $0$인 신호는 상수뿐이고, 그래프가 두 덩어리로 나뉘어 있으면 덩어리마다 다른 상수를 줄 수 있으므로 영공간이 $2$차원이 됩니다. 즉 \emph{영공간의 차원이 그래프의 연결된 덩어리 수를 센다}는 것인데, 이 사실은 3장에서 그래프 라플라시안으로, 8장에서 호몰로지와 베티 수 $\beta_0$으로 일반화됩니다. 위의 행렬 $\mathbf{B}$를 근접 행렬\mycmt{incidence matrix}이라고 하며 3장에서 정식으로 정의합니다.
 
 \subsection{선형변환의 행렬표현}
-TBA
+유한차원 벡터 공간 사이의 선형변환은 기저를 하나씩 정하면 행렬로 완전히 표현됩니다. 선형변환은 일차결합을 보존하므로, 기저 벡터들이 어디로 가는지만 알면 나머지 모든 벡터가 어디로 가는지 알 수 있기 때문입니다.
+
+\begin{definition}[행렬표현\mycmt{matrix representation}]
+	$V$의 기저 $\beta=\{\mathbf{v}_1,\dots,\mathbf{v}_n\}$과 $W$의 기저 $\gamma=\{\mathbf{w}_1,\dots,\mathbf{w}_m\}$, 선형변환 $T:V\to W$에 대해, $j$번째 열이 $[T(\mathbf{v}_j)]_\gamma$인 $m\times n$ 행렬을 $\beta$와 $\gamma$에 대한 $T$의 행렬표현이라 하고 $[T]_\beta^\gamma$로 쓴다.
+\end{definition}
+\index{행렬표현}
+
+이렇게 정의하면 $[T(\mathbf{v})]_\gamma=[T]_\beta^\gamma[\mathbf{v}]_\beta$가 성립합니다. 즉 선형변환을 적용하는 일은 좌표 벡터에 행렬을 곱하는 일과 같습니다. 또한 두 선형변환을 연달아 적용한 합성 $U\circ T$의 행렬표현은 두 행렬표현의 곱 $[U]_\gamma^\delta[T]_\beta^\gamma$입니다. 행렬 곱셈이 왜 그렇게 이상한 방식으로 정의되는지에 대한 답이 바로 이것입니다.
+
+\begin{example}
+	미분 $D:\mathcal{P}_2\to\mathcal{P}_2$를 기저 $\beta=\{1,t,t^2\}$에 대해 표현해 보자. $D(1)=0$, $D(t)=1$, $D(t^2)=2t$이므로
+	\begin{equation*}
+		[D]_\beta=\begin{bmatrix}0&1&0\\0&0&2\\0&0&0\end{bmatrix}
+	\end{equation*}
+	이다. 예를 들어 $p(t)=3+5t+t^2$의 좌표 벡터 $(3,5,1)^\top$에 이 행렬을 곱하면 $(5,2,0)^\top$, 즉 $p'(t)=5+2t$를 얻는다.
+\end{example}
 
 \subsection{좌표변환 행렬}
-TBA
+같은 선형변환이라도 기저를 바꾸면 행렬표현이 달라집니다. $V$의 두 기저 $\beta$와 $\beta'$이 있을 때, $\beta'$의 각 벡터를 $\beta$에 대한 좌표로 쓴 것을 열로 모은 행렬 $\mathbf{Q}=[\mathrm{I}_V]_{\beta'}^{\beta}$를 좌표변환 행렬\mycmt{change of coordinate matrix}이라고 합니다. 이 행렬은 $\beta'$ 좌표를 $\beta$ 좌표로 바꿔 줍니다. 즉 $[\mathbf{v}]_\beta=\mathbf{Q}[\mathbf{v}]_{\beta'}$입니다.
+
+\begin{theorem}
+	\labthm{change-of-basis}
+	선형변환 $T:V\to V$와 $V$의 두 기저 $\beta$, $\beta'$에 대해, $\mathbf{Q}$가 $\beta'$ 좌표를 $\beta$ 좌표로 바꾸는 좌표변환 행렬이면
+	\begin{equation}
+		[T]_{\beta'}=\mathbf{Q}^{-1}[T]_\beta\,\mathbf{Q}
+		\labeq{similarity}
+	\end{equation}
+	이다.
+\end{theorem}
+
+식 \eqref{eq:similarity}를 오른쪽에서 왼쪽으로 읽으면 직관이 분명해집니다. $\beta'$ 좌표로 주어진 벡터를 $\mathbf{Q}$로 $\beta$ 좌표로 바꾸고, $\beta$ 좌표에서 $T$를 적용한 뒤, $\mathbf{Q}^{-1}$로 다시 $\beta'$ 좌표로 돌아오는 것입니다. 이런 관계에 있는 두 행렬 $\mathbf{A}$와 $\mathbf{Q}^{-1}\mathbf{A}\mathbf{Q}$를 서로 닮았다\mycmt{similar}고 합니다. 닮은 행렬들은 같은 선형변환을 서로 다른 좌표계에서 본 것이므로, 행렬식이나 고윳값처럼 좌표계에 의존하지 않는 양을 공유합니다.
+
+1장의 식 \eqref{eq:adjacency-permutation} $\mathbf{A}'=\mathbf{P}\mathbf{A}\mathbf{P}^\top$을 다시 보면, 순열 행렬은 $\mathbf{P}^{-1}=\mathbf{P}^\top$을 만족하므로 이것도 닮음 변환입니다. 노드 번호를 바꾸는 것은 신호 공간의 표준 기저 벡터들의 순서를 바꾸는 좌표 변환이었던 셈입니다. 따라서 인접 행렬의 고윳값은 노드 번호를 어떻게 붙이든 변하지 않습니다.
 
 \section{고윳값과 고유벡터의 기하적 의미}
-TBA
+선형변환은 일반적으로 벡터의 크기와 방향을 모두 바꿉니다. 그런데 어떤 특별한 방향의 벡터들은 방향은 그대로 둔 채 크기만 바뀝니다. 이 방향들을 찾으면 복잡해 보이는 변환을 `각 방향으로 늘이고 줄이는 것'으로 단순하게 이해할 수 있습니다. 이 절에서는 먼저 변환이 부피를 얼마나 바꾸는지 재는 행렬식을 소개하고, 그다음 고윳값과 고유벡터를 다룹니다.
 
 \subsection{행렬식}
-TBA
+정사각 행렬 $\mathbf{A}\in\mathbb{R}^{n\times n}$의 행렬식\mycmt{determinant} $\det\mathbf{A}$는 여러 방법으로 정의할 수 있지만, 기하적으로는 다음과 같이 이해하는 것이 가장 좋습니다. \emph{$\det\mathbf{A}$는 선형변환 $\mathbf{x}\mapsto\mathbf{A}\mathbf{x}$가 부피를 몇 배로 바꾸는지를 나타내는 수이며, 부호는 방향이 뒤집히는지를 나타냅니다}(\reffig{determinant}).
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}[scale=.9]
+		\draw[->, gray] (-0.2,0)--(3.2,0);
+		\draw[->, gray] (0,-0.2)--(0,2.4);
+		\fill[prismY, opacity=.8] (0,0)--(1,0)--(1,1)--(0,1)--cycle;
+		\fill[prismR, opacity=.35] (0,0)--(2,0.5)--(3,2)--(1,1.5)--cycle;
+		\draw[prismR, line width=.8pt] (0,0)--(2,0.5)--(3,2)--(1,1.5)--cycle;
+		\draw[->, prismB, line width=1pt] (0,0)--(2,0.5) node[below right, font=\scriptsize] {$\mathbf{A}\mathbf{e}_1$};
+		\draw[->, prismB, line width=1pt] (0,0)--(1,1.5) node[above left, font=\scriptsize] {$\mathbf{A}\mathbf{e}_2$};
+	\end{tikzpicture}
+	\caption[행렬식의 기하적 의미]{$\mathbf{A}=\left[\begin{smallmatrix}2&1\\0.5&1.5\end{smallmatrix}\right]$은 넓이가 $1$인 단위 정사각형(노란색)을 넓이가 $\det\mathbf{A}=2.5$인 평행사변형으로 보냅니다.}
+	\labfig{determinant}
+\end{marginfigure}
+
+$2\times 2$ 행렬이라면
+\begin{equation*}
+	\det\begin{bmatrix}a&b\\c&d\end{bmatrix}=ad-bc
+\end{equation*}
+이고, 이는 두 열벡터 $(a,c)^\top$, $(b,d)^\top$가 만드는 평행사변형의 부호 있는 넓이와 같습니다. 이 기하적 의미로부터 행렬식의 주요 성질들이 자연스럽게 나옵니다.
+\begin{itemize}
+	\item $\det(\mathbf{A}\mathbf{B})=\det\mathbf{A}\det\mathbf{B}$: 두 변환을 연달아 적용하면 부피 배율도 곱해집니다.
+	\item $\det\mathbf{A}\neq 0$일 필요충분조건은 $\mathbf{A}$가 가역\mycmt{invertible}인 것입니다. 부피가 $0$이 된다는 것은 공간이 한 차원 이상 납작하게 눌린다는 뜻이고, 눌린 공간은 되돌릴 수 없습니다.
+	\item $\det(\mathbf{Q}^{-1}\mathbf{A}\mathbf{Q})=\det\mathbf{A}$: 닮은 행렬은 같은 행렬식을 가집니다.
+\end{itemize}
 
 \subsection{고윳값과 고유벡터}
-TBA
+\begin{definition}[고윳값\mycmt{eigenvalue}과 고유벡터\mycmt{eigenvector}]
+	정사각 행렬 $\mathbf{A}\in\mathbb{R}^{n\times n}$에 대해 영벡터가 아닌 벡터 $\mathbf{v}$와 스칼라 $\lambda$가
+	\begin{equation}
+		\mathbf{A}\mathbf{v}=\lambda\mathbf{v}
+		\labeq{eigen}
+	\end{equation}
+	를 만족하면 $\lambda$를 $\mathbf{A}$의 고윳값, $\mathbf{v}$를 $\lambda$에 대응하는 고유벡터라고 한다.
+\end{definition}
+\index{고윳값}\index{고유벡터}
+
+식 \eqref{eq:eigen}을 $(\mathbf{A}-\lambda\mathbf{I})\mathbf{v}=\mathbf{0}$으로 바꿔 쓰면, $\lambda$가 고윳값이라는 것은 $\mathbf{A}-\lambda\mathbf{I}$의 영공간이 $\{\mathbf{0}\}$보다 크다는 것, 즉 $\mathbf{A}-\lambda\mathbf{I}$가 가역이 아니라는 것과 같습니다. 행렬식의 성질에 의해 고윳값은 다음 방정식의 근입니다.
+\begin{equation}
+	\det(\mathbf{A}-\lambda\mathbf{I})=0
+	\labeq{characteristic}
+\end{equation}
+좌변은 $\lambda$에 대한 $n$차 다항식이며 특성다항식\mycmt{characteristic polynomial}이라고 합니다. 고윳값 $\lambda$에 대해 $\mathbf{A}-\lambda\mathbf{I}$의 영공간을 $\lambda$의 고유공간\mycmt{eigenspace}이라 합니다.
+\index{특성다항식}\index{고유공간}
+
+\begin{example}
+	\labexample{eigen-2x2}
+	$\mathbf{A}=\left[\begin{smallmatrix}2&1\\1&2\end{smallmatrix}\right]$의 특성다항식은 $(2-\lambda)^2-1=(\lambda-1)(\lambda-3)$이므로 고윳값은 $\lambda_1=3$, $\lambda_2=1$이다. $\lambda_1=3$일 때 $(\mathbf{A}-3\mathbf{I})\mathbf{v}=\mathbf{0}$을 풀면 $\mathbf{v}_1=(1,1)^\top$, $\lambda_2=1$일 때 $\mathbf{v}_2=(1,-1)^\top$을 얻는다. 즉 이 변환은 대각선 방향 $(1,1)$으로는 $3$배 늘이고, 반대 대각선 방향 $(1,-1)$로는 그대로 둔다.
+\end{example}
+
+\begin{figure}[h]
+	\centering
+	\begin{tikzpicture}[scale=1.0]
+		\draw[->, gray] (-2.2,0)--(2.2,0);
+		\draw[->, gray] (0,-2.2)--(0,2.2);
+		\draw[gray!60] (0,0) circle (0.6);
+		\draw[prismR, line width=.8pt, rotate=45] (0,0) ellipse (1.8 and 0.6);
+		\draw[dashed, prismG] (-1.6,-1.6)--(1.6,1.6);
+		\draw[dashed, prismG] (-1.2,1.2)--(1.2,-1.2);
+		\draw[->, prismB, line width=1pt] (0,0)--(0.424,-0.424) node[below left, font=\scriptsize] {$\mathbf{v}_2=\mathbf{A}\mathbf{v}_2$};
+		\draw[->, prismR, line width=1pt] (0,0)--(1.273,1.273) node[right, font=\scriptsize] {$\mathbf{A}\mathbf{v}_1=3\mathbf{v}_1$};
+		\draw[->, prismB, line width=1pt] (0,0)--(0.424,0.424) node[left, font=\scriptsize] {$\mathbf{v}_1$};
+	\end{tikzpicture}
+	\caption[고유벡터의 기하적 의미]{예제 \ref{example:eigen-2x2}의 행렬 $\mathbf{A}$는 단위원(회색)을 타원(빨간색)으로 보냅니다. 타원의 장축과 단축 방향이 고유벡터이고, 원의 반지름에 대한 각 축의 반지름의 비가 고윳값입니다.}
+	\labfig{eigen-ellipse}
+\end{figure}
+
+\reffig{eigen-ellipse}에서처럼 대칭 행렬은 단위원을 타원으로 보내며, 타원의 축 방향이 고유벡터, 축의 길이가 고윳값입니다. 물리를 공부한 독자라면 관성 텐서의 주축\mycmt{principal axis}이나 응력 텐서의 주응력 방향이 바로 이 고유벡터라는 것을 떠올릴 수 있을 것입니다\sidenote{두 텐서 모두 대칭 행렬로 표현되므로, 이 장 뒤에서 다룰 스펙트럼 정리에 의해 서로 직교하는 주축이 항상 존재합니다.}.
+
+고윳값은 좌표계와 무관한 양입니다. 닮은 행렬은 같은 특성다항식을 가지므로($\det(\mathbf{Q}^{-1}\mathbf{A}\mathbf{Q}-\lambda\mathbf{I})=\det(\mathbf{Q}^{-1}(\mathbf{A}-\lambda\mathbf{I})\mathbf{Q})=\det(\mathbf{A}-\lambda\mathbf{I})$), 같은 고윳값을 가집니다. 앞에서 본 것처럼 인접 행렬의 고윳값이 노드 번호와 무관한 것도 이 때문이며, 그래서 그래프의 고윳값들의 모임, 즉 스펙트럼\mycmt{spectrum}은 그래프 자체의 성질을 반영합니다.
 
 \subsection{대각화 가능성}
-TBA
+\begin{definition}[대각화 가능\mycmt{diagonalizable}]
+	정사각 행렬 $\mathbf{A}$가 어떤 가역 행렬 $\mathbf{Q}$와 대각 행렬 $\mathbf{\Lambda}$에 대해 $\mathbf{A}=\mathbf{Q}\mathbf{\Lambda}\mathbf{Q}^{-1}$로 쓰일 때 $\mathbf{A}$를 대각화 가능하다고 한다.
+\end{definition}
+\index{대각화}
+
+\begin{theorem}
+	$n\times n$ 행렬 $\mathbf{A}$가 대각화 가능할 필요충분조건은 $\mathbf{A}$가 일차독립인 고유벡터를 $n$개 가지는 것이다. 이때 $\mathbf{Q}$의 열은 고유벡터들이고, $\mathbf{\Lambda}$의 대각 성분은 대응하는 고윳값들이다.
+\end{theorem}
+
+식 \eqref{eq:similarity}와 비교해 보면, 대각화란 고유벡터들을 기저로 하는 좌표계로 갈아타는 것입니다. 그 좌표계에서 $\mathbf{A}$는 각 좌표축을 독립적으로 $\lambda_i$배 하는 대각 행렬이 됩니다. 이 표현의 가장 큰 장점은 거듭제곱이 쉬워진다는 것입니다.
+\begin{equation}
+	\mathbf{A}^k=\mathbf{Q}\mathbf{\Lambda}^k\mathbf{Q}^{-1}=\mathbf{Q}\begin{bmatrix}\lambda_1^k&&\\&\ddots&\\&&\lambda_n^k\end{bmatrix}\mathbf{Q}^{-1}
+	\labeq{matrix-power}
+\end{equation}
+$k$가 커지면 절댓값이 가장 큰 고윳값의 성분이 나머지를 압도합니다. 같은 행렬을 반복해서 곱하는 과정은 결국 가장 큰 고윳값에 대응하는 고유벡터 방향으로 끌려가게 되는데, 그래프 뉴럴 네트워크의 층을 깊게 쌓을수록 모든 노드의 표현이 비슷해지는 오버스무딩\mycmt{over-smoothing} 현상도 이 관점에서 이해할 수 있습니다. 이는 6장에서 자세히 다룹니다.
+
+모든 행렬이 대각화 가능한 것은 아닙니다. 고윳값 $\lambda$가 특성다항식의 근으로서 몇 번 겹치는지를 대수적 중복도\mycmt{algebraic multiplicity}, 고유공간의 차원을 기하적 중복도\mycmt{geometric multiplicity}라고 할 때, 모든 고윳값에서 두 중복도가 같아야 대각화가 가능합니다\sidenote{여기서는 특성다항식이 실수 범위에서 일차식들의 곱으로 인수분해된다고 가정합니다. 회전 행렬처럼 실수 고윳값이 없는 경우는 복소수까지 넓혀서 생각해야 합니다.}.
+
+\begin{example}
+	밀림 변환\mycmt{shear} $\mathbf{S}=\left[\begin{smallmatrix}1&1\\0&1\end{smallmatrix}\right]$의 특성다항식은 $(1-\lambda)^2$이므로 고윳값은 $1$ 하나이고 대수적 중복도는 $2$이다. 그러나 $(\mathbf{S}-\mathbf{I})\mathbf{v}=\mathbf{0}$의 해는 $\operatorname{span}\{(1,0)^\top\}$뿐이어서 기하적 중복도는 $1$이다. 따라서 $\mathbf{S}$는 대각화 가능하지 않다.
+\end{example}
+
+다행히 이 책에서 다루는 행렬들, 즉 무향 그래프의 인접 행렬, 그래프 라플라시안, 호지 라플라시안은 모두 대칭 행렬이며, 대칭 행렬은 항상 대각화 가능할 뿐 아니라 훨씬 좋은 성질을 가집니다. 이를 정확히 말하려면 길이와 각도의 개념이 필요합니다.
 
 \section{행렬 분해와 차원 축소}
-TBA
+행렬을 더 단순한 행렬들의 곱으로 나누는 것을 행렬 분해\mycmt{matrix decomposition}라고 합니다. 대각화 $\mathbf{A}=\mathbf{Q}\mathbf{\Lambda}\mathbf{Q}^{-1}$도 행렬 분해의 하나입니다. 행렬 분해가 특히 유용한 것은 데이터의 차원 축소\mycmt{dimensionality reduction}에서입니다. 고차원 데이터에서 정보가 많이 담긴 몇 개의 방향만 남기고 나머지를 버리면, 데이터를 훨씬 작은 공간에서 다룰 수 있습니다. 이때 `방향'이 서로 겹치지 않도록, 즉 서로 수직이 되도록 고르는 것이 중요합니다. 이 절에서는 수직이라는 개념을 정의하기 위한 내적과, 내적을 이용해 정의되는 수반연산자를 다룹니다. 이 도구들을 바탕으로 다음 절의 스펙트럼 정리와 특잇값 분해가 이루어집니다.
 
 \subsection{내적과 노름}
-TBA
+\begin{definition}[내적\mycmt{inner product}]
+	실수 벡터 공간 $V$ 위의 함수 $\langle\cdot,\cdot\rangle:V\times V\to\mathbb{R}$가 모든 $\mathbf{u},\mathbf{v},\mathbf{w}\in V$와 $a\in\mathbb{R}$에 대해 다음을 만족하면 내적이라고 한다.
+	\begin{itemize}
+		\item $\langle\mathbf{u}+\mathbf{v},\mathbf{w}\rangle=\langle\mathbf{u},\mathbf{w}\rangle+\langle\mathbf{v},\mathbf{w}\rangle$, $\langle a\mathbf{u},\mathbf{v}\rangle=a\langle\mathbf{u},\mathbf{v}\rangle$\marginnote{첫 번째 자리에 대해 선형입니다.}
+		\item $\langle\mathbf{u},\mathbf{v}\rangle=\langle\mathbf{v},\mathbf{u}\rangle$\marginnote{대칭입니다.}
+		\item $\mathbf{v}\neq\mathbf{0}$이면 $\langle\mathbf{v},\mathbf{v}\rangle>0$\marginnote{양의 정부호\mycmt{positive definite}입니다.}
+	\end{itemize}
+\end{definition}
+\index{내적}
+
+$\mathbb{R}^n$의 표준 내적은 $\langle\mathbf{u},\mathbf{v}\rangle=\mathbf{u}^\top\mathbf{v}=\sum_i u_iv_i$입니다. 양의 가중치 $w_i>0$을 준 $\langle\mathbf{u},\mathbf{v}\rangle_W=\sum_i w_iu_iv_i$도 내적이며, 그래프에서 노드마다 중요도를 다르게 줄 때 이런 가중 내적을 씁니다.
+
+\begin{definition}[노름\mycmt{norm}]
+	내적이 주어진 벡터 공간에서 $\|\mathbf{v}\|=\sqrt{\langle\mathbf{v},\mathbf{v}\rangle}$를 $\mathbf{v}$의 노름이라고 한다.
+\end{definition}
+\index{노름}
+
+표준 내적에서 나온 노름은 우리에게 익숙한 유클리드 길이 $\|\mathbf{v}\|_2=\sqrt{\sum_iv_i^2}$입니다. 기계학습에서는 내적에서 나오지 않는 노름도 자주 쓰는데, 성분의 절댓값의 합인 $\ell_1$ 노름 $\|\mathbf{v}\|_1=\sum_i|v_i|$와 가장 큰 절댓값인 $\ell_\infty$ 노름 $\|\mathbf{v}\|_\infty=\max_i|v_i|$가 대표적입니다\sidenote{일반적으로 노름은 내적 없이도 `길이답게' 행동하는 함수로 정의되며, 내적에서 나온 노름은 그 특별한 경우입니다.}.
+
+내적이 있으면 두 벡터 사이의 각도를 정의할 수 있습니다. 코시--슈바르츠 부등식\mycmt{Cauchy--Schwarz inequality} $|\langle\mathbf{u},\mathbf{v}\rangle|\le\|\mathbf{u}\|\|\mathbf{v}\|$ 덕분에 $\cos\theta=\langle\mathbf{u},\mathbf{v}\rangle/(\|\mathbf{u}\|\|\mathbf{v}\|)$는 항상 $-1$과 $1$ 사이의 값을 가집니다. 기계학습에서 자주 쓰는 코사인 유사도\mycmt{cosine similarity}가 바로 이 값입니다. 특히 $\langle\mathbf{u},\mathbf{v}\rangle=0$이면 두 벡터가 직교\mycmt{orthogonal}한다고 합니다.
+
+\begin{definition}[정규직교 기저\mycmt{orthonormal basis}]
+	기저 $\{\mathbf{q}_1,\dots,\mathbf{q}_n\}$의 벡터들이 서로 직교하고 모두 노름이 $1$이면, 즉 $\langle\mathbf{q}_i,\mathbf{q}_j\rangle=\delta_{ij}$이면 정규직교 기저라고 한다.
+\end{definition}
+\index{정규직교 기저}
+
+정규직교 기저를 쓰면 좌표를 구하기가 매우 쉬워집니다. 연립방정식을 풀 필요 없이 내적 한 번으로 $\mathbf{v}=\sum_i\langle\mathbf{v},\mathbf{q}_i\rangle\mathbf{q}_i$가 됩니다. 정규직교 기저 벡터들을 열로 모은 행렬 $\mathbf{Q}$는 $\mathbf{Q}^\top\mathbf{Q}=\mathbf{I}$를 만족하는데, 이런 정사각 행렬을 직교 행렬\mycmt{orthogonal matrix}이라고 합니다. 직교 행렬은 역행렬이 전치 행렬이고($\mathbf{Q}^{-1}=\mathbf{Q}^\top$), 길이와 각도를 보존합니다. 회전과 반사, 그리고 1장의 순열 행렬이 모두 직교 행렬입니다.
 
 \subsection{수반연산자}
-TBA
+\begin{definition}[수반연산자\mycmt{adjoint operator}]
+	내적이 주어진 유한차원 벡터 공간 $V$, $W$와 선형변환 $T:V\to W$에 대해, 모든 $\mathbf{v}\in V$, $\mathbf{w}\in W$에서
+	\begin{equation}
+		\langle T\mathbf{v},\mathbf{w}\rangle_W=\langle\mathbf{v},T^*\mathbf{w}\rangle_V
+		\labeq{adjoint}
+	\end{equation}
+	를 만족하는 선형변환 $T^*:W\to V$를 $T$의 수반연산자라고 한다.
+\end{definition}
+\index{수반연산자}
+
+수반연산자는 항상 유일하게 존재합니다. 표준 내적을 쓰는 $\mathbb{R}^n$에서는 $\langle\mathbf{A}\mathbf{v},\mathbf{w}\rangle=(\mathbf{A}\mathbf{v})^\top\mathbf{w}=\mathbf{v}^\top(\mathbf{A}^\top\mathbf{w})$이므로, 행렬 $\mathbf{A}$의 수반연산자는 단순히 전치 행렬 $\mathbf{A}^\top$입니다. 그렇다면 굳이 수반연산자라는 이름을 따로 쓰는 이유는 무엇일까요? 수반연산자는 \emph{내적에 따라} 달라지기 때문입니다\sidenote{가중 내적 $\langle\mathbf{u},\mathbf{v}\rangle_W=\mathbf{u}^\top\mathbf{W}\mathbf{v}$를 쓰면 $\mathbf{A}$의 수반연산자는 $\mathbf{W}^{-1}\mathbf{A}^\top\mathbf{W}$가 됩니다. 3장의 정규화된 라플라시안이 이런 형태와 관련이 있습니다.}. 또한 예제 \ref{example:path-difference}의 근접 행렬처럼 서로 다른 공간, 즉 노드 위의 신호와 엣지 위의 신호 사이를 오가는 변환을 다룰 때 수반연산자는 `반대 방향으로 가는 짝'이라는 의미를 가집니다. 노드에서 엣지로 가는 차이 연산의 수반연산자는 엣지에서 노드로 가는 연산이며, 이 둘을 이어 붙인 것이 3장의 그래프 라플라시안 $\mathbf{L}=\mathbf{B}\mathbf{B}^\top$입니다.
+
+\begin{definition}[자기수반\mycmt{self-adjoint}과 양의 준정부호\mycmt{positive semi-definite}]
+	$T^*=T$인 선형변환 $T:V\to V$를 자기수반이라 한다. 표준 내적에서 자기수반 행렬은 대칭 행렬\mycmt{symmetric matrix} $\mathbf{A}^\top=\mathbf{A}$이다. 대칭 행렬 $\mathbf{A}$가 모든 $\mathbf{x}$에 대해 $\mathbf{x}^\top\mathbf{A}\mathbf{x}\ge 0$을 만족하면 양의 준정부호라고 한다.
+\end{definition}
+\index{자기수반}\index{양의 준정부호}
+
+임의의 행렬 $\mathbf{B}$에 대해 $\mathbf{B}\mathbf{B}^\top$은 항상 대칭이면서 양의 준정부호입니다. $(\mathbf{B}\mathbf{B}^\top)^\top=\mathbf{B}\mathbf{B}^\top$이고, $\mathbf{x}^\top\mathbf{B}\mathbf{B}^\top\mathbf{x}=\|\mathbf{B}^\top\mathbf{x}\|^2\ge 0$이기 때문입니다. 이 간단한 사실은 그래프 라플라시안과 호지 라플라시안이 왜 음이 아닌 고윳값만 가지는지를 설명해 줍니다.
 
 \section{스펙트럼 정리}
-TBA
+이제 이 장에서 가장 중요한 정리를 소개할 수 있습니다.
+
+\begin{theorem}[스펙트럼 정리\mycmt{spectral theorem}]
+	\labthm{spectral}
+	$\mathbf{A}\in\mathbb{R}^{n\times n}$이 대칭 행렬이면, $\mathbf{A}$의 고윳값은 모두 실수이고, $\mathbf{A}$의 고유벡터로 이루어진 $\mathbb{R}^n$의 정규직교 기저가 존재한다. 즉 직교 행렬 $\mathbf{Q}$와 실수 대각 행렬 $\mathbf{\Lambda}$가 존재하여
+	\begin{equation}
+		\mathbf{A}=\mathbf{Q}\mathbf{\Lambda}\mathbf{Q}^\top=\sum_{i=1}^{n}\lambda_i\,\mathbf{q}_i\mathbf{q}_i^\top
+		\labeq{spectral}
+	\end{equation}
+	로 쓸 수 있다. 여기서 $\mathbf{q}_i$는 $\mathbf{Q}$의 $i$번째 열이고 $\lambda_i$는 대응하는 고윳값이다.
+\end{theorem}
+\index{스펙트럼 정리}
+
+증명은 선형대수 교재\cite{axler2024linear}로 미루고, 정리가 말하는 바를 음미해 보겠습니다. 일반적인 대각화 $\mathbf{Q}\mathbf{\Lambda}\mathbf{Q}^{-1}$에서는 고유벡터들이 서로 비스듬할 수 있지만, 대칭 행렬에서는 고유벡터들을 \emph{서로 수직이 되도록} 고를 수 있고 역행렬도 전치로 바로 구해집니다. 식 \eqref{eq:spectral}의 오른쪽 표현에서 $\mathbf{q}_i\mathbf{q}_i^\top$는 $\mathbf{q}_i$ 방향으로의 정사영\mycmt{orthogonal projection}이므로, 대칭 행렬이 하는 일은 다음 세 단계로 요약됩니다.
+\begin{enumerate}
+	\item 입력 벡터를 서로 수직인 고유벡터 방향들로 쪼갠다($\mathbf{Q}^\top\mathbf{x}$).
+	\item 각 방향의 성분을 고윳값만큼 늘이거나 줄인다($\mathbf{\Lambda}$).
+	\item 다시 원래 좌표계로 합친다($\mathbf{Q}$).
+\end{enumerate}
+4장에서 보겠지만, 그래프 라플라시안에 이 세 단계를 적용한 것이 바로 스펙트럼 그래프 컨볼루션입니다. 첫 단계가 `그래프 푸리에 변환', 둘째 단계가 `필터링', 셋째 단계가 `역변환'에 해당합니다.
+
+스펙트럼 정리에서 몇 가지 유용한 사실이 바로 따라 나옵니다. 대칭 행렬이 양의 준정부호일 필요충분조건은 모든 고윳값이 $0$ 이상인 것입니다. 또한 고윳값을 $\lambda_1\ge\cdots\ge\lambda_n$으로 정렬하면, 가장 큰 고윳값과 가장 작은 고윳값은 레일리 몫\mycmt{Rayleigh quotient}의 최댓값과 최솟값으로 주어집니다.
+\begin{equation}
+	\lambda_1=\max_{\mathbf{x}\neq\mathbf{0}}\frac{\mathbf{x}^\top\mathbf{A}\mathbf{x}}{\mathbf{x}^\top\mathbf{x}},\qquad
+	\lambda_n=\min_{\mathbf{x}\neq\mathbf{0}}\frac{\mathbf{x}^\top\mathbf{A}\mathbf{x}}{\mathbf{x}^\top\mathbf{x}}
+	\labeq{rayleigh}
+\end{equation}
+최댓값과 최솟값은 각각 $\mathbf{x}=\mathbf{q}_1$, $\mathbf{x}=\mathbf{q}_n$에서 얻어집니다\sidenote{$\mathbf{x}=\sum_ic_i\mathbf{q}_i$로 쓰면 레일리 몫은 $\sum_i\lambda_ic_i^2/\sum_ic_i^2$, 즉 고윳값들의 가중 평균이 되므로 이 사실을 쉽게 확인할 수 있습니다.}. 3장에서 그래프 라플라시안의 레일리 몫이 신호의 `울퉁불퉁한 정도'를 잰다는 것을 보면, 이 식은 `가장 매끄러운 신호'와 `가장 울퉁불퉁한 신호'를 찾는 문제로 읽힙니다.
+
+주성분 분석\mycmt{principal component analysis}, 줄여서 \texttt{PCA}는 스펙트럼 정리의 대표적인 응용입니다. 평균이 $\mathbf{0}$이 되도록 맞춘 $d$차원 데이터 $\mathbf{x}_1,\dots,\mathbf{x}_N$을 행으로 쌓은 행렬을 $\mathbf{X}\in\mathbb{R}^{N\times d}$라 하면, 공분산 행렬 $\mathbf{C}=\frac{1}{N}\mathbf{X}^\top\mathbf{X}$는 대칭이고 양의 준정부호입니다. 단위 벡터 $\mathbf{u}$ 방향으로 데이터를 사영했을 때의 분산은 $\mathbf{u}^\top\mathbf{C}\mathbf{u}$이므로, 식 \eqref{eq:rayleigh}에 의해 분산이 가장 큰 방향은 $\mathbf{C}$의 가장 큰 고윳값에 대응하는 고유벡터이고, 그 방향의 분산이 바로 그 고윳값입니다. 고윳값이 큰 순서대로 고유벡터 $k$개를 골라 데이터를 사영하면, 서로 수직인 $k$개의 방향으로 데이터의 분산을 최대한 보존하는 차원 축소가 됩니다\sidecite{goodfellow2016deep}.
 
 \subsection{특잇값 분해}
-TBA
+스펙트럼 정리는 정사각 대칭 행렬에만 적용됩니다. 그러나 데이터 행렬처럼 직사각형이거나 대칭이 아닌 행렬도 비슷한 방식으로 분해할 수 있습니다.
+
+\begin{theorem}[특잇값 분해\mycmt{singular value decomposition}]
+	\labthm{svd}
+	임의의 행렬 $\mathbf{A}\in\mathbb{R}^{m\times n}$은
+	\begin{equation}
+		\mathbf{A}=\mathbf{U}\mathbf{\Sigma}\mathbf{V}^\top=\sum_{i=1}^{r}\sigma_i\,\mathbf{u}_i\mathbf{v}_i^\top
+		\labeq{svd}
+	\end{equation}
+	로 분해된다. 여기서 $\mathbf{U}\in\mathbb{R}^{m\times m}$과 $\mathbf{V}\in\mathbb{R}^{n\times n}$은 직교 행렬, $\mathbf{\Sigma}\in\mathbb{R}^{m\times n}$은 대각 성분 $\sigma_1\ge\sigma_2\ge\cdots\ge\sigma_r>0$ 외에는 모두 $0$인 행렬이며, $r=\operatorname{rank}\mathbf{A}$이다. $\sigma_i$를 특잇값\mycmt{singular value}, $\mathbf{u}_i$와 $\mathbf{v}_i$를 각각 왼쪽, 오른쪽 특이벡터\mycmt{singular vector}라고 한다.
+\end{theorem}
+\index{특잇값 분해}
+
+특잇값 분해는 스펙트럼 정리로부터 얻을 수 있습니다. $\mathbf{A}^\top\mathbf{A}$는 $n\times n$ 대칭 양의 준정부호 행렬이므로 스펙트럼 정리에 의해 정규직교 고유벡터 $\mathbf{v}_i$와 음이 아닌 고윳값 $\sigma_i^2$을 가집니다. $\sigma_i>0$인 경우 $\mathbf{u}_i=\mathbf{A}\mathbf{v}_i/\sigma_i$로 두면 $\mathbf{u}_i$들도 정규직교임을 확인할 수 있고, 이것이 식 \eqref{eq:svd}를 줍니다. 즉 오른쪽 특이벡터는 $\mathbf{A}^\top\mathbf{A}$의 고유벡터, 왼쪽 특이벡터는 $\mathbf{A}\mathbf{A}^\top$의 고유벡터이며, 특잇값은 두 행렬의 공통된 양의 고윳값의 제곱근입니다.
+
+기하적으로 보면 특잇값 분해는 어떤 선형변환이든 `회전(또는 반사), 축 방향으로 늘이기, 다시 회전'의 세 단계로 나눌 수 있다는 뜻입니다. 단위 구는 $\mathbf{V}^\top$에 의해 돌아가고, $\mathbf{\Sigma}$에 의해 축마다 $\sigma_i$배 늘어나 타원체가 되며, $\mathbf{U}$에 의해 다시 돌아갑니다.
+
+특잇값 분해의 가장 중요한 응용은 낮은 계수 근사\mycmt{low-rank approximation}입니다. 식 \eqref{eq:svd}의 합에서 처음 $k$개 항만 남긴 $\mathbf{A}_k=\sum_{i=1}^{k}\sigma_i\mathbf{u}_i\mathbf{v}_i^\top$는 계수가 $k$ 이하인 모든 행렬 중에서 $\mathbf{A}$에 가장 가까운 행렬입니다\sidecite{eckart1936approximation}. 특잇값이 빠르게 줄어드는 행렬이라면 처음 몇 개의 항만으로도 원래 행렬을 거의 그대로 복원할 수 있으며, 이 원리는 이미지 압축, 추천 시스템, 그리고 앞에서 본 \texttt{PCA}에 그대로 쓰입니다\sidenote{평균을 뺀 데이터 행렬 $\mathbf{X}$의 오른쪽 특이벡터는 공분산 행렬 $\frac{1}{N}\mathbf{X}^\top\mathbf{X}$의 고유벡터와 같습니다. 그래서 실제로 \texttt{PCA}를 계산할 때는 공분산 행렬을 만들지 않고 $\mathbf{X}$의 특잇값 분해를 바로 구하는 경우가 많습니다.}.
 
 \subsection{유사역행렬}
-TBA
-%특수상대성 이론 읽어보기로 소개하기
+연립방정식 $\mathbf{A}\mathbf{x}=\mathbf{b}$에서 $\mathbf{A}$가 가역이 아니면 $\mathbf{A}^{-1}$을 쓸 수 없습니다. 방정식보다 미지수가 적어 해가 없을 수도 있고, 미지수가 많아 해가 무수히 많을 수도 있습니다. 유사역행렬은 이런 경우에도 `가장 그럴듯한' 해를 하나 골라 주는 도구입니다.
+
+\begin{definition}[유사역행렬\mycmt{pseudoinverse}]
+	행렬 $\mathbf{A}\in\mathbb{R}^{m\times n}$의 특잇값 분해가 $\mathbf{A}=\mathbf{U}\mathbf{\Sigma}\mathbf{V}^\top$일 때,
+	\begin{equation}
+		\mathbf{A}^+=\mathbf{V}\mathbf{\Sigma}^+\mathbf{U}^\top
+		\labeq{pseudoinverse}
+	\end{equation}
+	를 $\mathbf{A}$의 무어--펜로즈 유사역행렬\mycmt{Moore--Penrose pseudoinverse}이라 한다. 여기서 $\mathbf{\Sigma}^+\in\mathbb{R}^{n\times m}$은 $\mathbf{\Sigma}$를 전치하고 $0$이 아닌 대각 성분 $\sigma_i$를 $1/\sigma_i$로 바꾼 행렬이다.
+\end{definition}
+\index{유사역행렬}
+
+$\mathbf{A}$가 가역이면 $\mathbf{A}^+=\mathbf{A}^{-1}$입니다. 일반적인 경우 $\mathbf{x}^+=\mathbf{A}^+\mathbf{b}$는 오차 $\|\mathbf{A}\mathbf{x}-\mathbf{b}\|$를 가장 작게 만드는 해, 즉 최소제곱해\mycmt{least squares solution}이며, 그런 해가 여러 개라면 그중 노름 $\|\mathbf{x}\|$가 가장 작은 해입니다. 특잇값 분해의 관점에서 보면, 유사역행렬은 $\mathbf{A}$가 늘인 방향은 다시 줄이고, $\mathbf{A}$가 없애 버린 영공간 방향은 되살리려 하지 않고 그대로 $0$으로 두는 행렬입니다. 펜로즈\mycmt{Roger Penrose}는 1955년 유사역행렬이 네 가지 간단한 조건($\mathbf{A}\mathbf{A}^+\mathbf{A}=\mathbf{A}$, $\mathbf{A}^+\mathbf{A}\mathbf{A}^+=\mathbf{A}^+$, 그리고 $\mathbf{A}\mathbf{A}^+$와 $\mathbf{A}^+\mathbf{A}$가 대칭)으로 유일하게 정해진다는 것을 보였습니다\sidecite{penrose1955generalized}.
+
+그래프에서도 유사역행렬은 자연스럽게 등장합니다. 3장에서 보겠지만 그래프 라플라시안은 상수 신호를 영공간으로 가지므로 가역이 아닙니다. 라플라시안의 유사역행렬은 그래프를 전기 회로로 보았을 때 두 노드 사이의 유효 저항\mycmt{effective resistance}을 계산하는 데 쓰입니다.
+
+% [원 메모] 특수상대성 이론 읽어보기로 소개하기
+\begin{kaobox}[title=읽어보기: 특수상대성 이론과 고유벡터]
+	스펙트럼 정리가 물리학에서 어떤 모습으로 나타나는지 특수상대성 이론의 로런츠 변환\mycmt{Lorentz transformation}으로 살펴보겠습니다. 한 관성계에서 다른 관성계가 $x$축 방향으로 속도 $v$로 움직일 때, 시공간 좌표 $(ct,x)$는 다음과 같이 변환됩니다.
+	\begin{equation*}
+		\begin{bmatrix}ct'\\x'\end{bmatrix}=\mathbf{\Lambda}\begin{bmatrix}ct\\x\end{bmatrix},\qquad
+		\mathbf{\Lambda}=\begin{bmatrix}\gamma&-\beta\gamma\\-\beta\gamma&\gamma\end{bmatrix}
+	\end{equation*}
+	여기서 $\beta=v/c$이고 $\gamma=1/\sqrt{1-\beta^2}$입니다.
+	$\mathbf{\Lambda}$는 대칭 행렬이므로 스펙트럼 정리에 의해 서로 수직인 두 고유벡터를 가집니다. 직접 계산해 보면
+	\begin{equation*}
+		\mathbf{\Lambda}\begin{bmatrix}1\\1\end{bmatrix}=\gamma(1-\beta)\begin{bmatrix}1\\1\end{bmatrix},\qquad
+		\mathbf{\Lambda}\begin{bmatrix}1\\-1\end{bmatrix}=\gamma(1+\beta)\begin{bmatrix}1\\-1\end{bmatrix}
+	\end{equation*}
+	입니다. 고유벡터 $(1,1)$과 $(1,-1)$은 $ct=x$, $ct=-x$, 즉 오른쪽과 왼쪽으로 나아가는 \emph{빛의 경로}입니다. 로런츠 변환은 빛의 경로의 방향을 바꾸지 않고, 그 방향으로의 성분만 늘이거나 줄입니다. 고윳값 $\gamma(1\mp\beta)=\sqrt{(1\mp\beta)/(1\pm\beta)}$는 빛이 움직이는 관찰자에게 어떻게 보이는지를 나타내는 상대론적 도플러 인자\mycmt{relativistic Doppler factor}와 같습니다.
+
+	두 고윳값의 곱은 $\gamma^2(1-\beta^2)=1$이므로 $\det\mathbf{\Lambda}=1$, 즉 로런츠 변환은 시공간 평면의 넓이를 보존하면서 한 빛의 경로 방향으로는 늘이고 다른 방향으로는 같은 비율로 줄이는 변환입니다. 빠르기\mycmt{rapidity} $\varphi$를 $\tanh\varphi=\beta$로 정의하면 두 고윳값은 $e^{\mp\varphi}$가 되고, 연달아 적용한 두 로런츠 변환의 빠르기는 단순히 더해집니다. 대각화의 관점에서는 고유벡터 좌표계에서 대각 성분끼리 곱하는 것이 지수의 덧셈이 되기 때문입니다.
+
+	한 가지 주의할 점이 있습니다. 로런츠 변환은 유클리드 길이 $(ct)^2+x^2$이 아니라 민코프스키 간격 $(ct)^2-x^2$을 보존합니다. 즉 상대성 이론의 시공간에는 우리가 이 장에서 정의한 것과 다른, 양의 정부호가 아닌 `내적'이 들어 있습니다. 내적을 바꾸면 수반연산자와 직교성의 의미도 함께 바뀐다는 것을 보여주는 좋은 예입니다.
+\end{kaobox}
 
 \section{푸리에 변환}
-TBA
+오케스트라의 소리는 공기의 압력이 시간에 따라 복잡하게 흔들리는 신호이지만, 우리 귀는 그 안에서 바이올린의 높은 음과 첼로의 낮은 음을 구별해 냅니다. 푸리에 변환\mycmt{Fourier transform}은 이처럼 신호를 서로 다른 진동수의 사인파들의 합으로 분해하는 도구입니다. 선형대수의 관점에서 푸리에 변환은 \emph{기저를 바꾸는 것}에 지나지 않습니다. 시간마다 값을 적은 표준 기저 대신, 진동수마다 하나씩 있는 사인파 기저로 신호를 다시 쓰는 것입니다. 그리고 이 기저가 특별한 이유는, 사인파들이 어떤 행렬의 고유벡터이기 때문입니다.
+
+길이 $n$인 이산 신호 $\mathbf{x}=(x_0,\dots,x_{n-1})^\top$을 생각합니다. 이산 푸리에 변환\mycmt{discrete Fourier transform}(\texttt{DFT})은
+\begin{equation}
+	\hat{x}_k=\sum_{j=0}^{n-1}x_j\,e^{-2\pi\mathrm{i}jk/n},\qquad k=0,1,\dots,n-1
+	\labeq{dft}
+\end{equation}
+로 정의됩니다\sidenote{여기서 $\mathrm{i}=\sqrt{-1}$입니다. 복소수 벡터에서는 내적을 $\langle\mathbf{u},\mathbf{v}\rangle=\sum_iu_i\overline{v_i}$로 정의하며, 켤레 복소수 때문에 전치 대신 켤레 전치를 씁니다.}. 진동수 $k$인 복소 사인파 $\mathbf{f}_k=(1,\allowbreak\omega^k,\allowbreak\omega^{2k},\allowbreak\dots,\allowbreak\omega^{(n-1)k})^\top$, $\omega=e^{2\pi\mathrm{i}/n}$을 정의하면 $\hat{x}_k=\langle\mathbf{x},\mathbf{f}_k\rangle$이고, $\{\mathbf{f}_k/\sqrt{n}\}$은 $\mathbb{C}^n$의 정규직교 기저가 됩니다. 즉 \texttt{DFT}는 신호를 이 정규직교 기저에 대한 좌표로 바꾸는 좌표 변환입니다.
+
+이 기저가 어디서 오는지 보기 위해, 노드 $n$개가 고리 모양으로 이어진 순환 그래프\mycmt{cycle graph}를 생각해 봅시다. 신호를 한 칸씩 옮기는 순환 이동 행렬 $\mathbf{S}$를 $(\mathbf{S}\mathbf{x})_j=x_{j-1}$(첨자는 $n$을 법으로 계산)로 정의하면
+\begin{equation*}
+	\mathbf{S}\mathbf{f}_k=\omega^{-k}\mathbf{f}_k
+\end{equation*}
+이므로 모든 사인파는 이동 연산의 고유벡터입니다. 신호를 한 칸 옮겨도 사인파는 사인파로 남고 위상만 바뀌기 때문입니다. 이로부터 다음 사실들이 따라 나옵니다.
+\begin{itemize}
+	\item 1장의 식 \eqref{eq:convolution}과 같은 컨볼루션을 순환 신호에 적용하는 것은 $\sum_ah_a\mathbf{S}^a$ 꼴의 행렬, 즉 순환 행렬\mycmt{circulant matrix}을 곱하는 것과 같습니다. 이동 연산의 다항식이므로 모든 순환 행렬은 \emph{같은} 고유벡터 $\mathbf{f}_k$를 가지며, \texttt{DFT}로 한꺼번에 대각화됩니다. 컨볼루션이 푸리에 영역에서는 성분별 곱셈이 된다는 컨볼루션 정리\mycmt{convolution theorem}가 바로 이것입니다.
+	\item 순환 그래프의 라플라시안 $\mathbf{L}=2\mathbf{I}-\mathbf{S}-\mathbf{S}^\top$도 순환 행렬입니다\sidenote{이 행렬은 각 노드에서 $2x_j-x_{j-1}-x_{j+1}$을 계산하며, 이계 미분 $-x''$을 차분으로 근사한 것입니다. 3장에서 정의할 그래프 라플라시안 $\mathbf{L}=\mathbf{D}-\mathbf{A}$를 순환 그래프에 적용한 것과 같습니다.}. 따라서 그 고유벡터는 사인파이고, 고윳값은
+	\begin{equation}
+		\lambda_k=2-\omega^{-k}-\omega^{k}=2-2\cos\frac{2\pi k}{n}=4\sin^2\frac{\pi k}{n}
+		\labeq{cycle-laplacian-eigen}
+	\end{equation}
+	입니다. 진동수 $k$가 $0$에서 $n/2$로 커질수록 고윳값도 커집니다.
+\end{itemize}
+
+마지막 사실이 이 장에서 가장 중요한 메시지입니다. \emph{라플라시안의 고윳값은 진동수의 역할을 합니다.} 고윳값이 작은 고유벡터는 천천히 변하는 매끄러운 신호이고, 고윳값이 큰 고유벡터는 이웃끼리 부호가 바뀌는 울퉁불퉁한 신호입니다(\reffig{cycle-eigenvectors}). 순환 그래프에서는 이 고유벡터들이 우리가 아는 사인파와 정확히 일치하지만, 일반적인 그래프에서는 사인파를 정의할 방법이 없습니다. 대신 라플라시안의 고유벡터를 그 그래프의 `사인파'로 삼으면 됩니다. 이것이 4장에서 다룰 그래프 푸리에 변환의 아이디어이며, 10장에서는 같은 생각을 엣지와 삼각형 위의 신호로 넓힌 호지 라플라시안을 다룹니다.
+
+\begin{figure}[h]
+	\centering
+	\begin{tikzpicture}[scale=.8]
+		\foreach \k/\col/\yy/\lab in {0/prismB/0/{$k=0$, $\lambda_0=0$}, 1/prismG/-1.6/{$k=1$, $\lambda_1\approx 0.59$}, 4/prismR/-3.2/{$k=4$, $\lambda_4=4$}}{
+			\begin{scope}[yshift=\yy cm]
+				\draw[gray] (0,0)--(7.5,0);
+				\foreach \j in {0,...,7}{
+					\pgfmathsetmacro{\val}{0.6*cos(360*\k*\j/8)}
+					\draw[\col, line width=1.2pt] (\j,0)--(\j,\val);
+					\fill[\col] (\j,\val) circle (2pt);
+				}
+				\node[right, font=\scriptsize] at (7.8,0) {\lab};
+			\end{scope}
+		}
+	\end{tikzpicture}
+	\caption[순환 그래프 라플라시안의 고유벡터]{노드가 $8$개인 순환 그래프에서 라플라시안의 고유벡터(실수부). 고윳값이 클수록 이웃한 노드 사이에서 값이 빠르게 바뀝니다.}
+	\labfig{cycle-eigenvectors}
+\end{figure}
+
+마지막으로 계산에 관해 한마디 덧붙입니다. 식 \eqref{eq:dft}를 정의대로 계산하면 $n^2$번의 곱셈이 필요하지만, 1965년 쿨리\mycmt{James Cooley}와 튜키\mycmt{John Tukey}가 널리 알린 고속 푸리에 변환\mycmt{fast Fourier transform}(\texttt{FFT})은 같은 결과를 $O(n\log n)$번의 연산으로 계산합니다\sidecite{cooley1965algorithm}. 반면 일반적인 그래프에서 라플라시안의 고유벡터를 구하는 데는 대개 $O(n^3)$의 계산이 필요하고 \texttt{FFT} 같은 지름길도 없습니다. 이 차이가 4장에서 스펙트럼 방법 대신 다항식 필터와 메시지 패싱이 널리 쓰이게 된 이유 중 하나입니다.
+\setlength{\emergencystretch}{\prismOldEmergency}

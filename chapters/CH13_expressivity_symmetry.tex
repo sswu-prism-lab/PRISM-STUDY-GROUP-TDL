@@ -1,15 +1,348 @@
+% =====================================================================
+% CH13_expressivity_symmetry.tex  (본문 초안, 2026-12-13)
+% 기준: 저장소 main의 chapters/CH13_expressivity_symmetry.tex (16장 구조의 뼈대)
+% - 뼈대의 절·소절 순서는 그대로 두고 본문을 채웠습니다.
+% - [검토 메모] 첫 절 제목의 Weisfeiler-Lehman을 6장과 같이 Weisfeiler--Leman으로 고쳤습니다.
+% - 데칼린과 바이사이클로펜틸, 룩 그래프와 슈리칸데 그래프의 숫자,
+%   방향 예제의 숫자는 이 장의 코드로 계산해 확인했습니다.
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
+\setchapterstyle{kao}
+% 긴 영어 병기와 수식 때문에 줄이 넘치지 않도록 이 장에서만 줄 간격 여유를 조금 둡니다.
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{1.5em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{위상 신경망의 표현력과 대칭성}
 \labch{expressivity}
 
-% TODO(본문): 단체·셀 WL 테스트, 6장 한계(순환, 오버스쿼싱) 다시 보기, 순열·방향 등변성, 하세 그래프로의 환원
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}6}{장}에서 우리는 그래프 위의 메시지 패싱이 넘지 못하는 벽을 몇 가지 보았습니다. 구별 능력은 $1$-WL에 묶이고(정리 \ref{thm:mpnn-wl}), 순환은 계산 나무로 펼쳐져 보이지 않으며, 멀리 있는 정보는 병목에서 눌려 사라집니다. 그리고 \reftab{limits-summary}에서 표현력, 오버스무딩, 오버스쿼싱은 13장에서 다시 다루겠다고 했습니다. 11장과 12장에서 고차 도메인과 그 위의 메시지 패싱을 갖추었으니, 이제 그 약속을 지킬 차례입니다. 순환은 8장, 10장, 11장에서 이미 다루었지만, 메시지 패싱의 눈으로 한 번 더 정리하겠습니다.
 
-\section{단체와 셀의 Weisfeiler-Lehman 테스트}
+이 장은 세 가지 질문에 답합니다. 첫째, 위상 뉴럴 네트워크는 그래프 뉴럴 네트워크보다 무엇을 더 구별할 수 있을까요? 둘째, 모델이 지켜야 할 대칭은 무엇이고, 어떻게 지킬 수 있을까요? 셋째, 이 모든 계산은 결국 어떤 그래프 위의 메시지 패싱과 얼마나 다를까요? 차례로 답하다 보면, 표현력이 늘어나는 까닭이 메시지 패싱의 방식보다는 그래프를 어떤 복합체로 끌어올리느냐에 있다는 것이 드러납니다.
+
+\section{단체와 셀의 Weisfeiler--Leman 테스트}
+\labsec{swl}
+6장에서 메시지 패싱 뉴럴 네트워크의 구별 능력을 잴 때 색 정제를 잣대로 삼았습니다(식 \eqref{eq:wl}). 색 정제가 이웃 색의 중복집합을 모아 새 색을 정하는 과정이 메시지 패싱과 같은 모양이었기 때문입니다. 위상 뉴럴 네트워크에도 같은 방법을 쓰려면, 노드가 아니라 모든 차원의 단체에 색을 붙이고 11장의 네 이웃(\reftab{neighborhoods})에게서 색을 모으는 색 정제가 필요합니다. 보드나르 등은 이것을 단체 WL 테스트\mycmt{simplicial WL test}, 줄여서 SWL이라 불렀습니다\cite{bodnar2021weisfeiler}.
+
+\begin{definition}[단체 WL 테스트, SWL]
+	\labdef{swl}
+	단체 복합체 $\mathcal{K}$의 모든 단체에 같은 처음 색을 준다. 매 단계 $t=0,1,2,\ldots$마다 각 단체 $\sigma$의 색을
+	\begin{equation}
+		c_\sigma^{(t+1)}=\operatorname{HASH}\Bigl(c_\sigma^{(t)},\ c_{\mathcal{B}}^{(t)}(\sigma),\ c_{\mathcal{C}}^{(t)}(\sigma),\ c_{\downarrow}^{(t)}(\sigma),\ c_{\uparrow}^{(t)}(\sigma)\Bigr)
+		\labeq{swl}
+	\end{equation}
+	로 바꾼다. 여기서 네 인자는 네 이웃의 색을 모은 중복집합이다.
+	\begin{align*}
+		c_{\mathcal{B}}^{(t)}(\sigma)&=\{\!\{c_\tau^{(t)}:\tau\in\mathcal{B}(\sigma)\}\!\}, \qquad
+		c_{\mathcal{C}}^{(t)}(\sigma)=\{\!\{c_\tau^{(t)}:\tau\in\mathcal{C}(\sigma)\}\!\},\\
+		c_{\downarrow}^{(t)}(\sigma)&=\{\!\{(c_\tau^{(t)},c_{\sigma\cap\tau}^{(t)}):\tau\in\mathcal{N}_{\downarrow}(\sigma)\}\!\},\\
+		c_{\uparrow}^{(t)}(\sigma)&=\{\!\{(c_\tau^{(t)},c_{\sigma\cup\tau}^{(t)}):\tau\in\mathcal{N}_{\uparrow}(\sigma)\}\!\}.
+	\end{align*}
+	색에 따른 단체의 분할이 더 이상 바뀌지 않으면 멈춘다. 두 복합체에 함께 적용하여 어느 차원에서든 색마다 단체가 몇 개인지가 다르면, 두 복합체는 동형이 아니라고 판정한다.
+\end{definition}
+\index{단체 WL 테스트}
+
+식 \eqref{eq:swl}은 12장에서 본 \texttt{MPSN}의 갱신식에서 학습되는 함수를 $\operatorname{HASH}$로 바꾼 것입니다. 하향 이웃의 색에는 두 단체가 공유하는 면의 색을, 상향 이웃의 색에는 둘을 함께 포함하는 단체의 색을 짝지어 넣는 것까지 같습니다. 처음 색이 모두 같아도 차원은 곧 드러납니다. 첫 단계에서 단체는 경계 이웃의 개수로 차원에 따라 갈라지기 때문입니다. 따라서 6장의 정리 \ref{thm:mpnn-wl}과 같은 관계가 성립합니다.
+
+\begin{theorem}[\texttt{MPSN}과 SWL]
+	\labthm{mpsn-swl}
+	\texttt{MPSN}이 두 단체 복합체에 서로 다른 출력을 내면 SWL도 두 복합체를 동형이 아니라고 판정한다. 또한 집계 함수와 갱신 함수가 단사이고 층이 충분히 많은 \texttt{MPSN}은 SWL만큼 구별한다.
+\end{theorem}
+\begin{proof}[증명의 개요]
+	앞부분은 정리 \ref{thm:mpnn-wl}의 증명과 같다. 층 수에 대한 귀납법으로, 두 단체의 $t$단계 색이 같으면 $t$번째 층의 표현도 같음을 보인다. 차이는 이웃이 네 종류이고 하향과 상향 이웃에서는 짝을 모은다는 것뿐이다. 뒷부분은 단사인 함수가 $\operatorname{HASH}$의 역할을 할 수 있다는 것을 보이면 된다. 자세한 증명은 보드나르 등의 논문에 있다\cite{bodnar2021weisfeiler}.
+\end{proof}
+
+12장에서 미리 말했듯이 네 이웃이 모두 필요한 것은 아닙니다. 보드나르 등은 식 \eqref{eq:swl}에서 경계 이웃과 상향 이웃만 남겨도 구별 능력이 그대로임을 보였습니다\cite{bodnar2021weisfeiler}. 하향 이웃은 그 수가 빠르게 늘어나므로, 이것을 빼면 계산량이 단체의 수에 비례하는 수준으로 줄어듭니다.
+
+\subsection*{그래프를 복합체로 끌어올리면}
+SWL은 단체 복합체의 동형을 판정하는 검사입니다. 그래프에 쓰려면 먼저 11장의 리프팅으로 그래프를 단체 복합체로 바꾸어야 합니다. 가장 자연스러운 것은 클리크 리프팅(예제 \ref{example:clique-complex})입니다. 이렇게 하면 그래프 위의 문제를 복합체 위의 문제로 바꾸어 6장의 $1$-WL과 견줄 수 있습니다.
+
+\begin{theorem}[클리크 복합체 위의 SWL]
+	\labthm{swl-clique}
+	그래프를 클리크 복합체로 끌어올린 뒤 SWL을 적용하면, $1$-WL보다 엄격하게 강하다. 즉 $1$-WL이 구별하는 그래프 쌍은 모두 구별하고, $1$-WL이 구별하지 못하는 쌍 가운데에도 구별하는 쌍이 있다.
+\end{theorem}
+\begin{proof}[증명의 개요]
+	노드의 상향 이웃은 엣지를 공유하는 노드, 즉 그래프의 이웃이다. 따라서 노드에 붙은 색만 보아도 SWL은 색 정제가 하는 일을 모두 하며, 상향 이웃에 짝지어진 엣지의 색과 다른 이웃들은 정보를 더할 뿐이다. 엄격함은 예 하나로 충분하다. 6장 \reffig{wl-fail}의 육각형과 두 삼각형은 $1$-WL로 구별되지 않는다. 그런데 클리크 복합체로 끌어올리면 두 삼각형에는 $2$-단체가 두 개 생기고 육각형에는 하나도 생기지 않으므로, SWL은 $2$차원의 색 분포가 달라 바로 구별한다. 원래의 증명은 보드나르 등의 논문에 있다\cite{bodnar2021weisfeiler}.
+\end{proof}
+
+이 정리와 정리 \ref{thm:mpsn-swl}을 합치면, 클리크 복합체 위의 \texttt{MPSN} 가운데에는 어떤 메시지 패싱 뉴럴 네트워크보다도 그래프를 잘 구별하는 모델이 있다는 결론이 나옵니다.
+
+얼마나 강할까요? 6장에서 본 $k$-WL과 견주어 봅시다. 보드나르 등은 SWL이 $3$-WL보다 약하지 않다는 것도 보였습니다\cite{bodnar2021weisfeiler}. 그 근거는 $4\times4$ 룩 그래프\mycmt{rook's graph}와 슈리칸데 그래프\mycmt{Shrikhande graph}라는 쌍입니다. 둘 다 노드가 16개이고, 모든 노드의 차수가 6이며, 이웃한 두 노드의 공통 이웃이 2개, 이웃하지 않은 두 노드의 공통 이웃도 2개인 강정규 그래프\mycmt{strongly regular graph}입니다. 이처럼 매개변수가 같은 강정규 그래프는 $3$-WL로도 구별되지 않습니다.\sidenote{여기서 $3$-WL은 6장처럼 노드 세 개의 순서쌍에 색을 붙이는 판입니다. 문헌에 따라서는 구별 능력이 이것과 같은 판을 $2$-FWL\mycmt{folklore WL}이라 부르기도 하므로, 번호를 읽을 때 어느 판인지 확인해야 합니다.} 그런데 룩 그래프에서는 체스판의 각 행과 각 열의 네 칸이 서로 모두 이어진 $K_4$를 이루어 노드 네 개짜리 클리크가 8개 있지만, 슈리칸데 그래프에서 가장 큰 클리크는 삼각형입니다. 따라서 클리크 복합체로 끌어올리면 한쪽에만 $3$-단체가 생겨 SWL이 둘을 구별합니다. 다만 `약하지 않다'는 $3$-WL이 구별하지 못하는 쌍 가운데 SWL이 구별하는 쌍이 있다는 뜻이지, SWL이 언제나 $3$-WL보다 강하다는 뜻은 아닙니다.
+\index{강정규 그래프}
+
+\subsection*{셀 복합체의 WL 테스트}
+\begin{sloppypar}
+보드나르 등은 같은 생각을 셀 복합체로 넓힌 셀 WL 테스트\mycmt{cellular WL test}, 줄여서 CWL도 제안했습니다\cite{bodnar2021cellular}. 정의는 식 \eqref{eq:swl}과 거의 같지만 한 군데가 다릅니다. 셀 복합체에서는 두 셀의 합집합이 셀이라는 보장이 없고, 두 셀이 공경계 셀을 여럿 공유할 수도 있습니다. 그래서 상향 이웃의 색에는 $\sigma\cup\tau$ 대신 두 셀을 함께 경계로 가지는 셀 $\delta$, 즉 공통 공경계 셀의 색을 짝지어 넣습니다.
+\end{sloppypar}
+\begin{equation}
+	c_{\uparrow}^{(t)}(\sigma)=\{\!\{(c_\tau^{(t)},c_\delta^{(t)}):\tau\in\mathcal{N}_{\uparrow}(\sigma),\ \delta\in\mathcal{C}(\sigma)\cap\mathcal{C}(\tau)\}\!\}
+	\labeq{cwl-upper}
+\end{equation}
+12장의 \texttt{CWN}이 경계 메시지와 이 꼴의 상향 메시지만 쓰는 까닭도 여기에 있습니다. CWL에서도 공경계와 하향 이웃을 빼도 구별 능력이 그대로이고, \texttt{CWN}과 CWL 사이에는 정리 \ref{thm:mpsn-swl}과 같은 관계가 성립합니다\cite{bodnar2021cellular}.
+
+셀 복합체는 리프팅을 고를 여지가 더 넓습니다. 보드나르 등은 리프팅한 복합체의 $1$-뼈대, 즉 노드와 엣지만 남긴 부분이 원래 그래프와 같으면 CWL이 $1$-WL이 구별하는 쌍을 모두 구별한다는 것, 즉 적어도 $1$-WL만큼 강하다는 것을 보였습니다. 그리고 크기가 $k$ 이하인 클리크, 길이가 $k$ 이하인 코드 없는 순환, 길이가 $k$ 이하인 단순 순환 중 하나에 셀을 붙이는 리프팅은 $k\geq3$이면 $1$-WL보다 엄격하게 강하다는 것도 보였습니다\cite{bodnar2021cellular}. 11장의 순환 리프팅이 바로 코드 없는 순환을 쓰는 경우입니다. 앞의 룩 그래프와 슈리칸데 그래프도 길이 $4$ 이하의 코드 없는 순환에 셀을 붙인 CWL이면 구별됩니다. 길이 $4$인 코드 없는 순환이 룩 그래프에는 $36$개, 슈리칸데 그래프에는 $12$개로 다르기 때문입니다. 흥미롭게도 코드가 있는 것까지 포함한 길이 $4$의 순환은 두 그래프 모두 $60$개로 같아서, 코드 없는 순환만 골라 셀을 붙여야 차이가 드러납니다. 단순 순환에 셀을 붙이는 리프팅에 대해서는, 길이가 $8$ 이하인 순환까지 쓰면 $3$-WL보다 약하지 않다는 것이 보여져 있습니다\cite{bodnar2021cellular}.
+
+\begin{example}[데칼린과 바이사이클로펜틸]
+	\labexample{decalin}
+	육각형 고리 두 개가 엣지 하나를 공유하는 분자 데칼린\mycmt{decalin}과, 오각형 고리 두 개를 엣지 하나로 이은 분자 바이사이클로펜틸\mycmt{bicyclopentyl}의 탄소 골격을 생각하자(\reffig{decalin}). 두 그래프는 모두 노드가 $10$개, 엣지가 $11$개이고, 차수가 $3$인 노드 두 개가 서로 이어져 있으며 나머지 여덟 노드의 차수는 $2$이다. 리스팅 \ref{lst:rings}에서 확인하듯이 $1$-WL은 둘을 구별하지 못한다. 삼각형이 없으므로 클리크 복합체로 끌어올려도 그래프와 달라지는 것이 없어 SWL도 구별하지 못한다.
+
+	코드 없는 순환에 $2$-셀을 붙이면 사정이 달라진다. 데칼린에서 노드 열 개를 모두 지나는 큰 순환은 가운데 엣지가 가로지르므로 코드 없는 순환이 아니고, 코드 없는 순환은 육각형 두 개뿐이다. 바이사이클로펜틸에서는 오각형 두 개이다. 따라서 데칼린에는 경계 엣지가 $6$개인 $2$-셀이, 바이사이클로펜틸에는 경계 엣지가 $5$개인 $2$-셀이 생기고, CWL의 첫 단계에서 $2$-셀의 색이 경계 이웃의 개수 때문에 서로 달라진다. 이 예는 보드나르 등의 논문 부록에 있다\cite{bodnar2021cellular}.
+\end{example}
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[scale=1.15, v/.style={circle, draw=prismB, fill=white, inner sep=0pt, minimum size=2.4mm}]
+		\fill[prismY!55] (-0.0,0.3)--(-0.52,0.6)--(-1.04,0.3)--(-1.04,-0.3)--(-0.52,-0.6)--(-0.0,-0.3)--cycle;
+		\fill[prismY!55] (1.04,0.3)--(0.52,0.6)--(0.0,0.3)--(0.0,-0.3)--(0.52,-0.6)--(1.04,-0.3)--cycle;
+		\draw[gray!80, line width=.8pt] (-0.0,0.3)--(-0.52,0.6)--(-1.04,0.3)--(-1.04,-0.3)--(-0.52,-0.6)--(-0.0,-0.3)--cycle;
+		\draw[gray!80, line width=.8pt] (1.04,0.3)--(0.52,0.6)--(0.0,0.3)--(0.0,-0.3)--(0.52,-0.6)--(1.04,-0.3)--cycle;
+		\node[v] at (-0.0,0.3) {};
+		\node[v] at (-0.52,0.6) {};
+		\node[v] at (-1.04,0.3) {};
+		\node[v] at (-1.04,-0.3) {};
+		\node[v] at (-0.52,-0.6) {};
+		\node[v] at (-0.0,-0.3) {};
+		\node[v] at (1.04,0.3) {};
+		\node[v] at (0.52,0.6) {};
+		\node[v] at (0.52,-0.6) {};
+		\node[v] at (1.04,-0.3) {};
+		\node[font=\small] at (0,-1.0) {(가) 데칼린};
+		\fill[prismY!55] (3.25,0.0)--(2.87,0.523)--(2.255,0.323)--(2.255,-0.323)--(2.87,-0.523)--cycle;
+		\draw[gray!80, line width=.8pt] (3.25,0.0)--(2.87,0.523)--(2.255,0.323)--(2.255,-0.323)--(2.87,-0.523)--cycle;
+		\fill[prismY!55] (4.15,0.0)--(4.53,-0.523)--(5.145,-0.323)--(5.145,0.323)--(4.53,0.523)--cycle;
+		\draw[gray!80, line width=.8pt] (4.15,0.0)--(4.53,-0.523)--(5.145,-0.323)--(5.145,0.323)--(4.53,0.523)--cycle;
+		\draw[gray!80, line width=.8pt] (3.25,0.0)--(4.15,0.0);
+		\node[v] at (3.25,0.0) {};
+		\node[v] at (2.87,0.523) {};
+		\node[v] at (2.255,0.323) {};
+		\node[v] at (2.255,-0.323) {};
+		\node[v] at (2.87,-0.523) {};
+		\node[v] at (4.15,0.0) {};
+		\node[v] at (4.53,-0.523) {};
+		\node[v] at (5.145,-0.323) {};
+		\node[v] at (5.145,0.323) {};
+		\node[v] at (4.53,0.523) {};
+		\node[font=\small] at (3.7,-1.0) {(나) 바이사이클로펜틸};
+	\end{tikzpicture}
+	\caption[데칼린과 바이사이클로펜틸]{$1$-WL이 구별하지 못하는 두 분자 그래프. 노란색은 코드 없는 순환에 붙인 $2$-셀입니다. 데칼린의 $2$-셀은 경계 엣지가 $6$개, 바이사이클로펜틸의 $2$-셀은 $5$개입니다.}
+	\labfig{decalin}
+\end{figure}
+
+리스팅 \ref{lst:rings}는 예제 \ref{example:decalin}을 NetworkX로 확인하는 코드입니다. 코드의 \texttt{wl}은 색 정제를 정한 횟수만큼 돌린 뒤 색의 분포를 해시 값 하나로 요약하는 NetworkX 함수이므로, 해시가 같다는 것은 그동안 $1$-WL이 두 그래프를 구별하지 못했다는 뜻입니다. 노드가 열 개뿐인 그래프이므로 열 번이면 넉넉합니다. \texttt{chordless\_cycles}는 코드 없는 순환을 모두 찾아 줍니다.
+
+\begin{lstlisting}[language=Python, caption={데칼린과 바이사이클로펜틸의 $1$-WL과 고리}, label={lst:rings}, basicstyle=\ttfamily\small, columns=fullflexible]
+import networkx as nx
+dec = nx.cycle_graph(10)          # decalin
+dec.add_edge(0, 5)
+bic = nx.cycle_graph(5)           # bicyclopentyl
+bic.add_edges_from([(5, 6), (6, 7), (7, 8),
+                    (8, 9), (9, 5), (0, 5)])
+wl = nx.weisfeiler_lehman_graph_hash
+h = lambda G: wl(G, iterations=10)
+print(h(dec) == h(bic))
+def rings(G):                     # induced cycles
+    cyc = nx.chordless_cycles(G)
+    return sorted(len(c) for c in cyc)
+print(rings(dec), rings(bic))
+\end{lstlisting}
+
+\begin{lstlisting}[caption={리스팅 \ref{lst:rings}의 출력}, label={lst:rings-out}, basicstyle=\ttfamily\small, columns=fullflexible]
+True
+[6, 6] [5, 5]
+\end{lstlisting}
+
+\reftab{wl-hierarchy}에 지금까지의 결과를 모았습니다. 표를 보면 한 가지가 눈에 띕니다. 구별 능력을 끌어올린 것은 메시지를 주고받는 방식이라기보다, 리프팅이 그래프에 없던 구조, 즉 클리크와 고리를 셀로 만들어 준 것입니다. 이 점은 마지막 절에서 다시 확인합니다.
+
+\begin{table}[htb]
+	\centering
+	\small
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{@{}llll@{}}
+		\toprule
+		검사 & 리프팅 & $1$-WL과 비교 & $3$-WL과 비교 \\
+		\midrule
+		$1$-WL & 없음 & 같음 & 약함 \\
+		SWL & 클리크 & 엄격하게 강함 & 약하지 않음 \\
+		CWL & $1$-뼈대 보존 & 같거나 강함 & \\
+		CWL & 길이 $k$ 이하의 고리, $k\geq3$ & 엄격하게 강함 & 약하지 않음($k\geq4$) \\
+		\bottomrule
+	\end{tabular}
+	\caption[복합체 위의 WL 테스트의 구별 능력]{그래프를 복합체로 끌어올린 뒤의 WL 테스트들의 구별 능력\cite{bodnar2021weisfeiler,bodnar2021cellular}. 고리는 코드 없는 순환을 뜻합니다. `같거나 강함'은 상대가 구별하는 쌍을 모두 구별한다는 뜻이고, `약하지 않음'은 상대가 구별하지 못하는 쌍 가운데 구별하는 쌍이 있다는 뜻입니다.}
+	\labtab{wl-hierarchy}
+\end{table}
 
 \section{그래프 모델의 한계 다시 보기}
+\labsec{limits-revisited}
+\reftab{limits-summary}의 한계 가운데 표현력은 앞 절에서 보았고, 고차 관계를 담는 문제는 11장과 12장에서 다루었습니다. 이 절에서는 순환과 오버스쿼싱을 다시 봅니다. 결론부터 말하면, 고차 도메인은 두 문제에 분명한 실마리를 주지만 문제를 저절로 없애 주지는 않습니다.
+
 \subsection{순환 구조}
+\labsec{cycles-revisited}
+6장에서 메시지 패싱 뉴럴 네트워크는 삼각형의 개수조차 셀 수 없었습니다\cite{chen2020can}. 리프팅을 하고 나면 사정이 달라집니다. 클리크 복합체에서 삼각형의 수는 $2$-단체의 수이고, 순환 리프팅에서 고리의 수와 크기는 $2$-셀의 수와 그 경계 이웃의 수입니다. 랭크마다 셀의 표현을 합으로 읽는 모델은 이 개수를 바로 얻습니다. 예제 \ref{example:decalin}에서 CWL이 첫 단계에 두 분자를 가른 것도 이 때문입니다. 보드나르 등도 리프팅이 붙이는 구조의 개수를 셀 수 있다는 사실을 CWL이 $1$-WL보다 강하다는 증명의 열쇠로 썼습니다\cite{bodnar2021cellular}.
+
+6장 \ref{sec:cycles}절에서 그래프는 순환을 채워진 면으로 볼지 비어 있는 구멍으로 볼지 정할 수 없다고 했습니다. 복합체에서는 리프팅이 이 선택을 드러내 놓고 합니다. 고리에 $2$-셀을 붙이면 채워진 면이고, 붙이지 않으면 구멍입니다. 이 선택은 10장의 호지 라플라시안에 그대로 반영됩니다. 정리 \ref{thm:hodge-homology}에 따라 $\mathbf{L}_1$의 조화 흐름이 이루는 공간 $\ker\mathbf{L}_1$의 차원은 $1$차 베티 수, 즉 채워지지 않은 독립된 구멍의 수이고, 12장의 \texttt{SCNN}과 \texttt{SAN}이 따로 다루던 조화 성분이 바로 이 구멍을 도는 흐름입니다.
+
+그렇다고 고차 메시지 패싱이 위상을 모두 읽어 내는 것은 아닙니다. 에이탄\mycmt{Yam Eitan} 등은 고차 메시지 패싱의 사각지대를 덮개 사상\mycmt{covering map}으로 설명했습니다\cite{eitan2025topological}. 두 조합 복합체 $\mathcal{X}$, $\mathcal{X}'$의 $0$-셀 수가 같고, 하나의 복합체 $\tilde{\mathcal{X}}$가 $\mathcal{X}$와 $\mathcal{X}'$의 연결 성분 각각을 모두 덮으면, 어떤 고차 메시지 패싱 모델도 두 복합체에 같은 출력을 낸다는 것입니다. 여기서 덮는다는 것은 8장의 열린 덮개와는 다른 뜻으로, 각 셀 주변의 이웃 구조를 그대로 유지하면서 한 복합체를 다른 복합체 위에 감아 덮는 사상이 있다는 뜻입니다. 그들은 이 판정법으로 지름, 방향 가능성, 평면성, 호몰로지가 서로 다른데도 고차 메시지 패싱으로 구별되지 않는 쌍들을 만들었습니다. 예를 들어 $0$-셀 수를 맞춘 원환면 하나와 원환면 두 개는 호몰로지가 다르고, 원기둥과 뫼비우스 띠는 방향 가능성이 다르지만 고차 메시지 패싱은 이들을 구별하지 못합니다.
+
+이 판정법은 그래프에도 그대로 적용됩니다. 그래프는 랭크가 $1$까지인 조합 복합체이기 때문입니다. 6장 \reffig{wl-fail}의 육각형은 자기 자신을 덮고, 두 삼각형의 각 성분도 육각형이 두 바퀴 감아 덮습니다. 노드 수도 $6$개로 같습니다. 그래서 육각형과 두 삼각형은 메시지 패싱으로 구별되지 않았던 것입니다. 에이탄 등은 이 사각지대를 넘기 위해 여러 셀의 묶음 위에서 메시지를 주고받는 \texttt{MCN}\mycmt{multi-cellular network}을 제안하고, 이 모델이 모든 비동형 복합체를 구별할 수 있지만 계산량이 크다는 것과, 그 계산량을 줄인 \texttt{SMCN}이 고차 메시지 패싱이 놓치는 몇몇 성질을 잡아낸다는 것을 보였습니다\cite{eitan2025topological}.
+
 \subsection{오버스쿼싱}
+\labsec{oversquashing-revisited}
+6장의 식 \eqref{eq:oversquashing-bound}에 따르면, 멀리 있는 노드의 영향은 두 노드 사이를 잇는 보행이 적을수록 작아집니다. 고차 셀은 이 보행을 늘리는 지름길이 될 수 있습니다. 11장에서 $x_2$가 엣지로 이어지지 않은 노드 $3$과 $5$를 한 번에 잇는 것을 보았습니다. 고리 하나를 $2$-셀로 채우는 경우를 생각해 봅시다. 길이가 $n$인 고리 위에서 두 노드의 그래프 거리는 최대 $\lfloor n/2\rfloor$입니다. 그런데 노드에서 엣지로, 엣지에서 $2$-셀로, 다시 엣지를 거쳐 노드로 가는 길을 쓰면, 고리 위의 어느 두 노드든 고리의 길이와 상관없이 네 걸음이면 닿습니다. 고리가 길수록 이득이 커지는 셈입니다.
+
+하지만 지름길이 병목을 없애 주는 것은 아닙니다. $2$-셀 하나가 고리의 엣지 $n$개에서 온 메시지를 고정된 크기의 벡터 하나에 담아야 하므로, 그 셀이 새로운 병목이 될 수도 있습니다. 다만 이것은 구조를 보고 하는 짐작이고, 아래 논문들이 따로 밝힌 결과는 아닙니다. 타하\mycmt{Diaaeldin Taha} 등은 단체 복합체 위의 메시지 패싱을 경계, 공경계, 하향, 상향의 여러 관계를 가진 관계 구조로 보고, 식 \eqref{eq:oversquashing-bound}를 이 구조로 넓혔습니다\cite{taha2025demystifying}. 관계마다의 영향 행렬을 모두 더한 행렬을 $\tilde{\mathbf{A}}$, $\tilde{\mathbf{A}}$의 행 합 가운데 가장 큰 값을 $\gamma$라 하고 $\mathbf{M}=\gamma\mathbf{I}+\tilde{\mathbf{A}}$로 두면,\sidenote{논문에서는 이 행렬을 $\mathbf{B}$로 적지만, 이 책에서는 경계 행렬과 헷갈리지 않도록 $\mathbf{M}$으로 적습니다.} $t$층 뒤 단체 $\sigma$의 표현이 단체 $\tau$의 처음 표현에 얼마나 민감한지는
+\begin{equation}
+	\Bigl\|\frac{\partial\mathbf{h}_\sigma^{(t)}}{\partial\mathbf{h}_\tau^{(0)}}\Bigr\|_1\le\Bigl(\prod_{\ell=0}^{t-1}\alpha^{(\ell)}\beta^{(\ell)}\Bigr)\bigl(\mathbf{M}^{t}\bigr)_{\sigma\tau}
+	\labeq{relational-oversquashing}
+\end{equation}
+로 위에서 막힙니다. 여기서 $\alpha^{(\ell)}$, $\beta^{(\ell)}$는 6장에서처럼 층마다 갱신 함수와 메시지 함수의 기울기 상한입니다. 그래프의 병목이 고차 도메인에서도 같은 꼴로 나타나는 것입니다. 타하 등은 또 그래프 재배선 방법을 이 관계 구조에 적용해, 새로 더한 엣지를 별도의 관계로 넣는 관계 재배선\mycmt{relational rewiring}을 제안했습니다. 주스티 등은 12장의 \texttt{CWN}에 하향 메시지를 더해 노드를 공유하는 엣지끼리, 엣지를 공유하는 고리끼리 직접 메시지를 주고받게 하고, 멀리 떨어진 원자 사이의 관계가 중요한 펩타이드 데이터에서 성능이 좋아지는 것을 실험으로 보였습니다\cite{giusti2023cin}.
+
+\reftab{limits-summary}에는 오버스무딩도 13장의 몫으로 적어 두었습니다. 6장의 명제 \ref{prop:over-smoothing}에서 노드 위의 확산을 거듭하면 신호가 연결 성분마다 차수의 제곱근에 비례하는 벡터, 즉 정규화된 라플라시안의 영공간 방향으로 모였고, 10장 끝에서는 엣지 위의 확산 $e^{-t\mathbf{L}_1}$을 거듭하면 흐름이 조화 성분만 남는 것을 보았습니다. 두 경우 모두 확산은 신호를 라플라시안의 영공간으로 모읍니다. 고차 도메인에서는 그 영공간이 구멍의 수만큼의 차원을 가질 수 있다는 점이 다를 뿐, 층을 쌓을수록 신호가 작은 공간으로 모인다는 현상 자체는 그대로입니다. 보드나르 등은 그래프 위에 셰프\mycmt{sheaf}라는 구조를 얹고 그 라플라시안을 학습하여, 확산이 모이는 공간 자체를 데이터에 맞게 바꾸는 방향을 제시했습니다\cite{bodnar2022neural}.
 
 \section{순열 등변성과 방향 등변성}
+\labsec{equivariance}
+5장에서 메시지 패싱 층이 노드 번호를 바꾸는 순열에 등변이라는 것을 보았습니다(명제 \ref{prop:mpnn-symmetry}). 고차 도메인에는 지켜야 할 대칭이 하나 더 있습니다. 단체 복합체 위의 신호는 방향을 정해야 정의되는데, 그 방향이 임의로 정한 것이라는 점입니다. 두 대칭을 차례로 봅니다.
+
+\subsection*{순열 등변성}
+랭크 $r$의 셀들에 번호를 다시 붙이는 것을 순열 행렬 $\mathbf{P}_r$로 나타냅시다. 그러면 코체인은 $\mathbf{X}_r\mapsto\mathbf{P}_r\mathbf{X}_r$로, 랭크 $s$에서 랭크 $r$로 메시지를 보내는 이웃 행렬은 $\mathbf{G}\mapsto\mathbf{P}_r\mathbf{G}\mathbf{P}_s^\top$으로 바뀝니다. 5장의 $\mathbf{P}\mathbf{A}\mathbf{P}^\top$을 랭크마다 따로 적용한 것입니다. 노드와 엣지를 서로 바꾸는 것은 의미가 없으므로, 순열은 랭크 안에서만 일어납니다.
+
+\begin{proposition}[고차 메시지 패싱의 순열 등변성]
+	\labprop{homp-equivariance}
+	12장 식 \eqref{eq:homp-matrix}의 층 $\mathbf{X}_r'=\sigma\bigl(\mathbf{X}_r\mathbf{W}_r+\sum_j\mathbf{G}_j\mathbf{X}_{s_j}\mathbf{W}_j\bigr)$에서 모든 랭크의 번호를 위와 같이 바꾸면 출력은 $\mathbf{P}_r\mathbf{X}_r'$이 된다. 즉 이 층은 순열 등변이다.
+\end{proposition}
+\begin{proof}
+	$\mathbf{P}_s^\top\mathbf{P}_s=\mathbf{I}$이므로 각 항은 $(\mathbf{P}_r\mathbf{G}_j\mathbf{P}_{s_j}^\top)(\mathbf{P}_{s_j}\mathbf{X}_{s_j})\mathbf{W}_j=\mathbf{P}_r\mathbf{G}_j\mathbf{X}_{s_j}\mathbf{W}_j$가 되고, 첫 항은 $\mathbf{P}_r\mathbf{X}_r\mathbf{W}_r$이 된다. 따라서 괄호 안 전체에 왼쪽에서 $\mathbf{P}_r$이 곱해진다. $\sigma$는 성분마다 적용되므로 행의 순서를 바꾸는 것과 순서를 바꿀 수 있다.
+\end{proof}
+
+하이지 등은 이것을 일반적인 꼴로 정리했습니다. 텐서 다이어그램으로 만든 조합 복합체 뉴럴 네트워크 전체가 순열 등변일 필요충분조건은 모든 병합 노드가 순열 등변인 것입니다\cite{hajij2022topological}. 그래프 전체나 복합체 전체에 대한 답이 필요하면, 5장에서처럼 랭크마다 합이나 평균으로 읽어 순열 불변인 출력을 얻습니다.
+
+\subsection*{방향 등변성}
+10장에서 엣지 $[1,2]$ 위의 흐름 $+1$은 엣지 $[2,1]$ 위의 흐름 $-1$과 같은 것이었습니다. 방향은 계산을 위해 임의로 정한 것이므로, 어떤 엣지의 방향을 뒤집었을 때 모델의 출력은 그 엣지에서 부호만 바뀌어야 합니다. 12장에서 로든베리 등이 내세운 방향 등변성이 이것입니다. 이 요구를 식으로 써 봅시다.
+
+$k$차원 단체들의 방향을 바꾸는 것은 대각 성분이 $\pm1$인 대각 행렬 $\mathbf{D}_k$로 나타낼 수 있습니다. $-1$인 자리의 단체가 방향을 뒤집은 단체입니다. 노드에는 방향이 없으므로 $\mathbf{D}_0=\mathbf{I}$입니다. 방향을 바꾸면 10장의 경계 행렬은 $\mathbf{B}_k\mapsto\mathbf{D}_{k-1}\mathbf{B}_k\mathbf{D}_k$로, $k$-코체인은 $\mathbf{X}_k\mapsto\mathbf{D}_k\mathbf{X}_k$로 바뀝니다. $\mathbf{D}_k^2=\mathbf{I}$이므로 아래 라플라시안과 위 라플라시안은
+\begin{equation}
+	\mathbf{L}_k^{\downarrow}\mapsto\mathbf{D}_k\mathbf{L}_k^{\downarrow}\mathbf{D}_k,\qquad
+	\mathbf{L}_k^{\uparrow}\mapsto\mathbf{D}_k\mathbf{L}_k^{\uparrow}\mathbf{D}_k
+	\labeq{laplacian-orientation}
+\end{equation}
+로 바뀝니다. 층 $F$가 모든 $\mathbf{D}$에 대해 $F(\mathbf{D}_k\mathbf{X}_k;\ \text{방향을 바꾼 복합체})=\mathbf{D}_kF(\mathbf{X}_k;\ \text{원래 복합체})$를 만족하면, $F$를 방향 등변\mycmt{orientation equivariant}이라고 합니다\cite{roddenberry2021principled,bodnar2021weisfeiler}.
+\index{방향 등변성}
+
+\begin{proposition}[홀함수와 방향 등변성]
+	\labprop{odd-activation}
+	12장 식 \eqref{eq:scnn}의 \texttt{SCNN} 층은 활성화 함수 $\sigma$가 홀함수, 즉 모든 $x$에 대해 $\sigma(-x)=-\sigma(x)$이면 방향 등변이다.
+\end{proposition}
+\begin{proof}
+	식 \eqref{eq:laplacian-orientation}과 $\mathbf{D}_k^2=\mathbf{I}$에서 $(\mathbf{D}_k\mathbf{L}_k^{\downarrow}\mathbf{D}_k)^i=\mathbf{D}_k(\mathbf{L}_k^{\downarrow})^i\mathbf{D}_k$이고, 위 라플라시안도 같다. 따라서 방향을 바꾸면 $\sigma$ 안의 각 항은
+	\begin{equation*}
+		\mathbf{D}_k(\mathbf{L}_k^{\downarrow})^i\mathbf{D}_k\,\mathbf{D}_k\mathbf{X}_k\mathbf{W}_i^{\downarrow}=\mathbf{D}_k(\mathbf{L}_k^{\downarrow})^i\mathbf{X}_k\mathbf{W}_i^{\downarrow}
+	\end{equation*}
+	가 되어, 괄호 안 전체 $\mathbf{Z}$가 $\mathbf{D}_k\mathbf{Z}$로 바뀐다. $\mathbf{D}_k$는 각 행에 $1$ 또는 $-1$을 곱할 뿐이고 $\sigma$는 성분마다 적용되는 홀함수이므로 $\sigma(\mathbf{D}_k\mathbf{Z})=\mathbf{D}_k\sigma(\mathbf{Z})$이다.
+\end{proof}
+
+\begin{example}[방향을 뒤집으면]
+	\labexample{orientation-flip}
+	노드 $1,2,3$과 엣지 $e_1=[1,2]$, $e_2=[1,3]$, $e_3=[2,3]$으로 이루어진 삼각형 모양의 그래프를 생각하자. 3장의 근접 행렬 규약을 따르면 아래 라플라시안과 흐름 $\mathbf{x}=(1,0,2)^\top$에 대해
+	\begin{equation*}
+		\mathbf{L}_1^{\downarrow}=\mathbf{B}_1^\top\mathbf{B}_1=\begin{pmatrix}2&1&-1\\1&2&1\\-1&1&2\end{pmatrix},\qquad
+		\mathbf{z}=\mathbf{L}_1^{\downarrow}\mathbf{x}=\begin{pmatrix}0\\3\\3\end{pmatrix}
+	\end{equation*}
+	이다. 활성화 함수로 $\tanh$를 쓰면 출력은 $(0,\,0.995,\,0.995)^\top$이다. 이제 $e_3$의 방향을 뒤집어 $[3,2]$로 두자. $\mathbf{D}_1=\operatorname{diag}(1,1,-1)$이므로 입력은 $(1,0,-2)^\top$, $\mathbf{z}$는 $(0,3,-3)^\top$이 되고, 출력은 $(0,\,0.995,\,-0.995)^\top$으로 $e_3$에서만 부호가 바뀐다. 반면 ReLU를 쓰면 원래 출력은 $(0,3,3)^\top$이지만 뒤집은 뒤의 출력은 $(0,3,0)^\top$이다. $e_3$의 값이 $-3$이 되어야 할 자리에서 $0$이 되었으므로 방향 등변성이 깨진다.
+\end{example}
+
+같은 이유로 성분마다 상수 $b$를 더하는 편향도 방향 등변성을 깨뜨립니다. 방향을 뒤집은 엣지에서 $-z+b$와 $-(z+b)$가 다르기 때문입니다. 로든베리 등은 12장에서 본 세 원칙을 \texttt{SCoNe} 구조에서 모두 지키려면 활성화 함수가 홀함수인 비선형 함수여야 한다는 것을 보였고\cite{roddenberry2021principled}, 보드나르 등은 \texttt{MPSN}에서 이웃의 상대적인 방향, 즉 $\pm1$을 메시지에 곱하고 메시지, 집계, 갱신 함수를 모두 홀함수로 두면 층이 방향 등변이 된다는 것을 보였습니다\cite{bodnar2021weisfeiler}. 보드나르 등은 학습 데이터의 방향은 하나로 고정하고 테스트 데이터의 방향은 무작위로 정한 실험도 했습니다. ReLU를 쓴 모델은 학습 데이터는 모두 맞혔지만 테스트 데이터에서는 일반화하지 못했고, $\tanh$처럼 홀함수를 쓴 모델은 일반화했습니다.
+
+복합체 전체를 분류하는 것처럼 출력이 방향과 아예 상관없어야 하는 문제도 있습니다. 이때는 방향 등변인 층을 쌓은 뒤, 읽기 전에 절댓값처럼 $f(-x)=f(x)$인 짝함수를 성분마다 적용하면 방향 불변인 출력을 얻습니다\cite{bodnar2021weisfeiler}. 한편 11장의 조합 복합체는 셀을 노드의 집합으로 정의하고 근접 행렬도 부호 없는 포함 관계로 정하므로, 방향이라는 개념이 처음부터 없습니다. 흐름처럼 부호가 의미를 가지는 신호를 다루려면 부호가 있는 경계 행렬이 필요하며, 하이지 등도 조합 복합체를 정칙 셀 복합체로 좁힐 때 방향 등변성을 도입할 수 있다고 설명합니다\cite{hajij2022topological}.
 
 \section{하세 그래프와 그래프 뉴럴 네트워크로의 환원}
+\labsec{hasse}
+마지막 질문으로 넘어갑시다. 셀을 모두 노드로 보고 셀 사이의 관계를 엣지로 보면 조합 복합체도 하나의 큰 그래프가 됩니다. 그렇다면 고차 메시지 패싱은 그 큰 그래프 위의 메시지 패싱과 무엇이 다를까요? 하이지 등은 이 그래프를 하세 그래프\mycmt{Hasse graph}로 정의하고, 고른 이웃 행렬들이 이어 주는 셀 쌍을 엣지로 둔 그래프를 확장 하세 그래프\mycmt{augmented Hasse graph}라 불렀습니다\cite{hajij2022topological}.
+
+\begin{definition}[하세 그래프와 확장 하세 그래프]
+	\labdef{hasse}
+	조합 복합체 $\mathcal{X}$의 하세 그래프는 $\mathcal{X}$의 셀을 노드로 하고, $x\subsetneq y$이며 $\operatorname{rk}(y)=\operatorname{rk}(x)+1$인 두 셀 $x,y$를 엣지로 잇는 그래프이다. 이웃 행렬 $\mathbf{G}_1,\ldots,\mathbf{G}_n$이 주어졌을 때, 어느 $\mathbf{G}_i$에서든 $(x,y)$ 성분이 $0$이 아닌 두 셀을 엣지로 이은 그래프를 이 이웃들에 대한 확장 하세 그래프라 한다.
+\end{definition}
+\index{하세 그래프}
+
+\reffig{hasse}는 11장 예제 조합 복합체의 하세 그래프입니다. 노드 $5$개, 엣지 $6$개, $2$-셀 $2$개가 모두 노드가 되어 노드는 $13$개입니다. 엣지는 노드와 엣지 사이의 포함 관계 $12$개와 엣지와 $2$-셀 사이의 포함 관계 $5$개를 합쳐 $17$개입니다. $x_2=\{3,4,5\}$는 노드 $3$, $4$, $5$를 포함하지만 랭크가 둘 차이 나므로 하세 그래프에서는 엣지 $e_5$, $e_6$하고만 이어집니다. 12장 예제 \ref{example:homp-edge}처럼 경계, 공경계, 상향 인접, 하향 인접을 모두 쓰는 모델이라면, 확장 하세 그래프에는 여기에 $\mathbf{A}_{1,2}$와 $\mathrm{co}\mathbf{A}_{1,0}$이 잇는 엣지 쌍들이 더해집니다.
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[xscale=1.3, yscale=1.0,
+		n0/.style={circle, draw=prismB, fill=white, inner sep=0pt, minimum size=4.6mm, font=\scriptsize},
+		n1/.style={rectangle, draw=prismG, fill=prismG!15, inner sep=1pt, minimum size=4.6mm, font=\scriptsize},
+		n2/.style={rectangle, rounded corners=2pt, draw=prismR, fill=prismY!60, inner sep=1.5pt, minimum size=5mm, font=\scriptsize}]
+		\node[n0] (v1) at (0.0,0) {$1$};
+		\node[n0] (v2) at (1.1,0) {$2$};
+		\node[n0] (v3) at (2.2,0) {$3$};
+		\node[n0] (v4) at (3.3,0) {$4$};
+		\node[n0] (v5) at (4.4,0) {$5$};
+		\node[n1] (e1) at (-0.15,1.5) {$e_1$};
+		\node[n1] (e2) at (0.75,1.5) {$e_2$};
+		\node[n1] (e3) at (1.65,1.5) {$e_3$};
+		\node[n1] (e4) at (2.55,1.5) {$e_4$};
+		\node[n1] (e5) at (3.45,1.5) {$e_5$};
+		\node[n1] (e6) at (4.45,1.5) {$e_6$};
+		\node[n2] (x1) at (0.75,3.0) {$x_1$};
+		\node[n2] (x2) at (3.95,3.0) {$x_2$};
+		\draw[gray!70] (v1)--(e1) (v2)--(e1);
+		\draw[gray!70] (v1)--(e2) (v3)--(e2);
+		\draw[gray!70] (v2)--(e3) (v3)--(e3);
+		\draw[gray!70] (v2)--(e4) (v4)--(e4);
+		\draw[gray!70] (v3)--(e5) (v4)--(e5);
+		\draw[gray!70] (v4)--(e6) (v5)--(e6);
+		\draw[gray!70] (e1)--(x1);
+		\draw[gray!70] (e2)--(x1);
+		\draw[gray!70] (e3)--(x1);
+		\draw[gray!70] (e5)--(x2);
+		\draw[gray!70] (e6)--(x2);
+		\draw[prismR, dashed, thick] (e5) to[bend left=60] (e6);
+		\node[font=\scriptsize, anchor=west] at (4.75,0) {랭크 $0$};
+		\node[font=\scriptsize, anchor=west] at (4.75,1.5) {랭크 $1$};
+		\node[font=\scriptsize, anchor=west] at (4.75,3.0) {랭크 $2$};
+	\end{tikzpicture}
+	\caption[예제 조합 복합체의 하세 그래프]{11장 예제 조합 복합체의 하세 그래프. 셀 $13$개가 노드이고, 랭크가 하나 차이 나는 포함 관계 $17$개가 엣지입니다. 빨간 점선은 상향 인접 $\mathbf{A}_{1,2}$를 더한 확장 하세 그래프에서 새로 생기는 엣지 가운데 $e_5$--$e_6$입니다. $x_1$을 통한 $e_1$--$e_2$, $e_1$--$e_3$, $e_2$--$e_3$도 새로 생기지만 그림에서는 생략했습니다.}
+	\labfig{hasse}
+\end{figure}
+
+이렇게 펼쳐 놓으면 텐서 다이어그램의 화살표 하나하나가 확장 하세 그래프의 엣지 묶음이 됩니다.
+
+\begin{theorem}[하세 그래프로의 환원]
+	\labthm{hasse-reduction}
+	이웃 행렬 $\mathbf{G}_1,\ldots,\mathbf{G}_n$으로 만든 텐서 다이어그램의 조합 복합체 뉴럴 네트워크가 하는 계산은 모두 이 이웃들에 대한 확장 하세 그래프 위의 메시지 패싱으로 나타낼 수 있다.
+\end{theorem}
+\begin{proof}[증명의 개요]
+	밀어내기 $\mathcal{F}_{\mathbf{G}}(\mathbf{X}_i)=\mathbf{G}\mathbf{X}_i\mathbf{W}$에서 $j$번째 셀이 받는 값은 $\mathbf{G}$의 $j$행에서 $0$이 아닌 성분의 셀들, 즉 확장 하세 그래프에서 $\mathbf{G}$가 만든 엣지로 이어진 셀들의 값을 가중합한 것이다. 병합은 여러 종류의 엣지에서 온 메시지를 합치는 일이다. 따라서 화살표마다 해당하는 엣지를 따라 메시지를 보내고 노드마다 모으면 같은 계산이 된다. 원래의 증명은 하이지 등의 논문에 있다\cite{hajij2022topological}.
+\end{proof}
+
+그렇다고 확장 하세 그래프에 보통의 그래프 뉴럴 네트워크를 쓰는 것이 조합 복합체 뉴럴 네트워크와 같은 것은 아닙니다. 하이지 등도 이 점을 분명히 했습니다\cite{hajij2022topological}. 첫째, 조합 복합체 뉴럴 네트워크는 이웃의 종류마다 다른 가중치 $\mathbf{W}_j$를 쓰므로, 하세 그래프의 엣지에 종류를 붙여 구별하는 그래프 뉴럴 네트워크라야 같은 계산을 합니다. 둘째, 보통의 그래프 뉴럴 네트워크는 노드 번호를 아무렇게나 바꾸는 순열에 등변이지만, 앞 절에서 본 것처럼 조합 복합체 뉴럴 네트워크가 지키는 대칭은 랭크 안에서만 번호를 바꾸는 순열입니다. 결국 환원의 대상은 노드에 랭크를, 엣지에 종류를 붙인 그래프 위의 메시지 패싱입니다.
+
+요글\mycmt{Fabian Jogl} 등은 이 관찰을 표현력의 관점에서 정리했습니다\cite{jogl2023expressivity}. 그들은 원래 모델을 그래프 변환과 엣지 특징을 쓰는 보통의 메시지 패싱으로 흉내 낼 때, 층마다 같은 구별 능력에 도달하는 강한 흉내와, 층을 몇 배 더 써야 같은 구별 능력에 도달하는 약한 흉내를 구별했습니다. 그리고 이웃의 색을 하나씩이 아니라 순서쌍으로 모으는 메시지 패싱은 강하게 흉내 낼 수 없지만, 변환한 그래프 위에서 층을 두 배로 쓰면 같은 구별 능력에 도달한다는 것을 보였습니다. 식 \eqref{eq:swl}과 \eqref{eq:cwl-upper}에서 보듯이 \texttt{MPSN}과 \texttt{CWN}은 이웃의 색을 공유하는 셀의 색과 짝지어 모으므로 여기에 속합니다.
+
+이 결과가 말해 주는 것은 분명합니다. 위상 뉴럴 네트워크가 그래프 뉴럴 네트워크보다 많이 구별하는 힘은 대부분 리프팅에서 옵니다. 리프팅이 셀과 그 관계를 만들어 두기만 하면, 그 위의 계산은 엣지에 종류를 붙인 그래프 위의 메시지 패싱으로 거의 그대로 옮길 수 있습니다. 대신 리프팅에는 대가가 따릅니다. 빽빽한 그래프의 클리크 복합체는 셀의 수가 매우 커지고, 순환 리프팅도 고리의 길이 상한 $k$를 키우면 붙일 고리가 빠르게 늘어날 수 있습니다. 표현력과 계산량 사이의 이 균형은 16장에서 확장성 문제로 다시 만납니다.
+
+\begin{table}[htb]
+	\centering
+	\small
+	\begin{tabular}{@{}p{2.3cm}p{3.5cm}p{3.1cm}@{}}
+		\toprule
+		\raggedright 6장의 한계 & \raggedright 위상 뉴럴 네트워크에서 & \raggedright 남는 문제 \tabularnewline
+		\midrule
+		\raggedright 표현력이 $1$-WL에 묶임 & \raggedright 리프팅한 뒤의 SWL과 CWL은 $1$-WL보다 엄격하게 강함 & \raggedright 리프팅의 계산량, 덮개 사상으로 생기는 사각지대 \tabularnewline[3pt]
+		\raggedright 순환을 다루지 못함 & \raggedright 고리가 셀이 되어 수와 크기가 드러남 & \raggedright 호몰로지를 언제나 구별하지는 못함 \tabularnewline[3pt]
+		\raggedright 고차 관계를 담지 못함 & \raggedright 하이퍼엣지와 셀로 직접 나타냄 & \raggedright 어떤 리프팅을 고를지 \tabularnewline[3pt]
+		\raggedright 오버스쿼싱 & \raggedright 고차 셀이 지름길을 놓음 & \raggedright 셀이 새 병목이 될 수 있음 \tabularnewline[3pt]
+		\raggedright 오버스무딩 & \raggedright 확산이 모이는 영공간이 더 클 수 있음 & \raggedright 층을 쌓으면 여전히 영공간으로 모임 \tabularnewline
+		\bottomrule
+	\end{tabular}
+	\caption[그래프 모델의 한계와 위상 뉴럴 네트워크]{6장 \reftab{limits-summary}의 한계를 위상 뉴럴 네트워크가 어디까지 푸는지 정리한 표.}
+	\labtab{limits-revisited}
+\end{table}
+
+\reftab{limits-revisited}는 6장에서 던진 질문들에 대한 이 장의 답입니다. 고차 도메인은 그래프 모델의 한계를 상당 부분 넘어서지만, 그 힘은 어떤 구조를 셀로 만들지 정하는 리프팅에서 오고, 덮개 사상처럼 메시지 패싱이라는 방식 자체에서 오는 한계는 여전히 남습니다. 지금까지 11장부터 이 장까지는 데이터를 고차 도메인 위에 올려놓고 그 위에서 메시지를 주고받는 갈래를 따라왔습니다. 14장에서는 다른 갈래를 봅니다. 9장의 지속 호몰로지로 데이터의 모양을 요약한 특징을 딥러닝 모델과 결합하는 방법들입니다.
+
+% 그림이 다음 장 시작 전에 모두 출력되도록 장 끝에서 페이지를 비웁니다.
+\clearpage
+\setlength{\emergencystretch}{\prismOldEmergency}

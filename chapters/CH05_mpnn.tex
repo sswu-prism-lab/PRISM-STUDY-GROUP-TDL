@@ -1,17 +1,277 @@
+% =====================================================================
+% CH05_mpnn.tex  (본문 초안, 2026-12-13)
+% 기준 원고: Ver.0.1.3의 chapters/CH05_mpnn.tex
+% - 원준 님이 잡아 두신 절 제목과 순서는 그대로 두고, TBA 자리만 채웠습니다.
+% - 새로 넣은 장 레이블(\labch{mpnn})은 다른 장에서 참조하기 위한 것입니다.
+% - 실험 수치는 각 원 논문의 표에서 확인했습니다.
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
 \setchapterstyle{kao}
+% 긴 영어 병기와 수식 때문에 줄이 넘치지 않도록 이 장에서만 줄 간격 여유를 조금 둡니다.
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{3em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{메시지 패싱 뉴럴 네트워크}
+\labch{mpnn}
+
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}4}{장}에서 우리는 그래프 라플라시안의 고유벡터, 즉 주파수에서 출발해 그래프 컨볼루션을 정의했습니다. 그런데 계산을 줄여 나가다 보니 결국 도착한 곳은 `각 노드가 이웃의 특징을 정규화해서 모은다'는 아주 단순한 연산이었습니다. 이 장에서는 방향을 거꾸로 잡습니다. 주파수를 거치지 않고, 노드가 이웃에게서 정보를 어떻게 모을지를 처음부터 직접 설계하는 것입니다. 이렇게 하면 4장의 모델들을 하나의 틀 안에서 설명할 수 있을 뿐 아니라, 엣지의 특징이나 방향, 이웃마다 다른 중요도처럼 스펙트럼 관점으로는 다루기 어려웠던 것들을 자연스럽게 모델에 넣을 수 있습니다. 이 장에서 다룰 메시지 패싱\mycmt{message passing}이라는 틀은 오늘날 대부분의 그래프 뉴럴 네트워크를 설명하는 공통 언어이며, 12장에서는 이 틀을 고차 구조 위로 넓힌 고차 메시지 패싱을 다룹니다.
 
 \section{공간적 접근법}
-TBA
+\labsec{spatial}
+4장의 스펙트럼 방법들은 그래프 라플라시안의 고유분해를 이론적 바탕으로 삼습니다. 이 바탕에서 오는 한계가 몇 가지 있습니다. 푸리에 기저가 그래프마다 다르므로 한 그래프에서 정의한 주파수를 다른 그래프에서 그대로 쓸 수 없고, 방향 그래프에서는 라플라시안이 대칭 행렬이 아니어서 2장의 스펙트럼 정리를 쓸 수 없습니다. 엣지마다 붙은 특징, 예를 들어 분자에서 두 원자 사이의 결합 종류나 거리를 필터에 넣는 방법도 분명하지 않습니다.
+
+공간적 접근법\mycmt{spatial approach}은 컨볼루션을 노드 위에서 직접 정의합니다. 이미지의 컨볼루션이 `한 픽셀과 그 주변 픽셀들의 값을 모아 새 값을 만든다'는 연산이듯이, 그래프 위의 컨볼루션을 `한 노드와 그 이웃 노드들의 특징을 모아 새 특징을 만든다'는 연산으로 정의하는 것입니다. 일반적으로 쓰면
+\begin{equation}
+	\mathbf{h}_u'=\phi\Bigl(\mathbf{h}_u,\ \bigoplus_{v\in\mathcal{N}(u)}\psi(\mathbf{h}_v)\Bigr)
+	\labeq{spatial-general}
+\end{equation}
+의 꼴이 됩니다. 여기서 $\psi$와 $\phi$는 학습되는 함수이고, $\bigoplus$는 이웃들에게서 온 값을 하나로 모으는 집계\mycmt{aggregation} 연산입니다.
+
+이미지와 그래프 사이에는 중요한 차이가 하나 있습니다. 이미지의 $3\times3$ 커널은 `왼쪽 위', `바로 위'처럼 이웃의 위치마다 서로 다른 가중치를 줄 수 있지만, 그래프의 이웃에는 그런 순서나 위치가 없습니다. 3장에서 보았듯이 노드의 번호는 임의로 붙인 것이므로, 이웃을 어떤 순서로 나열하든 집계 결과가 같아야 합니다.
+
+\begin{definition}[중복집합\mycmt{multiset}]
+	원소가 여러 번 나타날 수 있는 집합을 중복집합이라 하고 $\{\!\{\cdot\}\!\}$로 쓴다. 예를 들어 $\{\!\{a,a,b\}\!\}$와 $\{\!\{a,b\}\!\}$는 서로 다른 중복집합이지만, $\{\!\{a,a,b\}\!\}$와 $\{\!\{a,b,a\}\!\}$는 같은 중복집합이다.
+\end{definition}
+\index{중복집합}
+
+이웃의 특징들은 서로 같은 값을 가질 수 있으므로, 집계 연산의 입력은 집합이 아니라 중복집합 $\{\!\{\psi(\mathbf{h}_v):v\in\mathcal{N}(u)\}\!\}$입니다. 집계 연산은 이 중복집합 위의 함수여야 하고, 따라서 원소의 순서를 바꿔도 값이 변하지 않는 순열 불변 함수여야 합니다. 원소별 합, 평균, 최댓값이 가장 흔히 쓰이는 집계 연산입니다. 1장의 식 \eqref{eq:deepsets}에서 본 딥셋도 같은 아이디어로 만든 집합 위의 함수입니다. 어떤 집계 연산을 고르는지가 모델의 표현력에 영향을 준다는 것은 6장에서 살펴봅니다.
+
+\subsection*{GraphSAGE}
+공간적 접근법의 대표적인 예가 해밀턴\mycmt{William L. Hamilton} 등이 제안한 \Class{GraphSAGE}입니다\cite{hamilton2017inductive}. 이름은 이웃을 표본 추출\mycmt{SAmple}하고 그 정보를 모은다\mycmt{aggreGatE}는 뜻에서 왔습니다. $k$번째 층에서 노드 $v$의 표현은 다음 두 단계로 계산됩니다.
+\begin{align}
+	\mathbf{h}_{\mathcal{N}(v)}^{(k)}&=\operatorname{AGG}_k\bigl(\{\!\{\mathbf{h}_u^{(k-1)}:u\in\mathcal{N}(v)\}\!\}\bigr)\labeq{sage-aggregate}\\
+	\mathbf{h}_v^{(k)}&=\sigma\Bigl(\mathbf{W}^{(k)}\bigl[\,\mathbf{h}_v^{(k-1)}\,\|\,\mathbf{h}_{\mathcal{N}(v)}^{(k)}\,\bigr]\Bigr)\labeq{sage-update}
+\end{align}
+여기서 $[\cdot\,\|\,\cdot]$는 두 벡터를 이어 붙이는 연결\mycmt{concatenation}이고, 각 층의 출력은 다시 $\ell_2$ 노름으로 나누어 길이를 $1$로 맞춥니다. 4장의 \texttt{GCN}과 비교하면, 자기 자신의 표현과 이웃의 표현을 하나로 섞어 버리는 대신 이어 붙인 뒤 선형 변환을 적용한다는 점이 다릅니다. 덕분에 모델은 `나 자신'과 `내 이웃'의 정보를 서로 다른 가중치로 다룰 수 있습니다.
+
+해밀턴 등은 세 가지 집계 함수를 제안했습니다\cite{hamilton2017inductive}. 이웃 표현의 원소별 평균을 내는 평균 집계, 이웃들을 무작위 순서로 나열해 LSTM에 넣는 LSTM 집계\sidenote{LSTM은 입력의 순서에 따라 결과가 달라지는 순환 뉴럴 네트워크이므로, 엄밀히 말하면 순열 불변이 아닙니다. 해밀턴 등은 이웃을 매번 무작위 순서로 섞어 넣는 방법으로 이 문제를 피해 갔습니다.}, 그리고 각 이웃의 표현을 작은 MLP에 통과시킨 뒤 원소별 최댓값을 취하는 풀링 집계입니다.
+
+\paragraph{이웃 표본 추출} 실제 그래프에서는 노드마다 차수가 크게 다릅니다. 3장의 가라테 클럽에서도 가장 큰 차수는 17이었고, 소셜 네트워크에서는 이웃이 수천, 수만 개인 노드도 흔합니다. 층을 $K$개 쌓으면 한 노드의 계산에 거리 $K$ 이내의 모든 노드가 필요하므로, 이런 노드가 하나만 끼어도 계산량이 폭발합니다. \Class{GraphSAGE}는 각 층에서 이웃 전체 대신 정해진 수의 이웃만 균등하게 뽑아 씁니다. 원 논문의 실험에서는 $K=2$로 두고 첫째 층에서 $25$개, 둘째 층에서 $10$개의 이웃을 뽑았습니다\cite{hamilton2017inductive}. 이렇게 하면 한 노드의 계산에 필요한 노드 수가 차수와 상관없이 $25\times10=250$개 이하로 제한되어, 큰 그래프에서도 노드 몇 개씩을 묶어 미니배치로 학습할 수 있습니다.
+
+\paragraph{귀납적 학습} \Class{GraphSAGE}가 학습하는 것은 노드마다의 임베딩이 아니라 `이웃의 특징을 모아 표현을 만드는 함수'입니다. 따라서 학습 때 보지 못한 노드가 새로 추가되거나 아예 새로운 그래프가 들어와도, 그 노드의 특징과 이웃만 있으면 같은 함수로 표현을 계산할 수 있습니다. 4장에서 말한 귀납적\mycmt{inductive} 학습입니다. 해밀턴 등은 레딧\mycmt{Reddit} 게시물 그래프와 인용 그래프에서 학습 기간 이후에 새로 생긴 노드를 분류하고, 단백질 상호작용 그래프에서는 학습에 쓰지 않은 그래프 위의 노드를 분류하는 실험으로 이를 보였습니다\cite{hamilton2017inductive}.
 
 \section{메시지 패싱 프레임워크}
-TBA
+\labsec{mpnn-framework}
+2017년 길머\mycmt{Justin Gilmer} 등은 그때까지 제안된 여러 그래프 뉴럴 네트워크가 사실상 같은 구조를 공유한다는 것을 보이고, 이를 메시지 패싱 뉴럴 네트워크\mycmt{message passing neural network}, 줄여서 \texttt{MPNN}이라는 하나의 틀로 정리했습니다\cite{gilmer2017neural}.
+
+\begin{definition}[메시지 패싱 뉴럴 네트워크]
+	각 노드 $v$가 초기 표현 $\mathbf{h}_v^{(0)}=\mathbf{x}_v$를 가지고, 엣지 $vw$가 특징 $\mathbf{e}_{vw}$를 가진다고 하자. 메시지 패싱 뉴럴 네트워크는 다음 두 단계를 $t=0,1,\ldots,T-1$에 대해 반복한다.
+	\begin{align}
+		\mathbf{m}_v^{(t+1)}&=\sum_{w\in\mathcal{N}(v)}M_t\bigl(\mathbf{h}_v^{(t)},\mathbf{h}_w^{(t)},\mathbf{e}_{vw}\bigr)\labeq{mpnn-message}\\
+		\mathbf{h}_v^{(t+1)}&=U_t\bigl(\mathbf{h}_v^{(t)},\mathbf{m}_v^{(t+1)}\bigr)\labeq{mpnn-update}
+	\end{align}
+	여기서 $M_t$를 메시지 함수\mycmt{message function}, $U_t$를 갱신 함수\mycmt{update function}라 한다. 그래프 전체에 대한 출력이 필요하면, 마지막 표현들을 읽기 함수\mycmt{readout function} $R$로 모은다.
+	\begin{equation}
+		\hat{\mathbf{y}}=R\bigl(\{\!\{\mathbf{h}_v^{(T)}:v\in V\}\!\}\bigr)
+		\labeq{mpnn-readout}
+	\end{equation}
+\end{definition}
+\index{메시지 패싱 뉴럴 네트워크}\index{메시지 함수}\index{갱신 함수}\index{읽기 함수}
+
+이름 그대로, 각 노드는 매 단계마다 이웃들로부터 `메시지'를 받습니다(\reffig{message-passing}). 이웃 $w$가 노드 $v$에게 보내는 메시지 $M_t(\mathbf{h}_v^{(t)},\mathbf{h}_w^{(t)},\mathbf{e}_{vw})$는 보내는 쪽과 받는 쪽의 현재 상태, 그리고 둘을 잇는 엣지의 특징에 따라 정해집니다. 노드는 받은 메시지들을 모두 더한 뒤 그 합과 자기 상태로 새 상태를 만듭니다. 식 \eqref{eq:mpnn-message}의 합은 순열 불변이므로 앞 절의 요구를 만족하며, 합 대신 평균이나 최댓값을 써도 같은 틀에 들어갑니다. 한 단계는 뉴럴 네트워크의 한 층에 해당합니다.
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[
+		v/.style={circle, draw=prismB, fill=white, inner sep=1.5pt, minimum size=6mm, font=\small},
+		msg/.style={->, prismR, line width=.9pt, shorten >=2pt, shorten <=2pt}]
+		\node[v, fill=prismY!60] (u) at (0,0) {$v$};
+		\node[v] (a) at (-1.7,1.0) {$w_1$};
+		\node[v] (b) at (1.7,1.0) {$w_2$};
+		\node[v] (c) at (-1.5,-1.2) {$w_3$};
+		\node[v] (d) at (1.6,-1.1) {$w_4$};
+		\draw[gray!60, line width=.6pt] (a)--(b) (c)--(a);
+		\draw[msg] (a) -- node[above, sloped, font=\scriptsize] {$M(\mathbf{h}_v,\mathbf{h}_{w_1},\mathbf{e}_{vw_1})$} (u);
+		\draw[msg] (b) -- (u);
+		\draw[msg] (c) -- (u);
+		\draw[msg] (d) -- (u);
+		\node[font=\small, align=left, anchor=west] at (2.6,0) {$\mathbf{m}_v=\sum_{w\in\mathcal{N}(v)}M(\mathbf{h}_v,\mathbf{h}_w,\mathbf{e}_{vw})$\\[2pt]$\mathbf{h}_v'=U(\mathbf{h}_v,\mathbf{m}_v)$};
+	\end{tikzpicture}
+	\caption[메시지 패싱의 한 단계]{메시지 패싱의 한 단계. 노드 $v$는 이웃 $w_1,\ldots,w_4$로부터 메시지(빨간 화살표)를 받아 더한 뒤, 그 합과 자신의 상태로 새 상태를 만듭니다. 모든 노드가 동시에 같은 일을 합니다.}
+	\labfig{message-passing}
+\end{figure}
+
+\subsection*{여러 모델을 하나의 틀로}
+메시지 패싱의 장점은 겉보기에 서로 다른 모델들을 같은 말로 설명할 수 있다는 것입니다. 4장의 \texttt{GCN}은 메시지 함수가
+\begin{equation*}
+	M\bigl(\mathbf{h}_v,\mathbf{h}_w\bigr)=\frac{1}{\sqrt{\tilde{d}_v\tilde{d}_w}}\mathbf{W}^\top\mathbf{h}_w
+\end{equation*}
+이고, 자기 자신에게도 메시지를 보내며, 갱신 함수가 $U(\mathbf{h}_v,\mathbf{m}_v)=\sigma(\mathbf{m}_v)$인 \texttt{MPNN}입니다. 앞 절의 \Class{GraphSAGE}는 메시지가 $\mathbf{h}_w$ 그대로이고 합 대신 평균으로 모으며, 갱신 함수가 $\sigma(\mathbf{W}[\mathbf{h}_v\|\mathbf{m}_v])$인 경우입니다. 이 장의 뒤에서 볼 그래프 어텐션 네트워크와 6장의 \texttt{GIN}도 모두 이 틀에 들어갑니다.
+
+길머 등은 분자의 양자화학적 성질을 예측하는 문제에 이 틀을 적용했습니다. 원자를 노드로, 화학 결합을 엣지로 두고, 결합의 종류와 원자 사이의 거리를 엣지 특징 $\mathbf{e}_{vw}$로 썼습니다. 메시지 함수로는 엣지 특징을 작은 뉴럴 네트워크에 넣어 행렬을 만들고, 그 행렬을 이웃의 표현에 곱하는 방법을 썼습니다. 이렇게 하면 같은 이웃이라도 어떤 결합으로 이어져 있는지에 따라 다른 메시지를 보낼 수 있습니다. 약 13만 개의 작은 분자로 이루어진 QM9 데이터셋에서, 이 모델은 13가지 성질 모두에서 당시 최고 성능을 냈고 그중 11가지에서 밀도 범함수 이론\mycmt{density functional theory} 계산과의 차이를 화학적 정확도 이내로 줄였습니다\cite{gilmer2017neural}.
+
+\subsection*{순열 등변성과 불변성}
+메시지 패싱이 그래프 위의 모델로서 올바르게 동작한다는 것은 다음 명제로 정리됩니다.
+
+\begin{proposition}[메시지 패싱의 대칭성]
+	\labprop{mpnn-symmetry}
+	메시지 패싱 층을 $\mathbf{H}'=F(\mathbf{H},\mathbf{A})$로 쓰자. 여기서 $\mathbf{H}$의 $v$번째 행은 $\mathbf{h}_v$이다. 임의의 순열 행렬 $\mathbf{P}$에 대해
+	\begin{equation*}
+		F(\mathbf{P}\mathbf{H},\ \mathbf{P}\mathbf{A}\mathbf{P}^\top)=\mathbf{P}\,F(\mathbf{H},\mathbf{A})
+	\end{equation*}
+	가 성립한다. 즉 메시지 패싱 층은 순열 등변이다. 또한 읽기 함수 $R$가 중복집합 위의 함수이면 그래프 전체의 출력 \eqref{eq:mpnn-readout}은 순열 불변이다.
+\end{proposition}
+\begin{proof}
+	노드의 번호만 바뀌었을 뿐 각 노드의 표현과 이웃 관계는 그대로이다. 원래 번호로 $v$였던 노드는 새 번호에서도 같은 표현과 같은 이웃들을 가지며, 메시지의 합은 이웃을 나열하는 순서와 상관없으므로 같은 메시지 합을 받는다. 따라서 이 노드의 새 표현은 번호를 바꾸기 전과 같고, 그 표현이 새 번호의 자리로 옮겨질 뿐이다. 이것이 등변성이다. 읽기 함수는 모든 노드의 표현을 중복집합으로 받으므로, 각 표현이 어느 자리에 있는지와 상관없이 같은 값을 낸다.
+\end{proof}
+
+노드마다 답을 내는 노드 분류에는 등변성이, 그래프마다 하나의 답을 내는 그래프 분류에는 불변성이 필요합니다. 1장의 \ref{sec:symmetry}절에서 정의한 두 성질이 정확히 이 두 가지 문제에 대응하는 것입니다. 읽기 함수로는 모든 노드 표현의 합, 평균, 최댓값을 쓰는 단순한 방법부터, 학습 가능한 집합 함수까지 여러 가지가 쓰입니다.
+
+\subsection*{수용 영역과 계산 나무}
+메시지 패싱을 한 번 하면 각 노드는 이웃의 정보를 받고, 두 번 하면 이웃의 이웃의 정보까지 받습니다. 일반적으로 $T$층 \texttt{MPNN}에서 노드 $v$의 최종 표현은 $v$에서 거리 $T$ 이내의 노드들로만 정해지며, 이 범위를 노드 $v$의 수용 영역\mycmt{receptive field}이라고 합니다. 4장의 명제 \ref{prop:filter-locality}와 같은 이야기입니다.
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[
+		v/.style={circle, draw=prismB, fill=white, inner sep=1pt, minimum size=5mm, font=\scriptsize},
+		r/.style={v, fill=prismY!60}]
+		% original graph
+		\begin{scope}[shift={(-4.6,0)}]
+			\node[r] (1) at (0,0) {1};
+			\node[v] (2) at (0.9,0.6) {2};
+			\node[v] (3) at (0.9,-0.6) {3};
+			\node[v] (4) at (1.8,0) {4};
+			\node[v] (5) at (2.7,0) {5};
+			\draw[gray, line width=.7pt] (1)--(2) (1)--(3) (2)--(3) (2)--(4) (3)--(4) (4)--(5);
+			\node[font=\small] at (1.35,-1.5) {(가) 그래프};
+		\end{scope}
+		% computation tree of node 1
+		\begin{scope}[shift={(1.2,0.9)}, level distance=10mm,
+			level 1/.style={sibling distance=26mm},
+			level 2/.style={sibling distance=8mm},
+			edge from parent/.style={draw, gray, line width=.6pt}]
+			\node[r] {1}
+				child {node[v] {2}
+					child {node[v] {1}}
+					child {node[v] {3}}
+					child {node[v] {4}}}
+				child {node[v] {3}
+					child {node[v] {1}}
+					child {node[v] {2}}
+					child {node[v] {4}}};
+			\node[font=\small] at (0,-2.4) {(나) 노드 1의 두 층 계산 나무};
+		\end{scope}
+	\end{tikzpicture}
+	\caption[계산 나무]{(가) 3장 \reffig{toy-graph}의 그래프와 (나) 두 층 메시지 패싱에서 노드 1의 표현이 계산되는 과정을 펼친 계산 나무. 아래 층의 노드가 위 층의 노드에게 메시지를 보냅니다. 같은 노드가 나무의 여러 자리에 다시 나타나며, 노드 5는 거리가 3이므로 나타나지 않습니다.}
+	\labfig{computation-tree}
+\end{figure}
+
+노드 하나의 표현이 계산되는 과정을 펼쳐 보면 나무 모양이 됩니다(\reffig{computation-tree}). 뿌리에 노드 $v$를 두고, 그 아래에 $v$의 이웃들을, 다시 그 아래에 각 이웃의 이웃들을 두는 식입니다. 이 계산 나무\mycmt{computation tree}에는 같은 노드가 여러 번 나타날 수 있고, 그래프의 순환은 나무로 펼쳐지면서 보이지 않게 됩니다. 노드 1, 2, 3이 이루는 삼각형이 (나)에서는 삼각형으로 보이지 않는다는 점에 주목하세요. 두 노드의 계산 나무가 같은 모양이고 같은 자리의 특징도 같으면, \texttt{MPNN}은 두 노드에 반드시 같은 표현을 줍니다. 이 단순한 관찰이 6장에서 다룰 메시지 패싱의 표현력 한계의 출발점입니다.
 
 \section{어텐션 메커니즘}
-TBA
+\labsec{attention}
+지금까지의 모델에서 이웃이 보내는 메시지의 가중치는 그래프 구조만으로 정해졌습니다. \texttt{GCN}에서는 $1/\sqrt{\tilde{d}_v\tilde{d}_w}$였고, \Class{GraphSAGE}의 평균 집계에서는 $1/d_v$였습니다. 하지만 모든 이웃이 똑같이 중요하지는 않습니다. 논문의 분야를 맞히려 할 때, 같은 분야의 논문을 인용한 엣지와 배경 지식으로 다른 분야의 고전을 인용한 엣지는 서로 다른 무게로 다루는 편이 좋을 것입니다. 이웃마다의 가중치를 데이터에 따라 정하는 방법이 어텐션\mycmt{attention}입니다.
+
+어텐션은 기계 번역에서 처음 큰 주목을 받았습니다. 바다나우\mycmt{Dzmitry Bahdanau} 등은 번역할 문장 전체를 고정된 길이의 벡터 하나로 압축하는 대신, 번역문의 단어를 하나씩 만들 때마다 원문의 어느 단어를 참고할지 가중치를 새로 계산하는 방법을 제안했습니다\cite{bahdanau2015neural}. 영어 문장을 한국어로 옮길 때 지금 쓰려는 단어에 대응하는 원문 단어 몇 개만 집중해서 보는 것과 비슷합니다.
+
+\begin{definition}[어텐션]
+	질의\mycmt{query} $\mathbf{q}$와 키\mycmt{key}-값\mycmt{value} 쌍 $(\mathbf{k}_1,\mathbf{v}_1),\ldots,(\mathbf{k}_N,\mathbf{v}_N)$이 주어졌을 때, 어텐션은 질의와 각 키의 관련도 $s(\mathbf{q},\mathbf{k}_i)$를 계산하고 이를 소프트맥스로 정규화한 가중치로 값들을 평균한다.
+	\begin{equation}
+		\alpha_i=\frac{\exp\bigl(s(\mathbf{q},\mathbf{k}_i)\bigr)}{\sum_{j=1}^{N}\exp\bigl(s(\mathbf{q},\mathbf{k}_j)\bigr)},\qquad\operatorname{Attention}(\mathbf{q})=\sum_{i=1}^{N}\alpha_i\mathbf{v}_i
+		\labeq{attention}
+	\end{equation}
+\end{definition}
+\index{어텐션}
+
+가중치 $\alpha_i$는 모두 양수이고 합이 $1$이므로, 어텐션의 출력은 값들의 가중 평균입니다. 관련도 함수 $s$로는 여러 가지가 쓰이는데, 바스와니\mycmt{Ashish Vaswani} 등의 트랜스포머\mycmt{Transformer}에서는 내적을 키의 차원 $d_k$의 제곱근으로 나눈 값을 씁니다\cite{vaswani2017attention}. 질의, 키, 값을 행렬의 행으로 쌓아 $\mathbf{Q},\mathbf{K},\mathbf{V}$라 하면
+\begin{equation}
+	\operatorname{Attention}(\mathbf{Q},\mathbf{K},\mathbf{V})=\operatorname{softmax}\Bigl(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}}\Bigr)\mathbf{V}
+	\labeq{scaled-dot-product}
+\end{equation}
+로 한꺼번에 쓸 수 있습니다\sidenote{$\sqrt{d_k}$로 나누는 이유는 이렇습니다. 질의와 키의 각 성분이 평균 $0$, 분산 $1$인 독립 확률변수라면 내적 $\mathbf{q}^\top\mathbf{k}$의 분산은 $d_k$입니다. 차원이 크면 내적의 크기가 커져 소프트맥스가 한 원소에 거의 모든 가중치를 주게 되고, 기울기가 매우 작아집니다.}.
+
+\paragraph{자기 어텐션은 완전 그래프 위의 메시지 패싱} 트랜스포머에서는 문장의 각 단어 표현 $\mathbf{x}_i$에서 질의, 키, 값을 모두 만들어 $\mathbf{q}_i=\mathbf{W}_Q^\top\mathbf{x}_i$, $\mathbf{k}_i=\mathbf{W}_K^\top\mathbf{x}_i$, $\mathbf{v}_i=\mathbf{W}_V^\top\mathbf{x}_i$로 둡니다. 이를 자기 어텐션\mycmt{self-attention}이라 합니다. 각 단어가 다른 모든 단어로부터 가중치 $\alpha_{ij}$만큼의 메시지 $\mathbf{v}_j$를 받는 셈이므로, 자기 어텐션은 단어들을 노드로 하는 \emph{완전 그래프 위의 메시지 패싱}으로 볼 수 있습니다\sidenote{완전 그래프에는 단어의 순서 정보가 없으므로, 트랜스포머는 위치 인코딩\mycmt{positional encoding}을 따로 더해 순서를 알려 줍니다. 그래프 트랜스포머에서는 3장의 라플라시안 고유벡터 같은 구조 정보를 위치 인코딩으로 쓰기도 합니다.}. 거꾸로 말하면, 그래프 위의 어텐션은 이 메시지 패싱을 그래프의 이웃으로 제한한 것입니다. 이 관점은 1장의 \reftab{domain-group}에서 집합, 그래프, 격자를 하나의 흐름으로 묶었던 것과도 이어집니다.
 
 \section{그래프 어텐션 네트워크}
-TBA
+\labsec{gat}
+벨리치코비치\mycmt{Petar Veli\v{c}kovi\'c} 등은 어텐션을 그래프의 이웃에 적용한 그래프 어텐션 네트워크\mycmt{graph attention network}, 줄여서 \texttt{GAT}를 제안했습니다\cite{velickovic2018graph}.
 
+\begin{definition}[그래프 어텐션 층]
+	노드 표현 $\mathbf{h}_u\in\mathbb{R}^{F}$에 공유 가중치 $\mathbf{W}\in\mathbb{R}^{F'\times F}$를 곱해 $\mathbf{z}_u=\mathbf{W}\mathbf{h}_u$라 하자. 학습되는 벡터 $\mathbf{a}\in\mathbb{R}^{2F'}$에 대해, 노드 $u$가 이웃 $v$에 주는 어텐션 점수와 가중치는
+	\begin{align}
+		e_{uv}&=\operatorname{LeakyReLU}\bigl(\mathbf{a}^\top[\,\mathbf{z}_u\,\|\,\mathbf{z}_v\,]\bigr)\labeq{gat-score}\\
+		\alpha_{uv}&=\frac{\exp(e_{uv})}{\sum_{k\in\mathcal{N}(u)\cup\{u\}}\exp(e_{uk})}\labeq{gat-weight}
+	\end{align}
+	이고, 노드 $u$의 새 표현은 다음과 같다.
+	\begin{equation}
+		\mathbf{h}_u'=\sigma\Bigl(\sum_{v\in\mathcal{N}(u)\cup\{u\}}\alpha_{uv}\mathbf{z}_v\Bigr)
+		\labeq{gat}
+	\end{equation}
+\end{definition}
+\index{그래프 어텐션 네트워크}
 
+원 논문에서는 LeakyReLU의 음수 쪽 기울기를 $0.2$로 두었습니다. 식 \eqref{eq:gat-weight}의 소프트맥스는 그래프 전체가 아니라 $u$의 이웃과 $u$ 자신에 대해서만 계산합니다. 벨리치코비치 등은 이를 가려진 어텐션\mycmt{masked attention}이라고 불렀습니다. 그래프 구조는 오직 `누구에게 어텐션을 줄 수 있는가'를 정하는 데에만 쓰이고, 얼마나 줄지는 노드의 특징이 정합니다. 어텐션 점수는 엣지마다 한 번씩만 계산하면 되므로 한 층의 계산량은 노드 수와 엣지 수에 비례합니다.
+
+\paragraph{다중 헤드 어텐션} 트랜스포머처럼 \texttt{GAT}도 서로 다른 파라미터 $(\mathbf{W}^{k},\mathbf{a}^{k})$를 가진 어텐션을 $K$개 동시에 계산합니다. 각각을 헤드\mycmt{head}라 하고, 중간 층에서는 헤드들의 출력을 이어 붙이며
+\begin{equation}
+	\mathbf{h}_u'=\big\Vert_{k=1}^{K}\,\sigma\Bigl(\sum_{v\in\mathcal{N}(u)\cup\{u\}}\alpha_{uv}^{k}\mathbf{W}^{k}\mathbf{h}_v\Bigr)
+\end{equation}
+마지막 층에서는 이어 붙이는 대신 평균을 냅니다. 여러 헤드를 쓰면 학습이 안정되고, 헤드마다 서로 다른 종류의 관계에 주목할 수 있습니다. 원 논문의 인용 그래프 실험에서는 첫 층에 출력 차원이 $8$인 헤드를 $8$개 썼습니다\cite{velickovic2018graph}.
+
+\begin{margintable}
+	\centering
+	\small
+	\begin{tabular}{lcc}
+		\toprule
+		& \texttt{GCN} & \texttt{GAT} \\
+		\midrule
+		Cora & 81.5 & $83.0\pm0.7$ \\
+		Citeseer & 70.3 & $72.5\pm0.7$ \\
+		Pubmed & 79.0 & $79.0\pm0.3$ \\
+		\bottomrule
+	\end{tabular}
+	\caption[GCN과 GAT의 인용 그래프 분류 정확도]{세 인용 그래프에서 \texttt{GCN}\cite{kipf2017semi}과 \texttt{GAT}\cite{velickovic2018graph}의 노드 분류 정확도(\%). \texttt{GAT}의 값은 100번 실행한 평균과 표준편차입니다.}
+	\labtab{gat-citation}
+\end{margintable}
+
+4장과 같은 인용 그래프에서 \texttt{GAT}는 Cora와 Citeseer에서 \texttt{GCN}보다 높은 정확도를 보였고(\reftab{gat-citation}), 학습에 쓰지 않은 그래프의 노드를 분류하는 단백질 상호작용 데이터셋에서도 좋은 성능을 냈습니다\cite{velickovic2018graph}.
+
+\paragraph{세 가지 종류의 층} 브론스타인 등은 메시지 패싱 층을 이웃의 메시지에 곱하는 가중치가 어떻게 정해지는지에 따라 세 가지로 나누었습니다\cite{bronstein2021geometric}. \reftab{gnn-flavours}처럼, 가중치가 그래프 구조만으로 정해지면 컨볼루션형, 두 노드의 특징으로 계산한 스칼라 가중치를 곱하면 어텐션형, 두 노드의 특징으로 메시지 벡터 자체를 만들면 메시지 패싱형입니다. 뒤로 갈수록 표현력이 커지지만 계산량과 과적합의 위험도 커집니다.
+
+\begin{table}[htb]
+	\centering
+	\small
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{@{}lll@{}}
+		\toprule
+		종류 & 메시지 & 예 \\
+		\midrule
+		컨볼루션형 & $c_{uv}\,\psi(\mathbf{h}_v)$, $c_{uv}$는 구조로 정해진 상수 & \texttt{GCN}, \Class{ChebNet} \\
+		어텐션형 & $a(\mathbf{h}_u,\mathbf{h}_v)\,\psi(\mathbf{h}_v)$, $a$는 스칼라 & \texttt{GAT} \\
+		메시지 패싱형 & $\psi(\mathbf{h}_u,\mathbf{h}_v)$, 벡터 & 길머 등의 \texttt{MPNN} \\
+		\bottomrule
+	\end{tabular}
+	\caption[메시지 패싱 층의 세 가지 종류]{이웃 $v$가 노드 $u$에게 보내는 메시지의 형태에 따른 메시지 패싱 층의 세 가지 종류\cite{bronstein2021geometric}.}
+	\labtab{gnn-flavours}
+\end{table}
+
+\paragraph{정적 어텐션과 GATv2} \texttt{GAT}의 어텐션에는 미묘한 약점이 있습니다. 벡터 $\mathbf{a}$를 앞뒤 절반 $\mathbf{a}_1,\mathbf{a}_2\in\mathbb{R}^{F'}$로 나누면 식 \eqref{eq:gat-score}는
+\begin{equation*}
+	e_{uv}=\operatorname{LeakyReLU}\bigl(\mathbf{a}_1^\top\mathbf{z}_u+\mathbf{a}_2^\top\mathbf{z}_v\bigr)
+\end{equation*}
+가 됩니다. 브로디\mycmt{Shaked Brody} 등은 이 식에서 다음 사실을 지적했습니다\cite{brody2022attentive}.
+
+\begin{proposition}[정적 어텐션]
+	\labprop{static-attention}
+	\texttt{GAT}에서 이웃 후보들의 집합이 같으면, 어텐션 점수가 가장 큰 이웃은 질의 노드 $u$와 상관없이 항상 같다. 더 일반적으로 $e_{uv}$의 크기 순서는 모든 $u$에 대해 같다.
+\end{proposition}
+\begin{proof}
+	LeakyReLU는 강한 증가 함수이고, $\mathbf{a}_1^\top\mathbf{z}_u$는 $v$와 상관없는 상수이다. 따라서 $e_{uv}$의 크기 순서는 $\mathbf{a}_2^\top\mathbf{z}_v$의 크기 순서와 같고, 이것은 $u$와 상관없다.
+\end{proof}
+
+즉 \texttt{GAT}에서는 모든 노드가 같은 이웃을 `가장 중요하다'고 여기게 됩니다. 브로디 등은 이를 정적 어텐션\mycmt{static attention}이라 부르고, 비선형 함수와 $\mathbf{a}$를 곱하는 순서를 바꾼
+\begin{equation}
+	e_{uv}=\mathbf{a}^\top\operatorname{LeakyReLU}\bigl(\mathbf{W}[\,\mathbf{h}_u\,\|\,\mathbf{h}_v\,]\bigr)
+\end{equation}
+를 제안했습니다. 이 \Class{GATv2}에서는 질의 노드에 따라 이웃의 순위가 달라질 수 있는 동적 어텐션\mycmt{dynamic attention}이 가능합니다\cite{brody2022attentive}. 작은 순서 차이가 모델이 표현할 수 있는 함수의 범위를 바꾼다는 좋은 예입니다.
+\index{정적 어텐션}
+
+이 장에서 본 모델들은 모두 `이웃에게서 메시지를 받아 모은다'는 같은 원리로 동작합니다. 이 원리는 단순하고 강력하지만, 앞에서 본 계산 나무가 암시하듯이 그 자체로 넘을 수 없는 한계도 있습니다. 6장에서는 메시지 패싱으로 구별할 수 없는 그래프들, 층을 깊게 쌓을 때 생기는 문제들, 그리고 그래프라는 표현 자체의 한계를 살펴봅니다. 12장에서는 이 장의 메시지 패싱을 노드와 엣지뿐 아니라 삼각형이나 더 큰 셀 사이로 넓히고, 이 장의 어텐션을 그 위에서 쓰는 방법도 다룹니다.
+
+% 그림이 다음 장 시작 전에 모두 출력되도록 장 끝에서 페이지를 비웁니다.
+\clearpage
+\setlength{\emergencystretch}{\prismOldEmergency}
