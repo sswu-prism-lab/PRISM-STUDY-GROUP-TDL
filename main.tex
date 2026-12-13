@@ -41,11 +41,6 @@
 \fi
 \usepackage[english=british]{csquotes}	% English quotes
 
-% Load packages for testing
-\usepackage{blindtext} % Print text without any meaning for testing purposes
-%\usepackage{showframe} % Uncomment to show boxes around the text area, margin, header and footer
-%\usepackage{showlabels} % Uncomment to output the content of \label commands to the document where they are used
-
 % Load the bibliography package
 \usepackage{kaobiblio}
 \addbibresource{main.bib} % Bibliography file
@@ -56,7 +51,7 @@
 % Load the package for hyperreferences
 \usepackage{kaorefs}
 
-\graphicspath{{examples/documentation/images/}{images/}} % Paths in which to look for images
+\graphicspath{{images/}} % Paths in which to look for images
 
 \makeindex[columns=3, title=색인, intoc] % Make LaTeX produce the files required to compile the index
 
@@ -96,7 +91,6 @@
 }
 \subtitle{\Large\color{white} 그래프를 넘어 고차원의 세계로}
 
-%\author[Federico Marotta]{Federico Marotta\thanks{A \LaTeX\ lover}}
 \author[고원준]{\color{white}고원준}
 \date{}
 
@@ -266,7 +260,7 @@
 %	BIBLIOGRAPHY
 %----------------------------------------------------------------------------------------
 
-% The bibliography needs to be compiled with biber using your LaTeX editor, or on the command line with 'biber main' from the template directory
+% The bibliography needs to be compiled with biber using your LaTeX editor, or on the command line with 'biber main' from the repository root
 
 \defbibnote{bibnote}{아래는 모든 참고문헌들의 목록입니다.\par\bigskip} % Prepend this text to the bibliography
 \printbibliography[heading=bibintoc, title=참고문헌, prenote=bibnote] % Add the bibliography heading to the ToC, set the title of the bibliography and output the bibliography note
@@ -317,7 +311,7 @@
 %	INDEX
 %----------------------------------------------------------------------------------------
 
-% The index needs to be compiled on the command line with 'makeindex main' from the template directory
+% The index needs to be compiled on the command line with 'makeindex main' from the repository root
 \printindex % Output the index
 
 %----------------------------------------------------------------------------------------
