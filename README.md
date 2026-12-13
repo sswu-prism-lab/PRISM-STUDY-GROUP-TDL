@@ -1,12 +1,12 @@
 # 위상적 딥러닝: PRISM 스터디 교재
 
-**그래프를 넘어 위상으로: 딥러닝의 기하적 확장**
+**그래프를 넘어 고차원의 세계로**
 
 성신여자대학교 AI융합학부 패턴 인식 및 지능형 시스템 모델링 연구실(PRISM Lab) 스터디 그룹이 함께 읽는 교재의 LaTeX 원고입니다. 그래프 딥러닝의 기초에서 출발해, 단체 복합체(simplicial complex) 같은 고차 구조 위에서 동작하는 위상적 딥러닝(Topological Deep Learning)까지 다룹니다.
 
 - 저자: 고원준
 - 라이선스: [CC BY-NC-ND 2.0 KR](#라이선스)
-- 상태: 작성 중 (목차 보강과 본문 집필이 진행되고 있습니다)
+- 상태: 작성 중 (서문과 1장, 7장, 8장에 본문이 있고, 2~6장은 절 구성만 잡혀 있습니다)
 
 ## 스터디 목적
 
@@ -48,7 +48,8 @@
 | 4 | `TODO` | 4장 그래프 뉴럴 네트워크 | `TODO` | |
 | 5 | `TODO` | 5장 메시지 패싱 뉴럴 네트워크 | `TODO` | |
 | 6 | `TODO` | 6장 그래프 모델의 한계 | `TODO` | |
-| 7 | `TODO` | 7장 위상 공간과 다양체 | `TODO` | |
+| 7 | `TODO` | 7장 집합 이론과 대수적 구조 | `TODO` | |
+| 8 | `TODO` | 8장 위상 공간과 다양체 | `TODO` | |
 | … | `TODO` | (보강되는 장) | `TODO` | |
 
 ## 교재 구성
@@ -57,7 +58,7 @@
 
 - 서문
 - 1장 서론
-- **1부 그래프 기초 이론**
+- **1부 선형대수 및 그래프 기초 이론**
   - 2장 선형대수 및 스펙트럼 이론
   - 3장 그래프 이론
 - **2부 그래프 딥러닝**
@@ -65,18 +66,19 @@
   - 5장 메시지 패싱 뉴럴 네트워크
   - 6장 그래프 모델의 한계
 - **3부 위상수학 기초 이론**
-  - 7장 위상 공간과 다양체
-- 부록
+  - 7장 집합 이론과 대수적 구조
+  - 8장 위상 공간과 다양체
+- 부록: 다항식
 
 ## 리포지토리 구조
 
 ```
 .
-├── main.tex            # 교재 본체 (표지, 일러두기, 장 구성)
+├── main.tex            # 교재 본체 (표지, 일러두기, 장 구성, 용어 및 표기법)
 ├── main.bib            # 참고문헌 (biblatex)
-├── glossary.tex        # 용어집 정의
-├── chapters/           # 장별 원고 (CH00_preface.tex, CH01_introduction.tex, ...)
-├── images/             # 그림
+├── chapters/           # 장별 원고 (CH00_preface.tex ~ CH08_topology.tex, appendix.tex)
+│                       #   CH99_tmp.tex는 임시 저장용 장으로, main.tex에서 주석 처리되어 있음
+├── images/             # 표지(cover.pdf, cover_black.pdf)와 장별 그림(CH01_*, CH07_*, CH08_*)
 ├── kaobook.cls         # kaobook 문서 클래스와 부속 파일
 ├── kao.sty
 ├── kaobiblio.sty
@@ -96,7 +98,7 @@ kaobook 클래스 파일이 리포에 들어 있으므로 따로 설치할 필�
 - TeX 배포판: TeX Live 2022 이상 또는 MiKTeX
   - 패키지가 많이 쓰이므로 TeX Live는 전체 설치(scheme-full)를 권장합니다.
   - 한글: `kotex`, 나눔 글꼴 Type1 판(`nanumtype1`) (TeX Live의 `collection-langkorean`에 포함)
-  - 그 밖에 `biblatex`, `glossaries`, `nomencl`, `newpx`, `tcolorbox`, `algorithm2e`, `todonotes` 등
+  - 그 밖에 `biblatex`, `tikz`, `lettrine`, `newpx`, TeX Gyre 글꼴, `tcolorbox`, `algorithm2e`, `todonotes` 등
 - Biber (biblatex 백엔드)
 - makeindex (TeX 배포판에 포함)
 
@@ -104,10 +106,12 @@ Ubuntu에서 전체 설치 대신 필요한 묶음만 받는다면 다음을 참
 
 ```bash
 sudo apt install texlive-latex-extra texlive-fonts-extra texlive-science \
-  texlive-bibtex-extra texlive-lang-korean biber latexmk
+  texlive-bibtex-extra texlive-lang-korean tex-gyre biber latexmk
 ```
 
 ### 명령줄에서
+
+Ubuntu 24.04의 TeX Live 2023에서 아래 순서로 빌드하면 오류 없이 PDF가 만들어집니다.
 
 ```bash
 pdflatex main
@@ -124,7 +128,7 @@ latexmk -pdf main
 ```
 
 - 색인은 `imakeidx`가 컴파일 중에 makeindex를 직접 부르기도 합니다. 색인이 비어 있으면 `makeindex main`을 한 번 실행한 뒤 다시 컴파일하세요.
-- 지금 원고는 용어집과 기호표를 본문에 출력하지 않으므로 `makeglossaries`는 돌리지 않아도 됩니다.
+- 용어집(glossaries)과 기호표(nomencl)는 쓰지 않으므로 `makeglossaries`는 필요 없습니다.
 - 정리할 때는 `latexmk -c`로 중간 파일을 지울 수 있습니다.
 
 ### TeXstudio에서 (Windows)
