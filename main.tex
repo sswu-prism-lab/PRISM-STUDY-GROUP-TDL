@@ -1,3 +1,4 @@
+\ifdefined\pdfminorversion\pdfminorversion=7\fi % 표지 PDF(1.7)를 넣을 때 나는 버전 경고 해결
 \documentclass[
     a4paper, % Page size
     fontsize=11pt, % Base font size
@@ -19,6 +20,20 @@
 \else
 	\usepackage[english]{babel} % Load characters and hyphenation
 	\usepackage{kotex}
+	% 나눔 글꼴(LUC/nanumgt, LUC/nanummj)에 없는 굵은·작은 대문자·기울임 모양을 있는 모양으로 대신 쓰게 함 (Font shape undefined 경고 해결)
+	\makeatletter
+	\input{lucnanumgt.fd}
+	\input{lucnanummj.fd}
+	\makeatother
+	\DeclareFontShape{LUC}{nanumgt}{b}{n}{<->ssub*nanumgt/bx/n}{}
+	\DeclareFontShape{LUC}{nanumgt}{b}{sl}{<->ssub*nanumgt/bx/sl}{}
+	\DeclareFontShape{LUC}{nanumgt}{b}{it}{<->ssub*nanumgt/bx/sl}{}
+	\DeclareFontShape{LUC}{nanumgt}{m}{sc}{<->ssub*nanumgt/m/n}{}
+	\DeclareFontShape{LUC}{nanumgt}{b}{sc}{<->ssub*nanumgt/bx/n}{}
+	\DeclareFontShape{LUC}{nanummj}{b}{sl}{<->ssub*nanummj/bx/sl}{}
+	\DeclareFontShape{LUC}{nanummj}{b}{it}{<->ssub*nanummj/bx/sl}{}
+	\DeclareFontShape{LUC}{nanummj}{m}{sc}{<->ssub*nanummj/m/n}{}
+	\DeclareFontShape{LUC}{nanummj}{b}{sc}{<->ssub*nanummj/bx/n}{}
 	\addto\captionsenglish{\renewcommand{\contentsname}{목차}}
 	\addto\captionsenglish{\renewcommand{\listfigurename}{그림 목차}}
 	\addto\captionsenglish{\renewcommand{\listtablename}{표 목차}}
@@ -158,7 +173,7 @@
 \setlength{\textheight}{230\hscale} % Manually adjust the height of the ToC pages
 
 % Turn on compatibility mode for the etoc package
-\etocstandarddisplaystyle % "toc display" as if etoc was not loaded
+\etocclasstocstyle % "toc display" as if etoc was not loaded
 \etocstandardlines % "toc lines as if etoc was not loaded
 
 \tableofcontents % Output the table of contents
