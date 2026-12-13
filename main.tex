@@ -1,29 +1,3 @@
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% kaobook
-% LaTeX Class
-% Version 0.9.8 (2021/08/23)
-%
-% This template originates from:
-% https://www.LaTeXTemplates.com
-%
-% For the latest template development version and to make contributions:
-% https://github.com/fmarotta/kaobook
-%
-% Authors:
-% Federico Marotta (federicomarotta@mail.com)
-% Based on the doctoral thesis of Ken Arroyo Ohori (https://3d.bk.tudelft.nl/ken/en)
-% and on the Tufte-LaTeX class.
-% Modified for LaTeX Templates by Vel (vel@latextemplates.com)
-%
-% License:
-% LPPL (see included MANIFEST.md file)
-%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-%----------------------------------------------------------------------------------------
-%	EXAMPLE AND DOCUMENTATION OF THE KAOBOOK CLASS
-%----------------------------------------------------------------------------------------
-
 \documentclass[
     a4paper, % Page size
     fontsize=11pt, % Base font size
@@ -49,7 +23,6 @@
 	\addto\captionsenglish{\renewcommand{\listfigurename}{그림 목차}}
 	\addto\captionsenglish{\renewcommand{\listtablename}{표 목차}}
 	\addto\captionsenglish{\renewcommand{\lstlistlistingname}{리스팅 목차}}
-	\addto\captionsenglish{\renewcommand{\indexname}{색인}}
 \fi
 \usepackage[english=british]{csquotes}	% English quotes
 
@@ -70,15 +43,15 @@
 
 \graphicspath{{examples/documentation/images/}{images/}} % Paths in which to look for images
 
-\makeindex[columns=3, title=Alphabetical Index, intoc] % Make LaTeX produce the files required to compile the index
+\makeindex[columns=3, title=색인, intoc] % Make LaTeX produce the files required to compile the index
 
-\makeglossaries % Make LaTeX produce the files required to compile the glossary
-\input{glossary.tex} % Include the glossary definitions
-
-\makenomenclature % Make LaTeX produce the files required to compile the nomenclature
+%\makenomenclature % Make LaTeX produce the files required to compile the nomenclature
 
 % Reset sidenote counter at chapters
 %\counterwithin*{sidenote}{chapter}
+
+% For drop cap
+\usepackage{lettrine}
 
 %----------------------------------------------------------------------------------------
 
@@ -86,104 +59,92 @@
 %
 \renewcommand{\figurename}{그림}
 \renewcommand{\tablename}{표}
-\renewcommand{\chaptername}{챕터}	
+\renewcommand{\chaptername}{챕터}
 \renewcommand{\lstlistingname}{리스팅}
+\renewcommand{\proofname}{\bfseries 증명}
 
 %----------------------------------------------------------------------------------------
 %	BOOK INFORMATION
 %----------------------------------------------------------------------------------------
 
-\titlehead{PRISM Study Group}
-\subject{패턴 인식 및 지능형 시스템 모델링 연구실}
+\titlehead{\null}
+\subject{\huge\texttt{\prism\color{white}\ Study Group Series}}
 
-\title[위상적 딥러닝]{위상적 딥러닝}
-\subtitle{그래프를 넘어 위상으로: 딥러닝의 기하적 확장}
+\title[위상적 딥러닝]{\bfseries\rmfamily\fontsize{40pt}{48pt}\color{white} 위상적 딥러닝 \\
+	% --- Image overaly ---
+	\begin{tikzpicture}[remember picture, overlay]		
+		\node[yshift=-10cm, opacity=0.8] at (0,0) {
+			\includegraphics[width=12cm]{./images/cover_black.pdf}
+		};
+	\end{tikzpicture}
+	% --- end ---
+}
+\subtitle{\Large\color{white} 그래프를 넘어 고차원의 세계로}
 
 %\author[Federico Marotta]{Federico Marotta\thanks{A \LaTeX\ lover}}
-\author[고원준]{고원준\thanks{성신여자대학교 조교수}}
-\date{2025년 12월 31일}
+\author[고원준]{\color{white}고원준}
+\date{}
 
-\publishers{성신여자대학교 AI융합학부}
+\publishers{\bfseries\color{white}성신여자대학교 AI융합학부}
 
 %----------------------------------------------------------------------------------------
 
 \frontmatter % Denotes the start of the pre-document content, uses roman numerals
 
 %----------------------------------------------------------------------------------------
-%	OPENING PAGE
-%----------------------------------------------------------------------------------------
-
-%\makeatletter
-%\extratitle{
-%	% In the title page, the title is vspaced by 9.5\baselineskip
-%	\vspace*{9\baselineskip}
-%	\vspace*{\parskip}
-%	\begin{center}
-%		% In the title page, \huge is set after the komafont for title
-%		\usekomafont{title}\huge\@title
-%	\end{center}
-%}
-%\makeatother
-
-%----------------------------------------------------------------------------------------
-%	COPYRIGHT PAGE
-%----------------------------------------------------------------------------------------
-
-\makeatletter
-\uppertitleback{\@titlehead} % Header
-
-\lowertitleback{
-	\textbf{일러두기}\\
-	이 책은 성신여자대학교 패턴 인식 및 지능형 시스템 모델링 연구실(\url{https://sswu-prism-lab.github.io})의 내부 스터디 그룹 활동을 위해 제작되었습니다. 이 책은 수학 전공이 아닌 학생들을 대상으로 쓰여졌으며, 엄밀한 수학적 이론보다는 딥러닝 연구자가 기하적 의미와 직관을 적용하여 데이터의 구조를 이해하고 모델링할 수 있도록 설계되었습니다.
-	
-	\medskip
-	
-	\textbf{저작권}\\
-	\ccLogo\ccAttribution\ccNonCommercial\ccNoDerivatives\ 이용자는 원저작자를 표시하며, 비영리 목적으로, 이 저작물을 변형하지 않은 상태로 복제, 배포, 전송, 전시, 공연 및 방송할 수 있습니다. 이용자가 이 저작물을 재이용하거나 배포하는 경우, 이러한 이용허락조건을 명확히 나타내어야 합니다. 다만, 저작권자로부터 별도의 허락을 얻은 경우에는 이러한 조건들이 적용되지 않습니다.
-	
-	저작권법에 따른 이용자의 권리는 위의 내용에 의하여 영향을 받지 않습니다.
-	
-	상세한 CC BY-NC-ND 2.0 내용은 \url{https://creativecommons.org/licenses/by-nc-nd/2.0/kr/}에서 확인할 수 있습니다.
-	
-	\medskip
-	
-	\textbf{제작 방식} \\
-	이 책은 \href{https://sourceforge.net/projects/koma-script/}{\KOMAScript}와  \href{https://github.com/fmarotta/kaobook/}{kaobook} 클래스를 사용하여 \href{https://www.latex-project.org/}{\LaTeX}으로 제작되었습니다.
-	
-	이 책의 소스 코드는 \url{https://github.com/fmarotta/kaobook}에서 확인할 수 있습니다.
-	
-	\medskip
-	
-	\textbf{출판} \\
-	2026년 3월 1일에 \texttt{ver.1.0.0.}이 출판되었습니다.
-	%\@publishers에서 2026년 3월 1쇄 출판되었습니다.
-}
-\makeatother
-
-%----------------------------------------------------------------------------------------
-%	DEDICATION
-%----------------------------------------------------------------------------------------
-
-\dedication{
-	진정한 발견의 여정은 새로운 풍경을 찾는 것이 아니라,\\
-	새로운 눈을 갖는 것에 있다.\\
-	\flushright -- 마르셀 프루스트\textsuperscript{Marcel Proust}
-}
-
-%----------------------------------------------------------------------------------------
 %	OUTPUT TITLE PAGE AND PREVIOUS
 %----------------------------------------------------------------------------------------
 
 % Note that \maketitle outputs the pages before here
-
+\pagecolor{black}
 \maketitle
+\pagecolor{white}
+
+%----------------------------------------------------------------------------------------
+%	COPYRIGHT & DEDICATION
+%----------------------------------------------------------------------------------------
+\null\vfill
+\textbf{일러두기}\\
+이 책은 성신여자대학교 패턴 인식 및 지능형 시스템 모델링 연구실(\url{https://sswu-prism-lab.github.io})의 내부 스터디 그룹 활동을 위해 제작되었습니다. %엄밀한 수학적 이론보다는 딥러닝 연구자가 기하적 의미와 직관을 적용하여 데이터의 구조를 이해하고 모델링할 수 있도록 설계되었습니다.
+
+오탈자 및 오류에 대한 제보, 그 밖의 문의는 \href{mailto: wjko@sungshin.ac.kr}{\texttt{wjko@sungshin.ac.kr}}로 보내주시면 됩니다.
+
+\medskip
+
+\textbf{저작권}\\
+\ccLogo\ccAttribution\ccNonCommercial\ccNoDerivatives\ 이용자는 원저작자를 표시하며, 비영리 목적으로, 이 저작물을 변형하지 않은 상태로 복제, 배포, 전송, 전시, 공연 및 방송할 수 있습니다. 이용자가 이 저작물을 재이용하거나 배포하는 경우, 이러한 이용허락조건을 명확히 나타내어야 합니다. 다만, 저작권자로부터 별도의 허락을 얻은 경우에는 이러한 조건들이 적용되지 않습니다.
+
+저작권법에 따른 이용자의 권리는 위의 내용에 의하여 영향을 받지 않습니다.
+
+상세한 CC BY-NC-ND 2.0 내용은 \url{https://creativecommons.org/licenses/by-nc-nd/2.0/kr/}에서 확인할 수 있습니다.
+
+\medskip
+
+\textbf{제작 방식} \\
+이 책은 \href{https://sourceforge.net/projects/koma-script/}{\KOMAScript}와  \href{https://github.com/fmarotta/kaobook/}{kaobook} 클래스를 사용하여 \href{https://www.latex-project.org/}{\LaTeX}으로 제작되었습니다.
+
+이 책의 소스 코드는 \url{https://github.com/sswu-prism-lab/PRISM-STUDY-GROUP-TDL}에서 확인할 수 있습니다.
+
+\medskip
+
+\textbf{버전} \\
+2025년 12월 31일에 \texttt{ver.0.0.3.}이 게시되었습니다.
+
+\newpage
+
+\null\vspace{8cm}
+\begin{center}
+	\Large
+	진정한 발견의 여정은 새로운 풍경을 찾는 것이 아니라,\\
+	새로운 눈을 갖는 것에 있다.\\
+	\flushright -- 마르셀 프루스트\textsuperscript{Marcel Proust}
+\end{center}
 
 %----------------------------------------------------------------------------------------
 %	PREFACE
 %----------------------------------------------------------------------------------------
 
 \input{chapters/CH00_preface.tex}
-\index{서문}
 
 %----------------------------------------------------------------------------------------
 %	TABLE OF CONTENTS & LIST OF FIGURES/TABLES
@@ -225,11 +186,17 @@
 \input{chapters/CH01_introduction.tex}
 
 \pagelayout{wide} % No margins
-\addpart{그래프 기초 이론}
+\addpart{선형대수 및 그래프 기초 이론}
 \pagelayout{margin} % Restore margins
 
 \input{chapters/CH02_linear_algebra.tex}
 \input{chapters/CH03_graph_theory.tex}
+
+%\pagelayout{wide} % No margins
+%\addpart{딥러닝}
+%\pagelayout{margin} % Restore margins
+
+%MLP, CNN, RNN, Transformer, Generative models(GAN, VAE, diffusion), Learning algorithms (Gradient descent, backpropagation)
 
 \pagelayout{wide} % No margins
 \addpart{그래프 딥러닝}
@@ -243,7 +210,10 @@
 \addpart{위상수학 기초 이론}
 \pagelayout{margin} % Restore margins
 
-\input{chapters/CH07_topology.tex}
+\input{chapters/CH07_set.tex}
+\input{chapters/CH08_topology.tex}
+
+%\input{chapters/CH99_tmp.tex}
 
 \appendix % From here onwards, chapters are numbered with letters, as is the appendix convention
 
@@ -265,49 +235,56 @@
 
 % The bibliography needs to be compiled with biber using your LaTeX editor, or on the command line with 'biber main' from the template directory
 
-\defbibnote{bibnote}{아래는 모든 참고문헌들의 목록이다.\par\bigskip} % Prepend this text to the bibliography
+\defbibnote{bibnote}{아래는 모든 참고문헌들의 목록입니다.\par\bigskip} % Prepend this text to the bibliography
 \printbibliography[heading=bibintoc, title=참고문헌, prenote=bibnote] % Add the bibliography heading to the ToC, set the title of the bibliography and output the bibliography note
 
 %----------------------------------------------------------------------------------------
 %	NOMENCLATURE
 %----------------------------------------------------------------------------------------
-
-% The nomenclature needs to be compiled on the command line with 'makeindex main.nlo -s nomencl.ist -o main.nls' from the template directory
-
+\addcontentsline{toc}{chapter}{용어 및 표기법}
 \vspace{1cm}
 
 {\usekomafont{chapter}용어 및 표기법} \\[2ex]
+\begin{table}[hb]
+	\fontsize{11}{11}
+	\begin{tabular}{ll @{\hspace*{1em}} ll @{\hspace*{1em}} ll}
+		$v$ & 스칼라 & $\mathbf{v}$ & 벡터 & $\mathbf{V}$ & 행렬  \\
+		$\mathcal{V}$ & 그래프, 집합족 & $V$ & 집합, 군, 환, 체 && \\
+		&&&&&\\
+		
+		\texttt{MLP} & 다층 퍼셉트론 & \texttt{CNN} & 컨볼루션 뉴럴 네트워크 & \texttt{RNN} & 리커런트 뉴럴 네트워크 \\
+		\texttt{GNN} & 그래프 뉴럴 네트워크 & \texttt{GCN} & 그래프 컨볼루션 네트워크 & \texttt{GAT} & 그래프 어텐션 네트워크\\
+		\texttt{AE} & 오토인코더 & \texttt{VAE} & 변분 오토인코더 & \texttt{GAN} & 적대적 생성 네트워크 \\
+		&&&&&\\
+		
+		$\mathbb{R}$ & 실수 집합 & $\mathbb{R}_+$ & 양의 실수 집합 & $\mathbb{R}_-$ & 음의 실수 집합\\
+		$\mathbb{Q}$ & 유리수 집합 & $\mathbb{Z}$ & 정수 집합 & $\mathbb{Z}_2$ & $\{0,1\}$ \\ 
+		$\mathbb{N}$ & 자연수 집합 & $\mathbb{C}$ & 복소수 집합 & $\emptyset$ & 공집합 \\
+		$\forall$ & 임의의 & $\exists$ & 존재함 & $:$ & $\sim$를 만족하는 \\
+		$\vee$ & 또는 & $\wedge$ & 그리고 & $\lnot$ & $\sim$이 아닌 \\
+	\end{tabular}
+\end{table}
+\clearpage
 
-\begin{center}
-	\newcommand{\pronounced}[1]{\hspace*{.2em}\small\textit{#1}}
-	\begin{tabular}{l l @{\hspace*{3em}} l l}
-		\toprule
-		Character & Name & Character & Name \\ 
-		\midrule
-		$\alpha$ & alpha \pronounced{AL-fuh} & $\nu$ & nu \pronounced{NEW} \\
-		$\beta$ & beta \pronounced{BAY-tuh} & $\xi$, $\Xi$ & xi \pronounced{KSIGH} \\ 
-		$\gamma$, $\Gamma$ & gamma \pronounced{GAM-muh} & o & omicron \pronounced{OM-uh-CRON} \\
-		$\delta$, $\Delta$ & delta \pronounced{DEL-tuh} & $\pi$, $\Pi$ & pi \pronounced{PIE} \\
-		$\epsilon$ & epsilon \pronounced{EP-suh-lon} & $\rho$ & rho \pronounced{ROW} \\
-		$\zeta$ & zeta \pronounced{ZAY-tuh} & $\sigma$, $\Sigma$ & sigma \pronounced{SIG-muh} \\
-		$\eta$ & eta \pronounced{AY-tuh} & $\tau$ & tau \pronounced{TOW (as in cow)} \\
-		$\theta$, $\Theta$ & theta \pronounced{THAY-tuh} & $\upsilon$, $\Upsilon$ & upsilon \pronounced{OOP-suh-LON} \\
-		$\iota$ & iota \pronounced{eye-OH-tuh} & $\phi$, $\Phi$ & phi \pronounced{FEE, or FI (as in hi)} \\
-		$\kappa$ & kappa \pronounced{KAP-uh} & $\chi$ & chi \pronounced{KI (as in hi)} \\
-		$\lambda$, $\Lambda$ & lambda \pronounced{LAM-duh} & $\psi$, $\Psi$ & psi \pronounced{SIGH, or PSIGH} \\
-		$\mu$ & mu \pronounced{MEW} & $\omega$, $\Omega$ & omega \pronounced{oh-MAY-guh} \\
-		\bottomrule
-	\end{tabular} \\[1.5ex]
-	Capitals shown are the ones that differ from Roman capitals.
-\end{center}
+%----------------------------------------------------------------------------------------
+%	ACKNOWLEDGEMENTS
+%----------------------------------------------------------------------------------------
+\addcontentsline{toc}{chapter}{마무리하며}
+\vspace{1cm}
 
+{\usekomafont{chapter}마무리하며} \\[2ex]
+
+마무으리
+
+%\begin{flushright}
+%	\textit{어느새 찾아온 봄내음 사이에서, 고원준}
+%\end{flushright}
 
 %----------------------------------------------------------------------------------------
 %	INDEX
 %----------------------------------------------------------------------------------------
 
 % The index needs to be compiled on the command line with 'makeindex main' from the template directory
-
 \printindex % Output the index
 
 %----------------------------------------------------------------------------------------

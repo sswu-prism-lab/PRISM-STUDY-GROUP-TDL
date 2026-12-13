@@ -1,38 +1,33 @@
 \chapter*{서문}
 \addcontentsline{toc}{chapter}{서문} % Add the preface to the table of contents as a chapter
 
-I am of the opinion that every \LaTeX\xspace geek, at least once during 
-his life, feels the need to create his or her own class: this is what 
-happened to me and here is the result, which, however, should be seen as 
-a work still in progress. Actually, this class is not completely 
-original, but it is a blend of all the best ideas that I have found in a 
-number of guides, tutorials, blogs and tex.stackexchange.com posts. In 
-particular, the main ideas come from two sources:
+\emph{그래프를 넘어 고차원의 세계로}
 
-\begin{itemize}
-	\item \href{https://3d.bk.tudelft.nl/ken/en/}{Ken Arroyo Ohori}'s 
-	\href{https://3d.bk.tudelft.nl/ken/en/nl/ken/en/2016/04/17/a-1.5-column-layout-in-latex.html}{Doctoral 
-	Thesis}, which served, with the author's permission, as a backbone 
-	for the implementation of this class;
-	\item The 
-		\href{https://github.com/Tufte-LaTeX/tufte-latex}{Tufte-Latex 
-			Class}, which was a model for the style.
-\end{itemize}
+지난 십여 년간 딥러닝 기술의 눈부신 발전은 데이터-중심적인 관점에서의 표현\mycmt{representation}을 가능하게 했습니다. 예를 들어, 격자 구조를 가지는 이미지는 컨볼루션 뉴럴 네트워크\mycmt{convolution neural network}, 자연어나 신호와 같은 순차적 데이터는 리커런트 뉴럴 네트워크\mycmt{recurrent neural network} 또는 트랜스포머\mycmt{Transformer}가 주로 사용됩니다. 뿐만 아니라, 요소들 사이의 관계성을 모델링하는 정점\mycmt{node}과 간선\mycmt{edge}으로 이루어진 그래프\mycmt{graph}와 같은 자료구조는 그래프 뉴럴 네트워크\mycmt{graph neural network}를 사용합니다.
 
-The first chapter of this book is introductory and covers the most
-essential features of the class. Next, there is a bunch of chapters 
-devoted to all the commands and environments that you may use in writing 
-a book; in particular, it will be explained how to add notes, figures 
-and tables, and references. The second part deals with the page layout 
-and design, as well as additional features like coloured boxes and 
-theorem environments.
+이러한 방식들은 분명히 성공적이지만, 현실적인 상황에서 데이터는 단순히 `점(정점)'과 `선(간선)'의 연결만으로는 완벽하게 설명되기 어려운 경우가 많습니다. 복잡한 퇴행성 뇌질환을 진단하기 위해 여러 뇌 영역이 동시에 활성화되는 상호작용을 모델링하거나, 신약의 효과를 예측하기 위해 단백질의 복잡한 3차원 구조를 모델링하는 경우, 사회 체계를 이해하기 위해 다자간의 협력을 모델링하는 경우는 모두 그래프 너머의 또다른 자료구조를 필요로 합니다. 이것이 바로 최근 \emph{위상적 딥러닝}\mycmt{topological deep learning} 분야가 주목받는 이유입니다.
 
-I started writing this class as an experiment, and as such it should be 
-regarded. Since it has always been intended for my personal use, it may
-not be perfect but I find it quite satisfactory for the use I want to 
-make of it. I share this work in the hope that someone might find here 
-the inspiration for writing his or her own class. \eg 위상수학.
+이 책은 그래프 딥러닝의 기초부터 시작해서, 단체 복합체\mycmt{simplicial complex}와 같은 고차원 구조를 다루는 위상적 딥러닝까지의 내용을 담고 있습니다.
 
-\begin{flushright}
-	\textit{고원준}
-\end{flushright}
+이 책은 성신여자대학교 {\bfseries\prism}\ 연구실 구성원들의 학습을 목적으로 제작되었으며, 본격적으로 시작하기에 앞서 몇 가지 당부와 일러두는 말씀을 드립니다.
+
+\begin{enumerate}
+	\item 수학적 엄밀함보다는 `직관'과 `응용'을 우선했습니다.
+	\begin{itemize}
+		\item 위상수학\mycmt{topology}은 수학에서도 대단히 추상적이고 난해한 분야로 꼽힙니다. 본 연구실 구성원들 대부분이 수학 전공이 아닌 만큼, 이 책은 전공자를 위한 이론서라기보다는 딥러닝 연구자가 위상적 데이터의 구조를 이해하고 모델링하는 데 필요한 핵심 개념만을 선별하고자 했습니다. 따라서, 엄밀한 증명을 토대로 한 수학적 기술보다는 의미를 전달하는 데 주안점을 두었습니다.
+	\end{itemize}
+	\item 빠르게 진화하는 연구 분야입니다.
+	\begin{itemize}
+		\item 위상적 딥러닝은 현재에도 학계에서 가장 활발하게 연구되는 분야 중 하나이며, 이 책에 소개된 다양한 방법론들 또한 확장과 발전을 거듭하고 있습니다. 이 책은 가급적 검증된 표준적인 방법론을 다루고자 하였으나, 최신 연구 경향은 빠르게 변할 수 있음을 인지하길 바랍니다.
+	\end{itemize}
+	\item 이 책에서 제공되는 코드는 완전하지 않을 수 있습니다.
+	\begin{itemize}
+		\item 이 책에서 제공하는 예제 코드는 \texttt{PyTorch-Geometric}, \texttt{TopoNetX}등의 \texttt{Python} 라이브러리를 기반으로 작성되었습니다. 라이브러리의 버전 업데이트에 따라 함수의 사용법이 달라질 수 있으며, 모든 코드는 최적화된 상용 배포용이 아닌 개념 이해를 돕기 위한 교육$\cdot$학습용으로 작성되었습니다.
+	\end{itemize}
+	\item 몇몇 선수 지식을 필요로 합니다.
+	\begin{itemize}
+		\item 이 책은 독자가 학부 수준의 선형대수학, 확률, 통계, 프로그래밍에 대한 기초 지식을 갖추고 있다고 가정합니다. 또한, 기본적인 기계학습 및 딥러닝(경사하강법 등)에 대한 이해가 있다면 내용을 훨씬 수월하게 받아들일 수 있습니다.
+	\end{itemize}
+\end{enumerate}
+
+이 책이 위상적 딥러닝을 연구하고자 하는 여러분에게 작더라도 단단한 발판이 되기를 바랍니다.

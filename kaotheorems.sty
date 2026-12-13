@@ -15,7 +15,7 @@
 % Define the options to finely tune the background color of each element.
 % If only the 'background' option is specified, all types of theorem will have that background. If more specific options are set, the previous option will be overwritten.
 \newcommand{\kaotheorems@defaultbg}{Goldenrod!45!white}
-\newcommand{\kaotheorems@thmbg}{WildStrawberry!45!white}
+\newcommand{\kaotheorems@thmbg}{WildStrawberry!15!white}
 \newcommand{\kaotheorems@propositionbg}{YellowGreen!45!white}
 \newcommand{\kaotheorems@lemmabg}{RoyalPurple!25!white}
 \newcommand{\kaotheorems@corobg}{MidnightBlue!35!white}
@@ -142,7 +142,7 @@
 	% Theorems using the 'kaoplain' style
 	\theoremstyle{kaoplain}
 	\declaretheorem[
-		name=Theorem,
+		name=정리,
 		style=kaoplain,
 		%refname={theorem,theorems},
 		refname={Theorem,Theorems},
@@ -153,7 +153,7 @@
 		colback=\kaotheorems@theorembackground,tcbkao
 	}
 	\declaretheorem[
-		name=Proposition,
+		name=명제,
 		%refname={proposition,propositions},
 		refname={Proposition,Propositions},
 		Refname={Proposition,Propositions},
@@ -163,7 +163,7 @@
 		colback=\kaotheorems@propositionbackground,tcbkao
 	}
 	\declaretheorem[
-		name=Lemma,
+		name=보조정리,
 		%refname={lemma,lemmas},
 		refname={Lemma,Lemmas},
 		Refname={Lemma,Lemmas},
@@ -173,7 +173,7 @@
 		colback=\kaotheorems@lemmabackground,tcbkao
 	}
 	\declaretheorem[
-		name=Corollary,
+		name=따름정리,
 		%refname={corollary,corollaries},
 		refname={Corollary,Corollaries},
 		Refname={Corollary,Corollaries},
@@ -186,7 +186,7 @@
 	% Theorems using the 'kaodefinition' style
 	\theoremstyle{kaodefinition}
 	\declaretheorem[
-		name=Definition,
+		name=정의,
 		%refname={definition,definitions},
 		refname={Definition,Definitions},
 		Refname={Definition,Definitions},
@@ -199,7 +199,7 @@
 	% Theorems using the 'kaoassumption' style
 	\theoremstyle{kaoassumption}
 	\declaretheorem[
-		name=Assumption,
+		name=가정,
 		%refname={assumption,assumptions},
 		refname={Assumption,Assumptions},
 		Refname={Assumption,Assumptions},
@@ -212,7 +212,7 @@
 	% Theorems using the 'kaoremark' style
 	\theoremstyle{kaoremark}
 	\declaretheorem[
-		name=Remark,
+		name=비고,
 		%refname={remark,remarks},
 		refname={Remark,Remarks},
 		Refname={Remark,Remarks},
@@ -225,7 +225,7 @@
 	% Theorems using the 'kaoexample' style
 	\theoremstyle{kaoexample}
 	\declaretheorem[
-		name=Example,
+		name=예제,
 		%refname={example,examples},
 		refname={Example,Examples},
 		Refname={Example,Examples},
@@ -238,7 +238,7 @@
 	% Theorems using the 'kaoexercise' style
 	\theoremstyle{kaoexercise}
 	\declaretheorem[
-		name=Exercise,
+		name=연습,
 		%refname={exercise,exercises},
 		refname={Exercise,Exercises},
 		Refname={Exercise,Exercises},
