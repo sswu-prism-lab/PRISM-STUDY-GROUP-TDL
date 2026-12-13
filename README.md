@@ -83,8 +83,7 @@
 ├── kao.sty
 ├── kaobiblio.sty
 ├── kaorefs.sty
-├── kaotheorems.sty
-└── kaohandt.cls
+└── kaotheorems.sty
 ```
 
 kaobook 클래스 파일이 리포에 들어 있으므로 따로 설치할 필요가 없습니다. 빌드 결과물(`main.pdf`, `*.aux`, `*.log` 등)은 커밋하지 않습니다. 완성본 PDF 배포 위치: `TODO (예: GitHub Releases)`
@@ -147,4 +146,4 @@ MiKTeX를 쓰면 없는 패키지는 처음 컴파일할 때 설치하라는 창
 
 교재 본문은 [크리에이티브 커먼즈 저작자표시-비영리-변경금지 2.0 대한민국 라이선스(CC BY-NC-ND 2.0 KR)](https://creativecommons.org/licenses/by-nc-nd/2.0/kr/)를 따릅니다.
 
-kaobook 클래스 파일(`kaobook.cls`, `kao*.sty`, `kaohandt.cls`)은 원저작자의 LaTeX Project Public License(LPPL)를 따릅니다.
+kaobook 클래스 파일(`kaobook.cls`, `kao*.sty`)은 원저작자의 LaTeX Project Public License(LPPL)를 따릅니다.
