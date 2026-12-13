@@ -3,48 +3,92 @@
 \labch{intro}
 
 \section{딥러닝의 역사}
-안녕하세요. 웹사이트 링크는 \url{https://sswu-prism-lab.github.io} 이렇게 넣으면 됩니다.
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}인}{공지능이란} 개념이 처음 대두된 이후, 인공지능을 구현하기 위한 많은 시도들이 있었습니다. 일반적으로 아주 초기에는 인공적 뉴럴 네트워크\mycmt{artificial neural network}을 이용하여 인간의 뇌를 모사하고자 하는 시도가 이어졌지만, 당시 하드웨어 및 소프트웨어의 한계로 인해 그러한 시도는 그리 오래가지 못했습니다. 그 이후, 마빈 민스키\mycmt{Marvin Minsky}와 존 매카시\mycmt{John McCarthy}가 인간의 의사결정 과정의 논리적 방법을 구현하고자 표현과 추론에 기초하여 인공지능에 대해 정의하고자 하였고, 앨런 뉴얼\mycmt{Allen Newell}과 허버트 사이먼\mycmt{Herbert Simon}은 기호적\mycmt{symbolic} 관점에서 인간의 인지 과정을 모델링했습니다. 에드 파이겐바움\mycmt{Ed Feigenbaum}과 라지 레디\mycmt{Raj Reddy}는 인간의 사전 지식을 컴퓨터가 이해할 수 있도록 부호화한 다음, 갖가지 규칙에 기반하여 실용적인 문제를 푸는 전문가 시스템\mycmt{expert system}을 개발하였습니다. 2000년대 즈음부터, 확률 및 통계적 관점에서 데이터로부터 패턴을 인식하는 방식의 기계학습 알고리즘이 주목받기 시작하였습니다. 이러한 선형 기계학습 모델들은 비교적 적은 데이터로도 학습이 가능하며, 의사결정 과정을 해석 가능하다는 장점이 있기 때문에 현재까지도 다양한 분야에서 그 필요성을 입증받고 있습니다.
 
-또는 이런 식으로 \href{http://latextemplates.org/template/kaobook}{latextemplates} 하이퍼링크를 넣을 수도 있죠.
+선형 기계학습 모델들은, 대체적으로 모델링을 하는 엔지니어가 다루고자 하는 데이터의 성질에 대해 명확히 알면 알수록 그 성능이 올라가는 경향이 있습니다. 가령, 인간의 뇌 활동\marginnote{인간의 뇌는 대단히 많은 신경 세포들로 이루어져 있고, 이러한 신경 세포들이 정보 전달을 위해 서로 전기 신호를 주고받습니다. 이러한 전기 신호는, 비록 그 세기가 대단히 약하지만 최근 센서 등의 발전으로 측정할 수 있는데, 그것이 바로 뇌 활동을 관찰할 수 있는 수단 중 하나인 뇌전도 신호입니다.}으로부터 발생하는 뇌전도\mycmt{electroencephalography} 신호를 예로 들어보겠습니다. 뇌전도 신호는 사용자의 건강 상태, 수면의 질, 의도 등을 파악하기 위해 사용될 수 있으며, 동작 상상\mycmt{motor imagery}이라고 불리는, 사용자의 운동하고자 하는 상상을 파악하는 데에도 쓰일 수 있습니다. 이러한 동작 상상 신호는, 사람마다 다르지만 대략 $8$에서 $30$ Hz 사이의 주파수 대역에서 명확하게 관찰됩니다. 적어도 동작 상상을 인식하는 문제에서 그 외의 신호는 잡음\mycmt{noise} 성분이나 다름없기 때문에, 대개  안정적인 기계학습 모델링을 위해서는 뇌전도 신호에 대역 통과 필터\mycmt{band pass filter}를 적용하는 방식으로 이러한 사전 지식이 사용됩니다\sidecite{blankertz2007optimizing}.
 
-\subsection{유클리드 데이터의 한계}
-안녕 \enquote{유클리드 데이터} 이거는 어떤 기능을 가지고 있는지 확인해봐야 할 것 같아.
+사전 지식을 사용하는 것은 물론 효과적이지만, 특징 추출을 위해서 전문가가 필요해진다는 단점이 생깁니다. 특히, 다루고자 하는 데이터가 복잡한 산업이나 의료 분야의 데이터라면, 전문가의 활용은 시간적$\cdot$비용적 측면에서 점점 어려워질 수 있습니다. 이 시점에서 최근 각광받는 딥러닝 방법론이 등장합니다. 딥러닝 모델들은 물론 강력한 성능이 가장 큰 장점이지만, 그 외에도 데이터로부터 자동적으로 의사결정에 필요한 특징을 추출하는 능력이 있어 큰 주목을 받았습니다. 딥러닝 알고리즘은 데이터 입력부터 의사결정 출력 과정까지를 뉴럴 네트워크를 이용하여 하나의 함수로 표현하고, 종단 간 학습\mycmt{end-to-end learning}을 통해 입력을 출력으로 사상\mycmt{mapping}시키는 함수를 찾아냅니다. 딥러닝 모델들은 매우 많은 양의 입력 데이터와, 뉴럴 네트워크의 출력값과 실제 출력값 사이의 오차를 점차적으로 줄여가는 학습 알고리즘을 통해 성공적으로 학습됩니다. 뉴럴 네트워크는 이 과정에서 별다른 사전 지식의 입력이 없이도, 주어진 문제에 필요한 정보를 잘 \emph{표현}\mycmt{representation}하는 방법을 학습하게 됩니다\sidecite{goodfellow2016deep}. 실질적인 예시로 위에서 언급된 동작 상상 분류 문제를 다시 보자면, 최근에는 딥러닝 방법을 이용하여 전처리를 최소화하거나 아예 없애는 방식의 딥러닝 알고리즘이 개발되었습니다\sidecite{ko2024eeg}.
 
-\section{기하적 딥러닝의 시작}
-\subsection{비유클리드 데이터의 등장과 시작}
-안녕 labch, labsec, refch, refsec으로 서로 상호작용할 수 있으니 잘 확인해둬.
+딥러닝 알고리즘에 대해 간단히 언급하기 전에, 초기의 인공적 뉴럴 네트워크 알고리즘인 퍼셉트론\mycmt{perceptron}에 대해 알아보겠습니다. 퍼셉트론 모델은 뉴런\mycmt{neuron}들의 선형 결합\mycmt{linear combination}으로 하나의 출력 뉴런을 만든 후, 비선형 활성화 함수\mycmt{nonlinear activation function}을 씌워주는 방식으로 계산됩니다. 입력 뉴런들을 $x_1,x_2,...,x_M$, 입력 뉴런들에 곱해지는 선형 결합의 계수들을 $w_1,w_2,...,w_M$, 비선형 활성화 함수를 $f$라고 한다면 출력 뉴런 $y$는 아래와 같습니다.
 
-\subsection{대칭성과 불변성}
-안녕 대칭성과 불변성이 있어.
-
-\begin{description}
-	\item[대칭성] 대칭성이란 대칭적인 성질이야.\marginnote{숫자없는 사이드노트가 있다.}
-	\item[불변성] 불변성은 불변하는 성질이야.\sidenote{숫자있는 사이드노트}
-\end{description}
-
-\section{격자, 그룹, 그래프}
-안녕
-
-\section{고차원 상호작용}
-고차원 데이터의 상호작용은 중요합니다.
-
-\subsection{소셜 네트워크와 단백질 구조의 공통점과 차이점}
-안녕 단백질 구조란 이런거야. 이런 식으로 사이드에 단백질 구조 그림을 넣을수도 있어. (\reffig{marginmonalisa})
-아마 비슷한 방식으로 사이드 테이블도 가능한 것 같아.
-
-이런 글씨체도 있으니 확인해봐 \Class{scrbook}, 한글도 되나? \Class{안녕하세요}.
-
-\begin{marginfigure}[-5.5cm]
-	\includegraphics{monalisa}
-	\caption[The Mona Lisa]{The Mona Lisa.\\ 
-	\url{https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg}}
-	\labfig{marginmonalisa}
+\begin{marginfigure}\centering
+	\includegraphics[width=.7\linewidth]{CH01_01.pdf}
+	\caption[퍼셉트론의 예시]{식 (\ref{eq:perceptron})의 퍼셉트론의 예시}
 \end{marginfigure}
 
-\marginnote[4mm]{왼쪽에 있는 4mm 키워드를 이용해서 전체적인 노트의 위치를 조정할 수 있어. 나중에 확인해봐.}
+\begin{equation}
+	y=f=\sum_{i=1}^{M}w_ix_i
+	\label{eq:perceptron}
+\end{equation}
 
-유사알고리즘은 아래처럼 할 수 있을거야. \Path{algorithm}이나 \Path{알고리즘}은 글씨체가 바뀌는데 다른 기능이 있는지도 확인해봐야해.
-\begin{lstlisting}[style=kaolstplain,linewidth=1.5\textwidth]
-pdflatex main # Compile template
-makeindex main.nlo -s nomencl.ist -o main.nls # Compile nomenclature
-\end{lstlisting}
+퍼셉트론 구조는 단순하지만 논리 회로를 모방할 수 있었습니다. 그러나, 단층의 퍼셉트론은 표현력에 한계를 가지고 있었기 때문에, 이 문제를 해소하기 위해 퍼셉트론을 여러 층으로 쌓는 다층 퍼셉트론\mycmt{multi-layer perceptron}(\texttt{MLP}) 구조가 제안되었습니다. 예를 들어, 두 개의 층을 가진 \texttt{MLP}는 \reffig{CH01_02}와 같이 표현됩니다.
+\begin{figure}[hb]
+	\includegraphics[width=.65\textwidth]{CH01_02}
+	\caption[두 층을 가진 다층 퍼셉트론의 예시]{두 층을 가진 다층 퍼셉트론의 예시}
+	\labfig{CH01_02}
+\end{figure}
+
+\reffig{CH01_02}에서 입력 데이터 $x_1,x_2,...,x_D$에 대해, 미리 정의된 비선형 활성화 함수 $h$를 이용하여 은닉 유닛\mycmt{hidden unit} $z_1,z_2,...,z_M$을 아래와 같이 서술할 수 있습니다.
+\begin{equation*}
+	z_j=h\left(\sum_{i=0}^{D}w_{ji}^{(D)}x_i\right)
+\end{equation*}
+이 때, $w_{j1}^{(1)}, w_{j2}^{(1)},...,w_{jD}^{(1)}$는 가중치\mycmt{weight}라 합니다. 또한, 계산의 편의상 $x_0=1$을 사용하여 바이어스\mycmt{bias} $w_{j0}^{(1)}$를 도입하고, 바이어스를 통해 편향성을 조정합니다. 두 번째 층을 지난 출력값 $y_1,y_2,...,y_K$은 역시 미리 정의된 비선형 활성화 함수 $f$를 이용하여 아래와 같이 서술할 수 있습니다.
+\begin{equation*}
+	y_k=f\left( \sum_{j=0}^{M} w_{kj}^{(2)}z_J \right)
+\end{equation*}
+여기서 $z_0=1$은 역시 바이어스 $w_{k0}^{(2)}$을 도입하기 위해 추가된 요소이며, $w_{k1}^{(2)},w_{k2}^{(2)},...,w_{kM}^{(2)}$은 가중치입니다.
+
+\begin{marginfigure}\centering
+	\includegraphics[width=\linewidth]{CH01_03.png}
+	\caption[\texttt{MNIST} 데이터셋]{\texttt{MNIST} 데이터셋}
+\end{marginfigure}
+\texttt{MLP} 구조는 현대적인 뉴럴 네트워크에도 채택될 정도로 강력한 효과를 보였습니다. 하지만, \texttt{MLP} 구조가 모든 데이터 모달리티\mycmt{modality}에서 안정적으로 적용되지는 않습니다. 우리에게 익숙한 손글씨 이미지 데이터셋인 \texttt{MNIST} 데이터셋\footnote{\url{https://www.kaggle.com/datasets/hojjatk/mnist-dataset}}의 샘플을 예시로 들어보겠습니다. 하나의 \texttt{MNIST} 샘플은 $28\times 28$ 픽셀 크기의 흑백 이미지로 구성됩니다.
+
+universal approximation theorem 언급
+
+MLP, inductive bias, CNN의 성공 비결은 이미지라는 격자 구조에 맞는 locality랑 translation invariance 때문임을 서술
+
+\subsection{유클리드 데이터의 한계}
+이미지는 그리드이지만 분자 구조, 소셜 네트워크, 메쉬 데이터는 격자로 억지로 끼워맞추면 정보가 왜곡됨(그림 및 수식 통해서 보여주기)
+
+\clearpage
+
+\section{기하적 딥러닝의 시작}
+에를랑겐 프로그램, manifold
+
+\subsection{비유클리드 데이터의 등장과 시작}
+데이터가 평평한 유클리드 공간뿐만 아니라 manifold나 graph 위에서도 표현될 수 있음을 설명
+
+\subsection{대칭성과 불변성}
+대칭성, 불변성 원리가 기하적 딥러닝의 핵심인 것을 서술
+
+\section{격자, 그룹, 그래프}
+4G (Grids, Groups, Graphs, Geodesics)
+
+grid는 사실 graph의 대단히 특수한 형태이다!
+
+group이 대칭성을 수학적으로 표현하기 위한 도구이며, 딥러닝 모델 설계에 실제로 쓰이는 것을 직관적 서술 및 예시로 소개
+
+\section{고차원 상호작용}
+pairwise relation vs. polyadic relation, clique
+
+그래프는 두 요소간의 관계만 다루지만 real world에는 그런 관계가 있는 것만은 아님
+
+\subsection{소셜 네트워크와 단백질 구조의 공통점과 차이점}
+소셜 네트워크: 나-너 사이의 친구 관계도 있지만 단톡방, 동아리처럼 여러명이 동시에 묶이는 hyperedge가 존재함
+
+단백질: 아미노산 몇 개가 모여 만드는 부피나 face가 최종적인 기능을 결정함
+
+고차원 구조 분석 필요!
+
+\section{기하를 넘어 위상으로}
+simplex, complex, homology
+
+\subsection{연결성, 구멍, 데이터의 모양}
+길이와 각도(기하)가 중요할 때도 있지만, "구멍이 뚫려있는가?", "이어져 있는가?"(위상)가 더 본질적인 정보일 때가 있는 점 설명
+
+\subsection{위상적 딥러닝의 계층}
+단순한 그래프(1D)를 넘어, 삼각형(2D), 사면체(3D)로 데이터를 채워 나가는 위상적 딥러닝의 hierarchy 보여주기
+
+\section{이 책의 구성}
+TBA

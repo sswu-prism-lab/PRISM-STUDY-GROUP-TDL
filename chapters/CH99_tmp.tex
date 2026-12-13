@@ -1,0 +1,145 @@
+\setchapterimage[7.5cm]{seaside}
+\setchapterpreamble[u]{\margintoc}
+%\chapter[Figures and Tables]{Figures and Tables\footnotemark[0]}
+\chapter{임시저장}
+
+\footnotetext{번호 없는 풋노트 가능합니다.}
+
+\section{연결성과 연속성}
+정의, 정리, 전제 조건 등 요소가 많습니다.
+
+\begin{lstlisting}[style=kaolstplain,linewidth=1.5\textwidth]
+	pdflatex main # Compile template
+	makeindex main.nlo -s nomencl.ist -o main.nls # Compile nomenclature
+\end{lstlisting}
+
+이분 그래프가 뭐죠?\sidenote[$\mathcal{G}$]{이런 식으로 사이드노트의 마커를 바꿀 수 있습니다.}
+
+\begin{lstlisting}[style=kaolstplain]
+	\sidenote[mark][offset]{Text}
+	\sidenote[][*-1]{Text of the sidenote.}
+\end{lstlisting}
+
+\begin{marginlisting}
+	\caption{An example of a margin listing.}
+	\begin{lstlisting}[language=Python,style=kaolstplain]
+print("Hello World!")
+	\end{lstlisting}
+\end{marginlisting}
+
+
+\begin{lemma}
+A finite intersection\footnote{I'm a footnote} of open sets of (X, d) is 
+an open set of (X, d), i.e $\tau\textsubscript{d}$ is closed under 
+finite intersections. Any union of open sets of (X, d) is an open set of 
+(X, d).
+\end{lemma}
+
+\section[다양체 가설]{다양체\textsuperscript{manifold} 가설
+\sidenote[][*1.8]{섹션에도 사이드노트를 추가할 수 있네요. 대괄호를 이용하면 차례에 보이는 섹션명을 다르게 할 수 있습니다.}}
+
+안녕하세요. 아래와 같은 방식을 이용해서 단순 박스가 아니라 숫자가 달린 코멘트로 만들 수도 있네요.
+
+\begin{kaocounter}
+	코멘트는 이런 방식으로 달면 될 듯 합니다.
+\end{kaocounter}
+
+\marginnote[-2.2cm]{
+	\begin{kaobox}[title=title of margin note]
+		사이드에도 박스를 넣을 수 있네요.
+	\end{kaobox}
+}
+
+\subsection{데이터의 내재적 차원}
+안녕 데이터에는 내재적 차원이 존재해.
+
+\section{위상 불변성}
+위상 불변성이라는 중요한 성질이 존재한답니다.
+
+\begin{assumption}[heading 선언 가능]
+	이런 박스도 존재합니다.
+\end{assumption}
+
+\begin{lstlisting}[caption={Caption of a listing.}]
+	\begin{table}
+		\begin{tabular}{ c c c c }
+			\toprule
+			col1 & col2 & col3 & col 4 \\
+			\midrule
+			\multirow{3}{4em}{Multiple row} & cell2 & cell3 & cell4\\ &
+			cell5 & cell6 & cell7 \\ &
+			cell8 & cell9 & cell10 \\
+			\multirow{3}{4em}{Multiple row} & cell2 & cell3 & cell4 \\ &
+			cell5 & cell6 & cell7 \\ &
+			cell8 & cell9 & cell10 \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+\end{lstlisting}
+
+\begin{multicols}{2}
+	\setlength{\columnseprule}{0pt}
+	\begin{itemize}
+		\item Page: \Command{labpage}
+		\item Part: \Command{labpart}
+		\item Chapter: \Command{labch}
+		\item Section: \Command{labsec}
+		\item Figure: \Command{labfig}
+		\item Table: \Command{labtab}
+		\item Definition: \Command{labdef}
+	\end{itemize}
+\end{multicols}
+
+와우\todo{Improve this part.}, 이런 식으로 코멘트를 추가할 수 있네요.
+
+그림과 표를 넓게 배치할 수도 있습니다.
+
+\begin{figure*}[h!]
+	\includegraphics{seaside}
+	\caption[A wide seaside]{A wide seaside, and a wide caption.
+		Credits: By Bushra Feroz, CC BY-SA 4.0, \url{https://commons.wikimedia.org/w/index.php?curid=68724647}}
+\end{figure*}
+
+\begin{table*}[h!]
+	\caption{A wide table with invented data about three people living in the UK. Note that wide figures and tables are centered and their caption also extends into the margin.}
+	\begin{tabular}{p{2.0cm} p{2.0cm} p{2.0cm} p{2.0cm} p{2.0cm} p{2.0cm} p{1.5cm}}
+		\toprule
+		Name    & Surname   & Job       & Salary           & Age   & Height    & Country \\
+		\midrule
+		Alice   & Red       & Writer    & 4.000 \pounds    & 34    & 167 cm     & England \\
+		Bob     & White     & Bartender & 2.000 \pounds    & 24    & 180 cm     & Scotland \\
+		Drake   & Green     & Scientist & 4.000 \pounds    & 26    & 175 cm     & Wales \\
+		\bottomrule
+	\end{tabular}
+\end{table*}
+
+longtable을 이용해서 페이지를 넘어가는 테이블을 만들 수도 있답니다.
+아래 코드를 사용해서 아래 테이블을 얻을 수 있습니다.
+
+\begin{lstlisting}[caption=Example of a longtable]
+	\begin{longtable}{|l c c|}
+		\hline
+		One & Two & Three \\
+		Left & Center & Center \\
+		\hline
+		\caption{Caption of the longtable.}
+	\end{longtable}
+\end{lstlisting}
+
+\begin{longtable}{|l c c|}
+	\hline
+	One & Two & Three \\
+	Left & Center & Center \\
+	\hline
+	\caption{Caption of the longtable.}
+\end{longtable}
+
+롱테이블 캡션은 항상 테이블 너비와 맞춰서 움직이는데, 이걸 늘리고 싶다면 아래와 같이 바꾸면 된다고 합니다.
+
+\begin{lstlisting}[caption=Increasing the width of the caption of a \Environment{longtable}.]
+	\floatsetup[longtable]{margins=centering,LTcapwidth=table} % Add this line before the longtable to increase the caption width
+	\begin{longtable}{lp{8cm}p{5cm}p{2cm}}
+		...
+	\end{longtable}
+	\floatsetup[longtable]{margins=raggedright,LTcapwidth=\textwidth} % Add this line after the longtable to revert the previous change
+\end{lstlisting}

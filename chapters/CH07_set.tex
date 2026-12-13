@@ -1,0 +1,665 @@
+\setchapterstyle{kao}
+\setchapterpreamble[u]{\margintoc}
+\chapter{집합 이론과 대수적 구조}
+\label{ch:set}
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}위}{상수학}\mycmt{topology}은 본질적으로 집합\mycmt{set} 위에서 규칙을 찾아가는 학문입니다. 집합은 추후 위상 공간\mycmt{topological space} 등을 정의하기 위해 반드시 필요한 개념이며, 이 장에서는 기초적인 집합 이론들과 대수적 구조들에 대해 다루고자 합니다.
+
+\section{집합과 부분집합}
+집합 이론은 다양한 수학 분야에서 쓰이며, 그 중에는 아직 완벽하게 연구되지 않은 분야도 많습니다. 하지만 이 책에서는 군\mycmt{group}을 정의하기 위한 직관적인 수단으로 집합을 탐구하고자 합니다.
+\subsection{집합}
+직관적으로, 집합은 `객체'들의 모음을 의미합니다. 일반적으로 집합을 정의하기 위해서는 어떤 임의의 규칙을 만든 후, 그러한 규칙을 만족하는 `객체'들을 전부 모아 넣습니다. 예를 들면, 정수\mycmt{integer numbers}를 대상으로 우리는 서로 다른 집합들을 만들기 위해 다양한 규칙에 대해서 생각해볼 수 있습니다.
+\begin{itemize}
+	\item 짝수들의 집합: $\{...,-4,-2,0,2,4,...\}$
+	\item 소수\mycmt{prime number}들의 집합: $\{2, 3, 5, 7, 11, 13, 17, ...\}$
+\end{itemize}
+
+\begin{definition}[단순한\mycmt{na\"{i}ve} 집합 이론]
+	\marginnote{이 정의는 \emph{엄밀}하지 않습니다만, 대체적으로 받아들이기엔 충분합니다. 사실 수학(심지어 일상 용어에서) 자주 쓰이는 `집합', `수', `함수', `수열'과 같은 용어들은 수학적으로 엄밀한 방식으로 정의하는 것이 간단하지 않습니다.}
+	집합은 \emph{명확}하고, \emph{구분 가능}한 객체들의 모음이다.
+\end{definition}
+\index{집합}
+
+아래와 같은 집합들을 생각해봅시다.
+\begin{enumerate}
+	\item $A=\{20^{13^{{15}^{{17}^{{19}^{{21}^{23}}}}}}\text{ 보다 큰 가장 작은 소수}\}$
+	\item $B=\{\text{하나의 원소를 가진 모든 집합들의 집합}\}$
+	\item $C=\{x|x\notin x\}$, 그러면 $C\in C\Leftrightarrow C\notin C$
+\end{enumerate}
+이 집합들은 특정될 수 없으며 수학에서는 이러한 집합들을 다루기 위한 잘 정의된 이론이 없습니다. 이러한 \emph{모호함}을 없애기 위해, 현대적인 접근법에서는 공리적인\mycmt{axiomatic} 집합 이론을 사용합니다. 공리적인 집합 이론에서는 술어\mycmt{predicate}\marginnote{술어란 변수\mycmt{variable}를 대입했을 때, 참(\textsf{True}) 또는 거짓(\textsf{False})으로 판별될 수 있는 표현식을 의미합니다.}를 사용하여 객체를 특정합니다.\footnote{본 책에서는 단순한 방식의 집합에 관한 정의도 사용될 것입니다.}
+
+\begin{definition}[기수\mycmt{cardinality}]
+	집합 $A$의 기수는 $|A|$, $\sharp A$, $\operatorname{card}(A)$, $\bar{\bar{A}}$, $n(A)$와 같이 표기하며 $A$의 모든 원소\mycmt{element}의 수이다.
+\end{definition}
+\index{기수}
+
+\subsection{부분집합}
+\begin{definition}[부분집합\mycmt{subset}]
+	\marginnote{$A\subseteq B$ 관계는 포함\mycmt{inclusion}이라고도 합니다.}
+	오직 $A$의 모든 원소들이 $B$의 원소일 때만 $A$가 $B$의 부분집합이라고 하며, $A\subseteq B$로 표기한다.
+\end{definition}
+\index{부분집합}
+만약 $A$가 $B$의 부분집합이 아니라면 $A\nsubseteq B$로 표기합니다.
+
+부분집합과 관련하여 아래의 명제 \ref{prop:subset1} -- \ref{prop:subset3}는 모두 참입니다.
+\begin{proposition}\label{prop:subset1}
+	$A\subseteq B \Leftrightarrow A\cap B=A$
+\end{proposition}
+
+\begin{proposition}
+	$A\subseteq B \Leftrightarrow A\cup B=B$
+\end{proposition}
+
+\begin{proposition}\label{prop:subset3}
+	$A\subseteq B\Leftrightarrow|A\cap B|=|A|$
+\end{proposition}
+
+\begin{definition}[진부분집합\mycmt{proper subset}]
+	$A$의 모든 원소들이 $B$의 원소이면서, 최소한 하나의 $B$의 원소가 $A$의 원소가 아닌 경우 $A$가 $B$의 진부분집합이라고 하며, $A\subset B$로 표기한다.
+\end{definition}
+\index{진부분집합}
+만약 $A$가 $B$의 진부분집합이 아니라면 $A\nsubset B$로 표기합니다.
+
+\begin{definition}[공집합\mycmt{null set}]
+	아무런 원소도 갖지 않는 집합을 공집합이라고 하며, $\emptyset$로 표기한다.
+\end{definition}
+\index{공집합}
+
+공집합과 관련하여 아래의 명제 \ref{prop:emptyset1}, \ref{prop:emptyset2}는 모두 참입니다.
+\begin{proposition}\label{prop:emptyset1}
+	$A=\{\heartsuit, \diamondsuit, \clubsuit, \spadesuit\}$이면 $\emptyset\subset A$
+\end{proposition}
+
+\begin{proposition}\label{prop:emptyset2}
+	$\emptyset\subseteq\emptyset$
+\end{proposition}
+
+\subsection{멱집합, 연산자, 순서}
+\begin{definition}[멱집합\mycmt{power set}]
+	집합 $S$가 주어졌을 때, 공집합과 집합 $S$를 포함한 $S$의 모든 부분집합을 원소로 갖는 집합을 집합 $S$의 멱집합이라고 하며, $\wp (S)$로 표기한다.
+\end{definition}
+\index{멱집합}
+
+만약 $S$가 유한집합\mycmt{finite set}이고 $|S|=n$이라면, $S$의 부분집합의 갯수, 즉 $|\wp(S)|=2^n$이 됩니다.
+
+\begin{example}
+	$S=\{a,b,c\}$가 주어졌을 때, $|S|=3$, $\wp(S)=\{\emptyset, \{a\}, \{b\}, \{c\}, \{a,b\},\{a,c\},\{b,c\},\{a,b,c\}\}$, $|\wp(S)|=8=2^3$
+\end{example}
+
+\begin{definition}[이항 연산자\mycmt{binary operator}]
+	\marginnote{이항 연산자의 예시로는 실수 집합 $\mathbb{R}$의 `덧셈 $+$', `곱셈 $\times$' 등이 있습니다.}
+	공집합이 아닌 집합 $S$에서 정의되는 임의의 이진 연산자 $*$는 집합 $S$의 원소인 순서쌍\mycmt{ordered pair} $(a,b)$을 $S$의 \emph{유일한} 원소로 \emph{배정}하는 규칙이다.
+	\begin{equation*}
+		*:S\times S\rightarrow S
+	\end{equation*}
+\end{definition}
+\index{연산자}
+
+\begin{definition}[부분 순서\mycmt{partial order}]
+	집합 $S$, $\{\varheartsuit,\heartsuit,\clubsuit\}\in S$에서 정의되는 부분 순서는 $\leq$로 표기되는 이항 관계\mycmt{relation}로 아래와 같은 공리들을 따른다.
+	\begin{description}
+		\item[반사성\mycmt{reflexivity}:] $\varheartsuit\leq\varheartsuit$
+		\item[반대칭성\mycmt{antisymmetry}:] $\varheartsuit\leq\heartsuit,\ \heartsuit\leq\varheartsuit\Rightarrow\varheartsuit=\heartsuit$
+		\item [추이성\mycmt{transitivity}:] $\varheartsuit\leq\clubsuit,\ \clubsuit\leq\heartsuit\Rightarrow\varheartsuit\leq\heartsuit$
+	\end{description}
+\end{definition}
+부분 순서 관계를 갖춘 집합을 부분 순서 집합\mycmt{partial order set, poset}이라고 합니다\sidenote{자연수 집합과 부등호 $(\mathbb{N}, \leq)$, 또는 멱집합과 포함 관계 $(\wp(S), \subseteq)$는 부분 순서 집합의 주요 예시입니다.}.
+\index{부분 순서 집합}
+
+\section{군}
+\begin{definition}[군\mycmt{group}]
+	군은 원소들의 집합 $G$와 이항 연산자 $*$로 이루어진 대수적 구조\mycmt{algebraic structure}로, 그 쌍은 $(G,*)$로 표기한다. $(G, *)$가 군이 되기 위해서는 아래의 군 공리\mycmt{group axiom}를 만족시켜야 한다.
+	\begin{itemize}
+		\item $\exists e\in G:\forall a\in G: e*a=a=a*e$\marginnote{군은 항등원\mycmt{identity}을 갖습니다.}
+		\item $\forall a\in G: \exists b\in G: a*b=e=b*a$\marginnote{역원\mycmt{inverse}이 존재합니다.}
+		\item $\forall a, b\in G: a*b \in G$\marginnote{연산자 $*$에 대해 닫혀 있습니다.}
+		\item $\forall a, b, c\in G:a*(b*c)=(a*b)*c$\marginnote{결합법칙\mycmt{associativity}을 만족합니다.}
+	\end{itemize}
+\end{definition}
+\index{군}
+
+\begin{example}
+	덧셈 연산자로 정의되는 군 $(G,+)$들의 예시로는 실수\mycmt{real number} 집합 $\mathbb{R}$, 유리수\mycmt{rational number} 집합 $\mathbb{Q}$, 정수 집합 $\mathbb{Z}$, $\{0,1\}$ 등이 있다.
+\end{example}
+
+\begin{example}
+	곱셈 연산자로 정의되는 군 $(G, \times)$들의 예시로는 $\mathbb{R}\setminus\{0\}$, $\mathbb{Q}\setminus\{0\}$, $\{1\}$ 등이 있다.
+\end{example}
+곱셈 연산자로 정의되는 군은 $0$을 포함할 수 없는데, 왜냐하면 $0$은 곱셈에 대한 역원이 존재하지 않기 때문입니다\sidenote{비슷한 관점에서 $\mathbb{Z}\setminus\{0\}$도 $1$을 제외한 원소들의 곱셈에 대한 역원이 존재하지 않기 때문에 군이 아닙니다.}.
+
+주어진 쌍이 군임을 확인하는 과정을 보다 상세히 하기 위해, 집합 $G=\{0\}$, 연산자 $+$로 이루어진 쌍 $(G, +)$를 고려하겠습니다. 군 안의 원소 $0$은 또다른 어떤 원소(즉 $0$)와 연산이 수행되어도 자기 자신이 출력되므로, $(G, +)$는 항등원 $0$을 갖습니다. 또한 $0$은 덧셈에 대한 역원 $0$이 됩니다. 이 쌍 안의 유일한 원소 $0$에 대해서 $0+0=0$이므로 주어진 쌍은 $+$ 연산자에 대해 닫혀 있습니다. 마지막으로, 결합법칙 또한 만족되는 것을 확인할 수 있습니다. 이렇듯 네 가지 군 공리들을 만족하므로, 주어진 $(G,+)$는 군이 됩니다.
+
+\begin{margintable}
+	\caption[$G=\{-1,1\}$의 곱셈표]{$G=\{-1,1\}$의 곱셈표}
+	\raggedright
+	\begin{tabular}{ r | r r }
+		$\times$ & $-1$ & $1$ \\\hline
+		$-1$ & $1$ & $-1$ \\
+		$1$ & $-1$ & $1$
+	\end{tabular}
+\end{margintable}
+
+\begin{exercise}
+	$G=\{-1, 1\}$일 때 $(G, \times)$가 군임을 보이시오.
+\end{exercise}
+
+\begin{definition}[부분군\mycmt{subgroup}]
+	주어진 군 $(G,*)$에 대해, 만약 $H\subseteq G$면서 $(H,*)$가 군이면 $(H,*)$를 $(G,*)$의 부분군이라고 한다.
+\end{definition}
+
+양의 실수의 집합을 $\mathbb{R}_+$라고 할 때, $(\mathbb{R}_+,\times)$는 $(\mathbb{R}\setminus\{0\},\times)$의 부분군이 됩니다.
+
+\begin{exercise}
+	음의 실수의 집합을 $\mathbb{R}_-$라고 할 때, $(\mathbb{R}_-,\times)$가 $(\mathbb{R}\setminus\{0\},\times)$의 부분군인지를 판별하시오.
+\end{exercise}
+
+\subsection{아벨 군}
+
+\begin{definition}[아벨 군\mycmt{Abelian group}]
+	아벨 군은 가환군\mycmt{commutative group}으로도 알려져 있으며 교환법칙\mycmt{commutativity}\textsuperscript{, }\sidenote{$\forall a, b \in G:a * b=b*a$}을 만족하는 군이다\footnote{통상적으로 연산자가 표기되지 않은 아벨 군은 덧셈 연산자를 사용하는 것으로 한다. 즉, `아벨 군 $G$'는 $(G, +)$를 의미한다.}.
+\end{definition}
+\index{아벨 군}\index{가환군}
+
+\begin{definition}[비아벨 군\mycmt{non-Abelian group}]
+	비아벨 군은 비가환군\mycmt{non-commutative group}으로도 알려져 있으며, 적어도 두 원소 $a,b\in G$가 $a*b\neq b*a$인 군 $(G, *)$를 의미한다.
+\end{definition}
+\index{비아벨 군}\index{비가환군}
+
+예를 들어, 곱셈 연산자로 정의되는 행렬 군들은 일반적으로 행렬이 곱셈에 대해 교환법칙이 성립하지 않기 때문에 비아벨 군이 됩니다.
+
+\begin{definition}[유한 생성군\mycmt{finitely generated group}]
+	주어진 군 $(G,*)$과 부분집합 $S\subset G$에 대해, 유한 생성군 $S$는 $\langle S\rangle$로 표기하며, 이 때 $G$의 모든 원소는 $S$의 원소들과 그 역원들의 유한한 조합으로 표현된다.
+\end{definition}
+\index{유한 생성군}
+
+유한 생성군과 관련하여 아래의 명제 \ref{prop:fingengroup1} -- \ref{prop:fingengroup3}는 모두 참입니다.
+
+\begin{proposition}\label{prop:fingengroup1}
+	$\langle S\rangle$은 $S$의 모든 원소를 포함하는 $G$의 가장 작은 부분군이다.
+\end{proposition}
+
+\begin{proposition}
+	만약 $G=\langle S\rangle$이면 $S$의 원소들은 생성자\mycmt{generator} 또는 군 생성자라고 불린다.
+\end{proposition}
+
+\begin{proposition}\label{prop:fingengroup3}
+	만약 $S=\emptyset$이면 $\langle S\rangle$은 단일한 원소를 갖는 \emph{자명한} 군 $e$이다.
+\end{proposition}
+
+\begin{definition}[랭크\mycmt{rank}]
+	군 $G$의 랭크는 $G$를 생성하는 가장 작은 부분집합의 기수이다.
+	\begin{equation*}
+		\operatorname{rank}(G)=\{|X|:X\subset G, \langle G\rangle\}
+	\end{equation*}
+\end{definition}
+\index{랭크}
+
+아벨 군 $\mathbb{Z}$를 고려해봅시다\sidenote{연산자가 표기되지 않은 아벨 군이므로 $(\mathbb{Z},+)$를 의미합니다.}. 이 때, 모든 정수를 생성할 수 있는 $\mathbb{Z}$의 가장 작은 부분집합은 $\{1\}$이 됩니다. 즉, $\mathbb{Z}=\langle \{1\} \rangle$이므로 $\operatorname{rank}(\mathbb{Z})=1$입니다.
+
+\begin{exercise}
+	$\operatorname{rank}(\mathbb{Z}\times\mathbb{Z})$를 구하시오.
+\end{exercise}
+
+\begin{definition}[자유 아벨 군\mycmt{free Abelian group}]
+	어떠한 집합 $X=\{x_1,x_2,...,x_k\}$에 대해, $X$로 생성된 자유 아벨 군 $G$의 모든 원소들은 아래와 같은 형태를 가진다.\marginnote{$X$의 원소들의 정수 조합은 $\mathbb{Z}[X]$로 표기합니다.}
+	\begin{equation*}
+		n_1x_1+n_2x_2+\cdots+n_kx_k=\sum_{i=1}^{k}n_ix_i,\ n_i\in\mathbb{Z}
+	\end{equation*}
+\end{definition}
+\index{자유 아벨 군}
+
+자유 아벨 군 $G$의 원소들의 합은 아래와 같이 동작합니다.
+\begin{align*}
+	&(n_1x_1+n_2x_2+\cdots+n_kx_k)+(m_1x_1+m_2x_2+\cdots+m_kx_k)\\
+	&\quad =(n_1+m_1)x_1+(n_2+m_2)x_2+\cdots+(n_k+m_k)x_k
+\end{align*}
+
+집합 $X$는 마치 $G$의 \emph{기저}\mycmt{basis}처럼 동작\sidenote{$\operatorname{rank}(G)\leq k$}하지만 정확하게 기저처럼 작동하지는 않을 수도 있습니다\sidenote{$X$의 어떤 원소들은 같은 집합의 다른 원소로부터 생성될 수도 있습니다.}.
+
+\begin{example}
+	$\mathbb{Z}\clubsuit+\mathbb{Z}\spadesuit=\{\clubsuit m+\spadesuit n|m,n\in\mathbb{Z}\}$를 정의한다면 $\{\clubsuit, \spadesuit\}$의 자유 아벨 군은 $\mathbb{Z}[\clubsuit,\spadesuit]$이며 아래의 원소들을 예시로 갖는다.
+	\begin{equation*}
+		\{19\clubsuit+73\spadesuit\},\ \{\clubsuit+8\spadesuit\},\ \{-2\clubsuit\}
+	\end{equation*}
+\end{example}
+
+\begin{marginfigure}[.4cm]
+	\includegraphics{CH07_02.jpg}
+	\caption[에바리스트 갈루아]{에바레스트 갈루아}
+\end{marginfigure}
+
+\begin{kaobox}[title=군의 탄생]
+	1832년 5월 29일 밤, 스무 살의 에바리스트 갈루아\mycmt{\'{E}variste Galois}는 촛불 아래서 미친 듯이 펜을 놀리고 있었습니다. 그는 다음 날 아침, 사랑 때문에 권총 결투를 벌이기로 예정되어 있었습니다. 자신의 죽음을 직감한 갈루아는 친구에게 보내는 유서에 그동안 연구했던 수학적 아이디어를 빽빽하게 적어 내려갔습니다.
+	
+	다음 날, 갈루아는 결투에서 총을 맞고 쓰러져 31일 숨을 거둡니다. 그가 마지막 밤에 남긴 낡은 노트가 바로 현대 대수학의 꽃인 군 이론의 시작이었습니다.
+	
+	동시대 노르웨이의 수학자 닐스 헨릭 아벨\mycmt{Niels Henrik Abel} 역시 26세라는 젊은 나이에 가난과 폐결핵으로 요절했습니다. 아벨은 군의 연산 순서를 바꿔도 결과가 같은 경우(교환법칙 성립)를 연구했는데, 오늘날 수학자들은 이런 군을 아벨 군이라고 부릅니다.
+\end{kaobox}
+
+\section{환과 체}
+수학에 존재하는 다양한 요소들 중에서도, 환\mycmt{ring}과 체\mycmt{field}는 특히 주목받는 대수적 구조입니다. 간략하게 말하자면 환은 덧셈과 곱셈, 분배법칙\mycmt{distributivity}을 만족하는 집합들로 이루어진 구조입니다. 본 책에서는 좀 더 \emph{제약된}\mycmt{constrained} 구조인 체에 집중할 예정입니다.
+
+\begin{marginfigure}[-3.3cm]
+	\includegraphics{CH07_03.jpg}
+	\caption[닐스 헨릭 아벨]{닐스 헨릭 아벨}
+\end{marginfigure}
+
+\subsection{환}
+
+\begin{definition}[환]
+	두 이항 연산자 덧셈($+$), 곱셈($\times$)과 함께 갖추어진 집합 $R$이 환 $(R,+,\times)$이 되기 위해서는 아래의 환 공리\mycmt{ring axiom}를 만족시켜야 한다.
+	
+	\begin{itemize}
+		\item[]\hspace{-2em} {$R$\bfseries 은 덧셈에 대해 아벨 군이다.}
+		\item $(a+b)+c=a+(b+c),\ \forall a,b,c\in R$\marginnote{덧셈에 대한 결합법칙}
+		\item $a+b=b+a,\ \forall a,b\in R$\marginnote{덧셈에 대한 교환법칙}
+		\item $\exists 0_+\in R:a+0_+=a,\ \forall a\in R$\marginnote{덧셈에 대한 항등원}
+		\item $\exists -a\in R:a+-a=0_+,\ \forall a\in R$\marginnote{덧셈에 대한 역원}
+		
+		\item[]\hspace{-2em} {\bfseries 곱셈은 결합법칙을 만족한다.}
+		\item $(a\times b)\times c=a\times (b\times c),\ \forall a,b,c\in R$
+		
+		\item[]\hspace{-2em} {\bfseries 곱셈은 덧셈에 관해 분배법칙을 만족한다.}
+		\item $a\times(b+c)=(a\times b)+(a\times c),\ \forall a,b,c\in R$\marginnote{왼쪽 분배성}
+		\item $(b+c)\times a=(b\times a)+(c\times a),\ \forall a,b,c\in R$\marginnote{오른쪽 분배성}
+	\end{itemize}
+\end{definition}
+\index{환}
+
+\begin{definition}[가환환\mycmt{commutative ring}]
+	만약 환 $(R,+,\times)$의 $\times$ 연산자가 아래와 같은 교환법칙을 만족한다면, 이 환을 가환환이라고 한다.
+	\begin{equation*}
+		a\times b=b\times a,\ \forall a,b\in R
+	\end{equation*}
+\end{definition}
+\index{가환환}
+
+\begin{definition}[단위원\mycmt{unity}을 갖는 환]
+	\marginnote{간단하게 말하자면, 곱셈 항등원을 갖는 환을 단위원을 갖는 환이라고 합니다.}
+	어떤 환 $(R,+,\times)$이 $0_+$가 아닌 다른 원소를 가질 때, 이를 단위원을 갖는 환이라고 한다. 곱셈에 대한 항등원은 $1_\times$로 표기하며, 아래의 식이 성립한다.
+	\begin{equation*}
+		\exists 1_\times\in R:a\times 1_\times\ \forall a\in R
+	\end{equation*}
+\end{definition}
+\marginnote{단위원을 갖는 환의 예시로는 $\mathbb{R}$, $\mathbb{Q}$, $\mathbb{Z}$를 비롯하여 복소수\mycmt{complex number} 집합 $\mathbb{C}$ 등이 있습니다.}
+
+\subsection{체}
+\begin{definition}[체]
+	만약 집합 $F$가 아래의 조건들을 만족시킨다면, 이 집합을 덧셈과 곱셈에 관한 체라고 한다.
+	\begin{itemize}
+		\item $F$는 덧셈에 대해 아벨 군이다.
+		\item $F\setminus\{0\}$는 덧셈에 대해 아벨 군이다.
+		\item 곱셈은 덧셈에 관해 분배법칙을 만족한다.
+	\end{itemize}
+\end{definition}
+\index{체}
+
+예를 들어, 실수 집합 $\mathbb{R}$이나 유리수 집합 $\mathbb{Q}$는 체입니다.
+
+\begin{margintable}
+	\caption[$\mathbb{Z}_2$의 연산표]{$\mathbb{Z}_2$의 연산표}
+	\raggedright
+	\parbox{.45\linewidth}{\centering
+		\begin{tabular}{ r | r r }
+			$+$ & $0$ & $1$ \\\hline
+			$0$ & $0$ & $1$ \\
+			$1$ & $1$ & $0$
+		\end{tabular}
+	}\hfill
+	\parbox{.45\linewidth}{\centering
+		\begin{tabular}{ r | r r }
+			$\times$ & $0$ & $1$ \\\hline
+			$0$ & $0$ & $0$ \\
+			$1$ & $0$ & $1$
+		\end{tabular}
+	}
+\end{margintable}
+
+\begin{exercise}
+	$\mathbb{Z}_2=\{0, 1\}$이 체인지 확인하시오.
+\end{exercise}
+
+\begin{definition}[형식적 선형 결합\mycmt{formal linear combination}]
+	집합 $S$의 주어진 체(예를 들어, $\mathbb{Z}$)에 대한 형식정 선형 결합은 아래와 같은 함수로 표현된다.
+	\begin{equation*}
+		F:S\rightarrow \mathbb{Z}
+	\end{equation*}
+	이 때, 이 함수는 유한한 $0$이 아닌 함수값을 가진다, 즉 $F(s)\neq0$, $s\in S$이다.
+\end{definition}
+\index{형식적 선형 결합}
+
+$x\in S$의 함숫값이 $1$이고, 그 외 $S$의 다른 모든 원소들의 함숫값은 $0$이면, $F\in\mathbb{Z}\langle S\rangle$의 어떤 원소도 $F=\sum_{i=1}^{m}a_ix_i$의 형태로 유일하게 표현될 수 있습니다. 이 때, $x_1,...,x_m$은 $S$의 원소들이며, $F(x_i)\neq=0$에 대해 $a_i=F(x_i)$입니다. 그러므로, $S$가 유한집합이라면, $S$는 유한 차원인 $\langle S\rangle$의 기저가 되며 그 역도 성립합니다.
+
+형식적 선형 결합은 어떤 특별한 위상공간을 형성하기 위해 사용됩니다.\marginnote{예를 들어, 디지털 이미지는 형식적 선형 결합을 통해 특수한 위상 공간에서 해석될 수 있습니다.}
+
+\begin{definition}[자유 벡터 공간\mycmt{free vector space}]
+	체 $F$에 대해서 $X=\{x_1,x_2,...,x_k\}$로부터 생성된 자유 벡터 공간의 모든 원소들은 아래와 같이 표현된다.
+	\begin{equation*}
+		n_1x_1+n_2x_2+\cdots+n_kx_k,\ k\in\mathbb{N}, n_i\in F
+	\end{equation*}
+\end{definition}
+\index{자유 벡터 공간}
+
+\marginnote{이는 $n_i\in\mathbb{Z}$와 $X$의 원소들의 형식적 선형 결합들의 공간입니다.}
+
+$n_1,n_2\in\{0, 1\}$일 때, 주어진 체 $\mathbb{Z}_2$에 대해 $X=\{x_1,x_2\}$로 생성된 자유 벡터 공간의 원소들은 다음과 같은 형태로 표현됩니다.
+\begin{equation*}
+	n_1x_1+n_2x_2
+\end{equation*}
+이 자유 벡터 공간의 원소들은 다음과 같은 유한한 결합들로 표현됩니다.
+\begin{align*}
+	n_1=0, n_2=0\ & \Rightarrow\  0x_1+0x_2=0 \\
+	n_1=1, n_2=0\ & \Rightarrow\ 1x_1+0x_2=x_1 \\
+	n_1=0, n_2=1\ & \Rightarrow\  0x_1+1x_2=x_2 \\
+	n_1=1, n_2=1\ & \Rightarrow\  1x_1+1x_2=x_1+x_2
+\end{align*}
+즉, $\mathbb{Z}_2[x_1,x_2]=\{0,x_1,x_2,x_1+x_2\}$입니다.
+
+\begin{definition}[잉여류\mycmt{coset}]
+	아벨 군 $G$의 부분군 $H$가 주어졌을 때, 임의의 $a\in G$에 대해 유도된 $a*H$는 다음과 같습니다.
+	\begin{equation*}
+		a*H=\{a*h|h\in H\}
+	\end{equation*}
+	이는 $H$의 잉여류라고 하며 $H(a)$로 표기한다.
+\end{definition}
+\index{잉여류}
+
+$a,b,c,d,e,f,j\in G$와 부분군 $H$에 대한 잉여류는 \reffig{CH07_01}과 같이 그릴 수 있습니다.
+
+\begin{figure}[hb]
+	\includegraphics[width=.75\textwidth]{CH07_01}
+	\caption[부분군 $H$에 대해 점 $a,b,c,d,e,f,j\in G$로 생성된 잉여류]{부분군 $H$에 대해 점 $a,b,c,d,e,f,j\in G$로 생성된 잉여류}
+	\labfig{CH07_01}
+\end{figure}
+
+\begin{example}
+	$G=\mathbb{R}\setminus\{0\}, H=\mathbb{R}_+,*=\times$가 주어졌을 때, $\pi\times\mathbb{R}_+=\mathbb{R}_+$는 잉여류이다. 또한, $-1\times\mathbb{R}_+=\mathbb{R}_-$도 잉여류이지만, 같은 부분군 $H$에 속해 있지는 않다.
+\end{example}
+
+\begin{definition}[정규 부분군\mycmt{normal subgroup}]
+	군 $(G,*)$의 부분군 $(H, *)$이 주어졌을 때, 만약 $\forall g\in G$에 대해 $g*H=H*g$라면 $H$는 정규 부분군이다.
+\end{definition}
+\index{정규 부분군}
+
+\marginnote{정규 부분군에서는 오른쪽, 왼쪽 잉여류들은 같습니다.}
+
+$(\mathbb{R}_+,\times)$는 $(\mathbb{R}\setminus\{0\},\times)$의 정규 부분군입니다.
+
+\begin{exercise}
+	$(\mathbb{R}_+,\times)$가 $(\mathbb{R}\setminus\{0\},\times)$의 정규 부분군인지 판별하시오.
+\end{exercise}
+
+\section{준동형}
+준동형\mycmt{homomorphism}은 \emph{구조-보존}\mycmt{structure-preserving} 함수입니다. 군들 사이의 구조-보존 함수들은 그들의 고유한 대수적 구조를 보존합니다.
+
+\begin{definition}[준동형]
+	주어진 군 $(G,\star)$, $(G',*)$에 대해, 아래의 조건을 만족하는 함수 $\phi:G\rightarrow G'$를 동형이라고 한다.
+	\begin{equation*}
+		\phi(a\star b)=\phi(a)*\phi(b),\ \forall a,b\in G
+	\end{equation*}
+\end{definition}
+\index{준동형}
+
+$\operatorname{Hom}(G,G')$은 $G$에서 $G'$으로 가는 모든 준동형들의 집합을 의미합니다. 또한, $\operatorname{Hom}(G,G)$는 자기 동형\mycmt{automorphism}이라고 부릅니다\sidenote{$\operatorname{Hom}(G,G)$은 $\operatorname{Hom}(G)$으로 쓰기도 합니다.}.
+
+준동형의 예시를 살펴보기 위해, $0$을 초과하는 실수의 곱셈 군 $(\mathbb{R}_{>0},\times)$과 실수의 덧셈 군 $(\mathbb{R},+)$들 사이의 사상\mycmt{mapping}을 가정하겠습니다.
+\begin{align}
+	\log_{10}: (\mathbb{R}_{>0},\times)&\rightarrow (\mathbb{R},+)\label{eq:hom_log}\\
+	x&\rightarrow \log_{10}(x)\nonumber
+\end{align}
+식 (\ref{eq:hom_log})은 아래와 같은 군 준동형을 만족하므로, $\log_{10}$은 군 준동형입니다.
+\begin{equation*}
+	\forall x,y\in\mathbb{R}_{>0}:\log_{10}(x\times y)=\log_{10}(x)+\log_{10}(y)
+\end{equation*}
+
+\begin{example}
+	함수 $\phi:\mathbb{Z}_+\rightarrow\mathbb{Z}_2$가 아래와 같이 정의되었다.
+	\begin{equation*}
+		\phi(x)=
+		\begin{cases}
+			0 & \text{$x$는 짝수}\\
+			1 & \text{$x$는 홀수}
+		\end{cases}
+	\end{equation*}
+	이 때, $\phi$는 준동형이다. 
+	
+	만약 $x+y$가 짝수라면 $x$와 $y$는 모두 짝수거나 또는 모두 홀수이다. 만약 $x$와 $y$가 짝수라면 $\phi(x)=\phi(y)=0$이고 $\phi(x)+\phi(y)=0+0=0$은 $\mathbb{Z}_2$에 속해 있다. 만약 $x$와 $y$가 홀수라면 $\phi(x)=\phi(y)=1$이고 $\phi(x)+\phi(y)=1+1=0$은 $\mathbb{Z}_2$에 속해 있다.
+	
+	$x+y$가 홀수인 경우에도 비슷한 방식으로 판별할 수 있으며, 최종적으로 아래의 식이 만족하므로 $\phi$가 준동형임을 확인할 수 있다.
+	\begin{equation*}
+		\phi(x+y)=\phi(x)+\phi(y)
+	\end{equation*}
+\end{example}
+
+\subsection{동형}
+
+\begin{definition}[동형\mycmt{isomorphism}]
+	준동형인 함수 $\phi:G\rightarrow H$가 주어졌다고 가정하자. 만약 $\phi$가 일대일 대응\mycmt{one-to-one correspondence}이라면, $\phi$는 동형이다.\marginnote{일대일 대응 함수는 전단사\mycmt{bijective} 함수라고도 합니다.} 이 때, 두 군 $G$와 $H$는 동형하다\mycmt{isomorphic}고 하며 아래와 같이 표기한다.
+	\begin{equation*}
+		G\cong H
+	\end{equation*}
+\end{definition}
+
+\begin{marginfigure}[0cm]
+	\includegraphics{CH07_04.pdf}
+	\caption[준동형 $\phi:G\rightarrow G'$의 커널]{준동형 $\phi:G\rightarrow G'$의 커널}
+\end{marginfigure}
+
+\begin{definition}[준동형의 커널\mycmt{kernel}]
+	주어진 군 $(G,\star)$, $(G',*)$과 준동형 $\phi: G\rightarrow G'$에 대해, 준동형의 커널은 아래와 같이 정의된다.
+	\begin{equation*}
+		\operatorname{ker}(\phi)=\{a\in G|\phi(a)=e'\}
+	\end{equation*}
+	여기서 $e'$은 $G'$의 항등원이다.
+\end{definition}
+\index{커널}
+
+\begin{definition}[몫군\mycmt{quotient group}]
+	군 $(G,*)$의 정규 부분군 $(H,*)$이 주어졌을 때, $H$의 $G$에 대한 잉여류는 연산자 $*$ 하에서 아래의 조건을 만족하는 군 $G/H$를 구성한다.
+	\begin{equation*}
+		(a*H)(b*H)=(a*b)*H,\ \forall a,b\in G
+	\end{equation*}
+	이 군은 $G$와 $H$의 몫군이라고 불린다.\marginnote{몫군은 다른 말로 팩터군\mycmt{factor group}이라고도 합니다.}
+\end{definition}
+\index{몫군}
+
+즉, 몫군은 어떤 군의 정규 부분군의 잉여류들이 이루는 군을 의미합니다. 이름이 몫군인 이유는 정수의 나눗셈에서 비롯됩니다. 여기서는 숫자 대신 군을 사용하는 것일 뿐입니다.
+\marginnote{예를 들어, $10$을 $2$로 나누는 것은 $10$개의 공을 $5$개의 공으로 구성된 $2$개의 부분 모임으로 \emph{다시 구성}하는 것이기 때문에 $5$라는 답이 나옵니다. }
+
+몫군 $G/H$에서는 $H$가 $G$를 자연스럽게 \emph{다시 구성}하는데, 이것이 바로 $G$ 속의 $H$의 잉여류들입니다. 다만 몫군에서는 단지 잉여류의 개수보다 더 많은 정보, 군 구조 자체를 가진다는 점을 생각해야 합니다.
+
+군 $G$와 부분군 $\operatorname{ker}(\phi)$를 생각해 보겠습니다. 이들의 몫군을 $\frac{G}{\operatorname{ker}(\phi)}$로 쓰겠습니다. 이 때, \reffig{CH07_05}은 임의의 네 점들 $a,b,c,d\in G$로부터 생성된 네 잉여류를 보여주고 있습니다. 
+\begin{figure}[hb]
+	\includegraphics[width=\textwidth]{CH07_05}
+	\caption[몫군 $G/\operatorname{ker}(\phi)$의 예시]{몫군 $G/\operatorname{ker}(\phi)$의 예시}
+	\labfig{CH07_05}
+\end{figure}
+
+부분군 $\operatorname{ker}(\phi)$ 위에서 $G$ 안의 모든 점들로부터 생성된 잉여류들의 합집합은 몫군 $\frac{G}{\operatorname{ker}(\phi)}$을 구성합니다.
+
+정수와 덧셈 군 $(\mathbb{Z},+)$의 정규 부분군 $3\mathbb{Z}=\{...,-6,-3,0,3,6,...\}$을 고려해보겠습니다. $\mathbb{Z}$ 속의 $3\mathbb{Z}$의 잉여류들은 다음과 같이 얻어집니다.
+\begin{align*}
+	&0\in\mathbb{Z}\text{의 잉여류: }[0]=0+3\mathbb{Z}=\{...,-6,-3,0,3,6,...\}=3\mathbb{Z}\\
+	&1\in\mathbb{Z}\text{의 잉여류: }[1]=1+3\mathbb{Z}=\{...,-5,-2,1,4,7,...\}=3\mathbb{Z}\\
+	&2\in\mathbb{Z}\text{의 잉여류: }[2]=2+3\mathbb{Z}=\{...,-4,-1,2,5,8,...\}=3\mathbb{Z}\\
+	&\Rightarrow[0]\cap[1]\cap[2]=\emptyset,\ [0]\cup[1]\cup[2]=\mathbb{Z}\\
+	&\Rightarrow\mathbb{Z}/3\mathbb{Z}=\{[0],[1],[2]\}
+\end{align*}
+
+몫군 $\mathbb{Z}/3\mathbb{Z}$은 덧셈 연산자로 주어집니다. 이 군의 연산표는 아래를 따릅니다.
+\begin{table}[hb]
+	\caption[몫군 $\mathbb{Z}/3\mathbb{Z}$의 연산표]{몫군 $\mathbb{Z}/3\mathbb{Z}$의 연산표}
+	\begin{tabular}{c|ccc}
+		$+$ & $[0]$ & $[1]$ & $[2]$ \\\hline
+		$[0]$ & $[0]$ & $[1]$ & $[2]$ \\
+		$[1]$ & $[1]$ & $[2]$ & $[0]$\\
+		$[2]$ & $[2]$ & $[0]$ & $[1]$
+	\end{tabular}
+\end{table}
+
+$\mathbb{Z}$의 부분군 $n\mathbb{Z}$는 정규입니다. 몫군 $\mathbb{Z}/n\mathbb{Z}$의 잉여류들은 아래와 같이 얻어집니다.
+\begin{align*}
+	& n\mathbb{Z}\\
+	& 1 + n\mathbb{Z}\\
+	& 2 + n\mathbb{Z}\\
+	& \vdots\\
+	& (n-1)+n\mathbb{Z}
+\end{align*}
+
+\section{모듈러 산술}
+$a,b\in\mathbb{Z}$와 $n\neq 0$이 주어졌을 때, 아래 조건을 만족하는 \emph{유일한} $q$와 $r$이 존재합니다.
+\begin{equation*}
+	a=qb+r,\ 0\leq r < b
+\end{equation*}
+
+예를 들어, $b=5$일 때 $a:=\{0,1,...,14\}$의 경우, 아래 표와 같은 결과를 얻을 수 있습니다.
+\begin{table}[hb]
+	\caption[몫이 $5$일 때 $0$부터 $14$까지의 모듈러 산술표]{몫이 $5$일 때 $0$부터 $14$까지의 모듈러 산술표}
+	\begin{tabular}{|c|c|c|}\hline
+		$0=0\times5+\mathbf{0}$ & $5=1\times5+\mathbf{0}$ & $10=2\times5+\mathbf{0}$ \\\hline
+		$1=0\times5+\mathbf{1}$ & $6=1\times5+\mathbf{1}$ & $11=2\times5+\mathbf{1}$ \\\hline
+		$2=0\times5+\mathbf{2}$ & $7=1\times5+\mathbf{2}$ & $12=2\times5+\mathbf{2}$ \\\hline
+		$3=0\times5+\mathbf{3}$ & $8=1\times5+\mathbf{3}$ & $13=2\times5+\mathbf{3}$ \\\hline
+		$4=0\times5+\mathbf{4}$ & $9=1\times5+\mathbf{4}$ & $14=2\times5+\mathbf{4}$ \\\hline
+	\end{tabular}
+\end{table}
+
+위 표에서는 패턴을 관측할 수 있는데, 바로 $r$(나머지\mycmt{remainder})값입니다. $r$값은 $0$부터 $b-1$까지 증가하며, 이렇게 나머지에서 관측되는 규칙들을 모듈러  산술\mycmt{modular arithmetic}이라고 합니다.
+
+\begin{definition}[$m$에 대한 합동\mycmt{Congruence modulo $m$}]
+	주어진 두 정수 $a$와 $b$에 대해 $a-b$가 $m$\marginnote{이 때, 변수 $m$을 모듈러스\mycmt{modulus}라고 합니다.}의 배수라면 $a$와 $b$를 $m$에 대한 합동이라고 하며  $a\equiv b\ (\operatorname{mod} m)$으로 표기한다.\marginnote[.5cm]{예를 들어, $42\equiv 27\ (\operatorname{mod} 5)$입니다.}
+\end{definition}
+\index{합동}
+
+\begin{proposition}
+	$a,b,c,d,k\in\mathbb{Z}$, $n\in\mathbb{N}\cup\{0\}$에 대해, $a\equiv b\ (\operatorname{mod} m)$과 $c\equiv d\ (\operatorname{mod} m)$은 아래의 공리들을 만족한다.
+	\begin{align*}
+		& ka\equiv kb\ (\operatorname{mod} m)\\
+		& a+c\equiv b+d\ (\operatorname{mod} m)\\
+		& ac\equiv bd\ (\operatorname{mod} m)\\
+		& a^n\equiv b^n\ (\operatorname{mod} m)
+	\end{align*}
+\end{proposition}
+
+\begin{remark}
+	집합 $X$의 동치 관계\mycmt{equivalence relation} $\sim$은 아래 세 조건을 만족시키는 이항 관계이다.
+	\begin{description}
+		\item[반사성\mycmt{reflexivity}] $x\sim x,\ \forall x\in X$
+		\item[대칭성\mycmt{symmetricity}] $x\sim y\Rightarrow y\sim x, \forall x,y\in X$
+		\item[전이성\mycmt{transivity}] $x\sim y \wedge  y\sim z\Rightarrow x\sim z,\ \forall x,y,z\in X$
+	\end{description}
+\end{remark}
+\index{동치 관계}
+
+\begin{definition}[합동 클래스\mycmt{class}]
+	$m$에 대한 합동 클래스 $X$는 이항 관계 $R$에 대해 아래 공리들을 만족한다.
+	\begin{align*}
+		&(x,x)\in R,\ \forall x\in X\marginnote{반사성}\\
+		& \forall (x,y)\in R \Rightarrow (y,x)\in R,\ \forall x,y\in X\marginnote{대칭성}\\
+		& (x,y)\in R\wedge (y,z)\in R\Rightarrow (x,z)\in R,\ \forall x,y,z\in X\marginnote{전이성}
+	\end{align*}
+\end{definition}
+\index{합동 클래스}
+
+$m$에 대한 합동은 동치 관계이며, 정수 집합들을 정확하게 $m$개의 합동 클래스들로 분할합니다. 정수 $a$와 모듈러스 $m$에 대한 합동 클래스는 아래와 같이 표기합니다.
+\begin{equation*}
+	[a]_m=\{b\in\mathbb{Z}|a\equiv b\ (\operatorname{mod} m)\}
+\end{equation*}
+
+$[a]_m$은 $a$를 $m$의 배수로 나누었을 때 같은 나머지 $a$를 가지는 정수들의 집합입니다. 예를 들어 모듈러스가 $2$인 경우의 예시는 아래와 같습니다.
+\begin{align*}
+	&[0]_2=\{...,-4,-2,0,2,4,...\}\\
+	&[1]_2=\{...,-3,-1,1,3,5,...\}\\
+	&[2]_2=\{...,-4,-2,0,2,4,...\}=[0]\\
+	&[3]_2=\{...,-3,-1,1,3,5,...\}=[1]\\
+	&\ \vdots
+\end{align*}
+
+정수 집합은 무한집합이기 때문에 합동 클래스의 수도 역시 무한합니다. 하지만, 위 예시의 $0$과 $1$에서 확인할 수 있듯 모든 가능한 합동 클래스들을 표현 가능한 음이 아닌 원소들이 존재하며, 이들을 주요 대표성분\mycmt{principal representative}이라고 합니다.
+
+$\equiv\ (\operatorname{mod} m)$ 관계로 얻어지는 $m$ 합동 클래스들은 $\mathbb{Z}_m$으로 표기되는 잉여계\mycmt{residue system mod $m$}라고 불리는 수들의 집합을 구성합니다.
+\index{잉여계}
+
+\begin{equation*}
+	\mathbb{Z}_m=\{[0]_m,[1]_m,[2]_m,...,[m-1]_m\}
+\end{equation*}
+\marginnote{표기를 간단하게 하기 위해 $\mathbb{Z}_m$을 아래처럼 쓰기도 합니다.
+	\begin{equation*}
+		\mathbb{Z}_m=\{0,1,2,...,m-1\}
+	\end{equation*}
+}
+
+잉여계는 아래의 조건들, 즉 덧셈과 곱셈을 만족합니다.
+\begin{align*}
+	&[a]_m+[b]_m=[a+b]_m \\
+	&[a]_m\times[b]_m=[a\times b]_m
+\end{align*}
+
+아래 \reftab{addmultz5}를 확인해봅시다. $\mathbb{Z}_5$의 곱셈표에서는 $0$을 제외한 모든 수들이 역원을 가집니다. 즉, $0$을 제외한 모든 수들에 대해 곱했을 때 곱셈에 대한 항등원인 $1$을 출력하는 다른 수가 존재합니다.
+
+\begin{table}[hb]
+	\caption[$\mathbb{Z}_5$의 덧셈 및 곱셈표]{$\mathbb{Z}_5$의 덧셈 및 곱셈표\labtab{addmultz5}}
+	\parbox{.49\linewidth}{\centering
+		\begin{tabular}{c | c c c c c}
+			$+$ & $0$ & $1$ & $2$ & $3$ & $4$ \\\hline
+			$0$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+			$1$ & $1$ & $2$ & $3$ & $4$ & $0$ \\
+			$2$ & $2$ & $3$ & $4$ & $0$ & $1$ \\
+			$3$ & $3$ & $4$ & $0$ & $1$ & $2$ \\
+			$4$ & $4$ & $0$ & $1$ & $2$ & $3$
+		\end{tabular}
+	}
+	\hfill
+	\parbox{.49\linewidth}{\centering
+		\begin{tabular}{c | c c c c c}
+			$\times$ & $0$ & $1$ & $2$ & $3$ & $4$ \\\hline
+			$0$ & $0$ & $0$ & $0$ & $0$ & $0$ \\
+			$1$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+			$2$ & $0$ & $2$ & $4$ & $1$ & $3$ \\
+			$3$ & $0$ & $3$ & $1$ & $4$ & $2$ \\
+			$4$ & $0$ & $4$ & $3$ & $2$ & $1$
+		\end{tabular}
+	}
+\end{table}
+
+\begin{exercise}
+	\marginnote{일반적으로, 주어진 소수 $p$에 대해 $\mathbb{Z}_p$는 $0$이 아닌 원소들에 대해 곱셈에 대한 역원을 갖는 것이 보장됩니다.}
+	$\mathbb{Z}_6$의 연산표를 만든 후 곱셈에 대한 역원이 존재하는지 확인하시오.
+\end{exercise}
+
+\minisec{데카르트 곱}
+집합 $A$와 $B$에 대해 데카르트 곱\mycmt{Cartesian product}는 $A$와 $B$로부터 연산자 $\times$를 통해 얻어진 모든 순서쌍 $(a,b)$들의 집합으로 정의됩니다.
+\begin{equation*}
+	A\times B=\{(a,b)|a\in A\wedge b\in B\}
+\end{equation*}
+
+\begin{example}
+	$A=\{1,2,3\}$, $B=\{x,y,z\}$가 주어졌을 때, 두 집합의 데카르트 곱은 아래와 같다.
+	\begin{equation*}
+		A\times B=\begin{Bmatrix}
+			(1,x) & (1,y) & (1, z)\\
+			(2,x) & (2,y) & (2, z)\\
+			(3,x) & (3,y) & (3, z)
+		\end{Bmatrix}
+	\end{equation*}
+\end{example}
+
+두 집합의 원소들 사이의 단순한 곱은 같은 결과를 가져오는 경우가 있습니다\sidenote{예를 들어 정수 집합 $\mathbb{Z}$이 있습니다.}. 하지만, 데카르트 곱을 통해 얻어지는 순서쌍은 다른 결과를 가져옵니다. $\mathbb{Z}\times\mathbb{Z}$는 $\mathbb{Z}^2$으로도 표기하며, 점 격자\mycmt{point lattice}라고도 부릅니다. 
+
+비슷한 방식으로 $n$항\mycmt{$n$-ary} 데카르트 곱을 정의할 수 있으며 이는 $n$개의 집합들로부터 얻어지는 모든 가능한 $n$-튜플\mycmt{tuple}들의 집합입니다. 집합 $A$가 자기 자신과의 $n$항 데카르트 곱을 구성한다면, $A\times A\times \cdots \times A=A^n$로 표기합니다.
+
+\vfill
+
+\begin{marginfigure}[.4cm]
+	\includegraphics{CH07_06.jpg}
+	\caption[에미 뇌터]{에미 뇌터}
+\end{marginfigure}
+
+\begin{kaobox}[title=가장 창의적인 수학 천재]
+	1910년대 독일, 괴팅겐 대학교의 강의실. 한 여성 수학자가 열정적으로 강의를 하고 있었지만, 그녀의 이름은 강의 계획서에 없었습니다. 여성은 교수가 될 수 없다는 당시의 차별 때문에, 그녀는 동료 다비드 힐베르트\mycmt{David Hilbert}의 이름을 빌려 무보수로 강의해야 했습니다. 그녀가 바로 현대 대수학의 어머니, 에미 뇌터\mycmt{Emmy Noether}입니다.
+		
+	우리가 다룬 준동형과 동형의 개념을 체계화하여 `제1, 제2, 제3 동형 정리'를 만든 사람이 바로 뇌터입니다. 그녀는 복잡한 수식 계산 너머에 있는 구조를 꿰뚫어 보는 데 천부적인 재능이 있었습니다.
+	
+	특히 그녀가 증명한 '뇌터 정리\mycmt{Noether's Theorem}'는 \emph{모든 대칭성에는 그에 상응하는 보존 법칙이 존재한다}는 물리학과 수학의 가장 아름다운 연결고리입니다.
+	
+	오늘날, 많은 연구자들은 딥러닝 모델을 설계할 때 회전 불변성\mycmt{rotation invariance}이나 동변성\mycmt{equivariance}을 중요하게 다루는데, 이는 뇌터가 100년 전에 보여준 통찰 덕분입니다. 알버트 아인슈타인\mycmt{Albert Einstein}은 그녀가 사망했을 때 뉴욕 타임스에 이런 기고문을 보냈습니다. \textit{``여성 고등 교육이 시작된 이래 가장 창의적인 수학 천재가 여기 잠들다.''}
+\end{kaobox}

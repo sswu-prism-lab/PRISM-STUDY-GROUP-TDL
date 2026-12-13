@@ -1,0 +1,372 @@
+\setchapterstyle{kao}
+\setchapterpreamble[u]{\margintoc}
+\chapter{위상 공간과 다양체}
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}공}{간}\mycmt{space}은 점들과 어떤 구조가 더해진 집합을 의미합니다\cite{ito1993encyclopedic}. 이 장에서는 위상 공간\mycmt{topological space}를 형식화합니다. 위상적 딥러닝에서는 데이터가 위상 공간에 펼쳐져 있다고 가정하여, 그로부터 어떠한 패턴을 찾는 과정을 수행합니다.
+
+\section{위상 공간}
+\begin{definition}[위상수학 공리]\label{def:topoaxioms}
+	집합 $X$에 대해, 아래 조건을 만족하는 $X$의 모든 부분집합들의 집합족\mycmt{family} $\mathcal{T}$를 $X$ 위의 위상이라고 한다.
+	\begin{align}
+		&\emptyset\in\mathcal{T}\wedge X\in\mathcal{T}\nonumber\\
+		&U\subseteq\mathcal{T}\ \Rightarrow\ \bigcup_{A\in U}A\in\mathcal{T}\label{eq:topo2}\\
+		&U_1,...,U_n\in\mathcal{T}\ \Rightarrow\ \bigcap_{k=1}^n U_k\in\mathcal{T}\label{eq:topo3}
+	\end{align}
+\end{definition}\index{위상}
+집합 $X$ 위의 위상 $(X,\mathcal{T})$는 $\mathcal{T}$의 임의의 원소들의 합집합\mycmt{union}을 포함(식 (\ref{eq:topo2}))하며, $\mathcal{T}$의 원소들의 유한한 교집합\mycmt{intersection}도 역시 $\mathcal{T}$에 포함(식 (\ref{eq:topo3}))됩니다.
+
+임의의 공집합이 아닌 집합 $X$에 대해, 최소한 두 개의 위상이 정의될 수 있습니다.
+\begin{description}
+	\item[자명 위상\mycmt{trivial topology}] $\mathcal{T}_t=\{\emptyset, X\}$
+	\item[이산 위상\mycmt{discrete topology}] $\mathcal{T}_d=\wp(X)$
+\end{description}
+
+\begin{definition}[열린 집합\mycmt{open set}과 닫힌 집합\mycmt{closed set}]
+	$(X,\mathcal{T})$의 어떠한 부분집합도 열린 집합이다. 열린 집합의 여집합\mycmt{complement}을 닫힌 집합이라고 한다.
+\end{definition}\index{열린 집합}\index{닫힌 집합}
+
+\begin{definition}[위상 공간\mycmt{topological space}]
+	쌍 $(X,\mathcal{T})$를 위상 공간이라고 한다. 위상 공간의 원소들을 점\mycmt{point}이라고 한다.
+\end{definition}\index{위상 공간}
+
+$X=\mathbb{R}$일 때의 위상을 유클리드 공간 위의 보통 위상\mycmt{usual topology}이라고 하며, 위상 $\mathcal{T}$에서 아래 조건이 만족합니다.
+\begin{equation*}
+	O\in\mathcal{T}\ \Leftrightarrow\ \forall x\in O,\ \exists \epsilon >0 :\ ]\ x-\epsilon,x+\epsilon\ [\ \subset O
+\end{equation*}\index{보통 위상}
+위상 공간에서 가장 기본적이면서 중요한 개념은 \emph{근방}\mycmt{neighborhood}입니다. 직관적으로, 점의 근방은 그 점과 함께 비슷하거나 가까운\sidenote{`\emph{비슷함}'이나 `\emph{가까움}'은 거리 공간에서 보다 엄밀하게 정의됩니다.} 임의의 점들을 포함하는 집합입니다.
+
+\begin{definition}[근방]
+	집합 $U$에 대해, 만약 $x\in V$, $V\subset U$를 만족하는 열린 집합 $V\in\mathcal{T}$이 존재한다면 $U$를 점 $x$의 근방이라고 한다. $x$의 근방들의 집합은 $\mathcal{V}(x)$로 표기한다.
+\end{definition}\index{근방}
+
+\begin{definition}[접점\mycmt{contact point}]
+	점 $x\in(X,\mathcal{T})$가 주어졌을 때, $A\in X$에 대해 $x$의 모든 근방이 적어도 $A$의 한 점을 포함하면, $x$를 $A$의 접점\sidenote{접점은 폐포점\mycmt{closure point} 또는 밀착점\mycmt{adherent point}이라고도 합니다.}이라고 한다.
+\end{definition}\index{접점}
+
+주어진 열린 집합 $A$은 경계선 없이 정의된 지역으로 생각할 수 있습니다. 그렇다면, $A$의 접점들은 경계를 포함한 $A$의 점들이 됩니다. 즉, $A$와 \emph{접촉}하는 점들을 모두 모은다면, 원래 빠져 있던 $A$의 경계들까지 채워지게 됩니다.
+
+\reffig{CH08_01}에서 점 $x$는 $A\in X$의 접점입니다. 그러므로, $p\in A$이면서 $x$의 근방인 적어도 하나의 점 $p$를 찾을 수 있습니다.
+
+\begin{marginfigure}
+	\includegraphics{CH08_01.pdf}
+	\caption[접점과 극한점의 예시]{접점과 극한점의 예시\labfig{CH08_01}}
+\end{marginfigure}
+
+\begin{definition}[극한점\mycmt{limit point}]
+	점 $x\in(X,\mathcal{T})$와 집합 $A\in(X,T)$에 대해, 만약 $x$의 모든 근방이 $x$가 아닌 적어도 하나의 $A$ 안의 점을 가진다면, $x$를 극한점\sidenote[][-3cm]{극한점은 직접점\mycmt{accumulation point}이라고도 합니다.}이라고 한다.
+\end{definition}\index{극한점}
+
+$x$는 $A$의 원소일 필요는 없다는 사실을 확인하세요. $x$의 모든 근방들에 대해 다음 식이 성립합니다.
+\begin{equation*}
+	\mathcal{V}\cap(A\setminus\{x\})\neq \emptyset
+\end{equation*}
+\reffig{CH08_01}에서 점 $y$는 $y\in X$이지만 $y\notin A$\footnote{그림에서 집합 $A$에 작은 구멍이 있습니다.}입니다. 즉, $y$는 극한점의 조건을 만족합니다. 또한, $y$는 $A$의 접점에 대한 공리를 만족합니다. 일반적으로, 극한점은 접점이지만 그 역은 성립하지 않습니다.
+
+\begin{definition}[폐포]
+	$(X,\mathcal{T})$의 모든 접점들의 집합을 $X$의 폐포라고 부르고 $\bar{X}$로 표기합니다.
+\end{definition}\index{폐포}
+
+\begin{definition}[내부\mycmt{interior}]
+	공집합이 아닌 부분집합 $A\subset X$의 내부는 $A$에 속해 있는 모든 열린 집합들의 합집합으로 정의되며, 즉 $A$ 안의 가장 큰 열린 집합이다. $A$의 내부는 $\operatorname{int}(A)$ 또는 $\mathring{A}$로 표기한다.
+\end{definition}\index{내부}
+
+\begin{theorem}
+	$X$의 위상들의 집합 $\{\mathcal{T}_\alpha\}$이 주어졌을 때, 교집합 $T=\bigcap_\alpha \mathcal{T}_\alpha$도 $X$의 위상을 유도한다.
+\end{theorem}
+
+\begin{proof}
+	$T$가 위상의 정의(세 가지 공리)를 만족함을 보이면 된다.
+	
+	\begin{enumerate}
+		\item \textbf{공집합과 전체집합의 포함:} 
+		각 $\mathcal{T}_\alpha$는 $X$의 위상이므로, 모든 $\alpha \in A$에 대하여 $\emptyset \in \mathscr{T}_\alpha$이고 $X \in \mathcal{T}_\alpha$이다. 
+		따라서 $\emptyset \in T$이고 $X \in T$이다.
+		
+		\item \textbf{임의의 합집합에 대해 닫혀 있음:}
+		$\{U_i\}_{i \in I}$를 $T$의 부분집합들의 모임이라고 하자. 
+		그러면 모든 $i \in I$와 모든 $\alpha \in A$에 대하여 $U_i \in \mathcal{T}_\alpha$이다. 
+		각 $\mathcal{T}_\alpha$는 위상이므로 합집합에 대해 닫혀 있어 $\bigcup_{i \in I} U_i \in \mathcal{T}_\alpha$가 성립한다. 
+		이것이 모든 $\alpha$에 대해 성립하므로, $\bigcup_{i \in I} U_i \in T$이다.
+		
+		\item \textbf{유한 교집합에 대해 닫혀 있음:}
+		$U, V \in T$라고 하자. 
+		그러면 모든 $\alpha \in A$에 대하여 $U, V \in \mathcal{T}_\alpha$이다. 
+		각 $\mathcal{T}_\alpha$는 위상이므로 교집합에 대해 닫혀 있어 $U \cap V \in \mathcal{T}_\alpha$가 성립한다. 
+		따라서 $U \cap V \in T$이다.
+	\end{enumerate}
+	
+	위의 세 가지 조건에 의해 $T$는 $X$ 위의 위상이다.
+\end{proof}
+
+같은 집합으로부터 정의된 여러 위상들이 있을 때, 그들 사이의 강함/약함을 정의할 수 있습니다. $\mathcal{T}_1$과 $\mathcal{T}_2$가 $X$의 두 위상들이고 $\mathcal{T}_2\subset \mathcal{T}_1$이라면, $\mathcal{T}_1$을 강한\mycmt{stronger} 위상\sidenote{강한 위상은 섬세한\mycmt{finer} 위상이라고도 합니다. 섬세한 위상이 약한 위상에 비해 보다 더 촘촘한 구조를 가진다고 생각할 수 있습니다.}, $\mathcal{T}_2$을 약한\mycmt{weaker} 위상이라 합니다. 같은 관점에서, 자명 위상은 가장 약한\mycmt{weakest} 위상이며 이산 위상은 가장 강한\mycmt{strongest} 위상입니다.
+
+\begin{definition}[밀도\mycmt{density}]
+	위상 공간 $(X,\mathcal{T})$의 두 부분집합 $U$, $V$, $U\subset V$이 주어졌을 때, 만약 $\bar{U}\subset V$, $\bar{U}\in(X,\mathcal{T})$이면 $U$는 $V$ 안에서 조밀하다.
+	
+	또한, 만약 $\bar{U}=X$이면 $U$는 $X$ 안에서 조밀하다.
+\end{definition}\index{밀도}
+
+밀도에 대한 개념에 좀 더 익숙해지기 위해, $\pi\in\mathbb{R}$를 생각해보겠습니다. $\pi$는 두 정수의 비로 쓰일 수 없습니다($\pi\notin \mathbb{Q}$). 그러나, $\pi$를 포함하는 $\mathbb{Q}$의 열린 근방은 원하는 만큼 작게 쓸 수 있습니다.
+\begin{equation*}
+	\frac{314}{100}<\pi<\frac{315}{100}
+\end{equation*}
+또는 좀 더 일반적으로 아래와 같이 쓸 수 있습니다.
+\begin{equation*}
+	\epsilon_1<\pi<\epsilon_2,\ \epsilon_1,\epsilon_2\in\mathbb{Q},\ (\epsilon_2-\epsilon_1)>0
+\end{equation*}
+그러므로, 무리수 집합 $\mathbb{Q}$는 실수 집합 $\mathbb{R}$ 위에서 조밀합니다.
+
+\subsection{연결 위상 공간}
+위상 공간을 미분하는 방법 중 하나는, 그 공간을 조각들로 나누는 방법을 살펴보는 것입니다. 위상 공간에서 연결성\mycmt{connectedness}에 대한 몇몇 기초적인 정의들은, \ref{subsec:geosimpcomplex}에서 설명할 단체\mycmt{simplex}들의 공간의 맥락과 관련짓기 위해 사용되기도 합니다.
+
+\begin{definition}[연결 집합]
+	어떤 집합이 두 개의 공집합이 아닌 부분집합으로 나누어질 수 없으며, 각각의 부분집합은 서로 다른 폐포를 공통으로 가지지 않는 집합일 때, 원래 집합을 연결 집합이라고 한다.
+\end{definition}\index{연결성}
+
+만약 위상 공간 $(X, \mathcal{T})$가 공집합이 아니고, 서로소\mycmt{disjoint}\textsuperscript{, }\sidenote{서로소 집합은 교집합이 공집합인 집합을 의미합니다.}이며, 열린 집합들의 쌍의 합집합이 \emph{아니라면}, 위상 공간 $(X, \mathcal{T})$를 연결 위상 공간이라고 합니다. 이 때, 집합 $X$가 연결 집합입니다.
+
+만약 어떤 연결 위상 공간 $(X, \mathcal{T})$이 주어졌을 때, 두 임의의 닫힌 연결 집합들 $A$, $B$, $A\cup B=X$에 대해, 만약 $A\cap B$가 연결되어 있다면 이 위상 공간을 단일 결맞음\mycmt{unicoherent} 공간이라고 합니다.
+
+\begin{definition}[연결 성분\mycmt{component}]
+	비어 있지 않은 위상 공간의 가장 큰 연결 부분집합들을 그 공간의 연결 성분들이라고 한다.
+\end{definition}
+
+임의의 위상 공간의 연결 성분들은 그 공간의 분할을 구성합니다.\marginnote{연결 성분들이 서로소이고, 비어 있지 않으며, 그들의 합집합이 전체 공간을 구성한다는 사실을 생각해봅시다.} 연결 성분들이 유한하고 각 성분이 열린 집합일 때, 모든 연결 성분들은 공간의 닫힌 부분집합입니다. 하지만, 만약 연결 성분들이 무한하다면 이는 성립하지 않을 수 있습니다.
+
+\subsection{연속성}
+$f$가 위상 공간 $(X,\mathcal{T})$로부터 $(Y,\mathcal{T})$까지의 사상\mycmt{mapping}이라고 하면, $f$는 점 $x\in X$를 점 $y=f(x)\in Y$로 연관짓는 역할을 합니다.
+
+\begin{definition}[연속성\mycmt{continuity}]
+	만약 점 $y_0=f(x_0)$의 임의의 근방 $\mathcal{V}_{y_0}$가 주어졌을 때, $f(\mathcal{V}_{x_0})\subset \mathcal{V}_{y_0}$를 만족하는 점 $x_0$의 근방 $\mathcal{V}_{x_0}$가 존재한다면  사상 $f$는 점 $x_0\in X$에서 연속이라고 한다.
+	
+	만약 사상 $f$가 $X$의 모든 점에서 연속이라면, 이를 $X$에서 연속이라고 한다.
+\end{definition}\index{연속성}
+
+\begin{theorem}\label{thm:contfunction}
+	두 위상 공간 $(X, \mathcal{T}_X)$와 $(Y,\mathcal{T}_Y)$ 사이의 사상 $f$에 대하여, $f$가 연속일 필요충분조건은 $Y$의 모든 열린 집합 $\mathcal{V}$에 대하여 그 역상\mycmt{inverse image}\textsuperscript{, }\sidenote{원상\mycmt{preimage}이라고도 하며 공역\mycmt{codomain}에 대응하는 정의역\mycmt{domain}의 원소들을 의미합니다.} $f^{-1}(\mathcal{V})$가 $X$에서 열린 집합이 되는 것이다.\footnotetext{본 정리는 정의에 의해 참으로 채택하고 증명을 생략함.}
+\end{theorem}
+
+\begin{corollary}
+	사상 $f$가 연속일 필요충분조건은 $\mathcal{T}_X$가 $f$에 의해 유도된 위상 ${f^{-1}(\mathcal{V}), \mathcal{V} \in \mathscr{T}_Y}$보다 강한 위상이어야 한다.
+\end{corollary}
+
+\begin{corollary}
+	사상 $f$가 연속적이면 모든 닫힌집합 $\mathcal{W}_Y\subset Y$의 역상 $f^{-1}(\mathcal{W}_Y)$은 $X$에서 닫혀 있으며, 그 역도 성립합니다.
+\end{corollary}
+
+\begin{figure}[hb]
+	\includegraphics[width=\textwidth]{CH08_02.pdf}
+	\caption[연속 사상의 예시]{연속 사상의 예시\labfig{CH08_02}}
+\end{figure}
+
+\reffig{CH08_02}에서 위상 공간 $(Y,\mathcal{T}_Y)$ 안의 열린 집합 $U_W$을 확인해봅시다. 임의의 점 $x\in f^{-1}(U_W)$은 $y=f(x)$로 연관지어집니다. 여기서 $\mathcal{V}_x$는 $f(\mathcal{V}_x)\subset U_W$를 만족하는 $x$의 근방입니다.
+
+\subsection{연속 함수}
+
+\begin{theorem}
+	\marginnote{위상수학에서 \emph{연속}이란 열린 집합의 구조를 보존하며 뒤로 당기는 것입니다. $Z$ 공간의 '구멍(열린 집합)'을 $g$를 통해 당겨와도 $Y$에서 찢어지지 않고, 그것을 다시 $f$를 통해 당겨와도 $X$에서 찢어지지 않으므로, 결과적으로 한 번에 당겨오는 과정도 연속성을 유지하게 됩니다.}
+	주어진 위상 공간 $(X, \mathcal{T}_X)$, $(Y, \mathcal{T}_Y)$, $(Z, \mathcal{T}_Z)$에 대해, $(X, \mathcal{T}_X)$에서 $(Y, \mathcal{T}_Y)$로의 함수 $f$가 연속이며 $(Y, \mathcal{T}_Y)$에서 $(Z, \mathcal{T}_Z)$로의 함수 $g$가 연속일 때, 아래의 조건을 만족하는 합성 함수 $\circ$도 연속이다.
+	\begin{equation*}
+		g\circ f:x\in X\to g(f(x))\in Z
+	\end{equation*}
+\end{theorem}
+
+\begin{proof}
+	합성 함수 $h = g \circ f$가 연속임을 보이기 위해서는, $Z$의 임의의 열린 집합 $W$에 대하여 그 역상 $h^{-1}(W)$가 $X$에서 열린 집합임을 보이면 된다.
+	
+	$W$를 위상 공간 $(Z, \mathcal{T}_Z)$의 임의의 열린 집합이라고 하자 ($W \in \mathcal{T}_Z$).
+	
+	가정에 의해 함수 $g: Y \to Z$는 연속이다. 연속 함수의 정의\marginnote{정리 \ref{thm:contfunction}를 참고하세요. }에 따라, 열린 집합 $W$의 역상 $g^{-1}(W)$는 $Y$에서 열린 집합이다. 편의상 이 집합을 $V$라 하자.
+	\[
+	V = g^{-1}(W) \in \mathcal{T}_Y
+	\]
+	또한 가정에 의해 함수 $f: X \to Y$도 연속이다. 따라서 $Y$의 열린 집합 $V$의 역상 $f^{-1}(V)$는 $X$에서 열린 집합이다.
+	\[
+	f^{-1}(V) = f^{-1}(g^{-1}(W)) \in \mathcal{T}_X
+	\]
+	합성 함수의 역상은 각 함수의 역상을 순서대로 적용한 것과 같다.
+	\[
+	(g \circ f)^{-1}(W) = f^{-1}(g^{-1}(W))
+	\]
+	따라서 $(g \circ f)^{-1}(W)$는 $X$의 열린 집합이다. $Z$의 임의의 열린 집합의 역상이 $X$에서 열려 있으므로, 합성 함수 $g \circ f$는 연속이다.
+\end{proof}
+
+\begin{definition}[위상동형\mycmt{homeomorphism}]
+	주어진 두 위상 공간 $(X,\mathcal{T})$, $(Y,\mathcal{T})$에 대해 $f$가 $(X,\mathcal{T})$에서 $(Y,\mathcal{T})$로 가는 전단사 함수라고 하자. 만약 $f$와 $f^{-1}$가 연속이라면, $f$는 $X$와 $Y$ 사이의 위상동형이라고 하며, 두 위상 공간은 위상동형이라고 하고 아래와 같이 표기한다.
+	\[
+	(X,\mathcal{T})\approx (Y,\mathcal{T})
+	\]
+\end{definition}\index{위상동형}
+
+위상동형 공간의 중요한 성질은 그 공간들이 같은 위상적 성질을 가지고 있으며, 즉, 단지 같은 공간 위에서 다르게 표현되었을 뿐임을 의미합니다. 만약 $f$가 $(X,\mathcal{T})$와 $(Y,\mathcal{T})$ 사이의 위상동형이라면 $\mathcal{T}=f^{-1}(\mathcal{T})$이며 $\mathcal{T}=f(\mathcal{T})$입니다.
+
+\begin{definition}[덮개\mycmt{cover}]
+	위상공간 $(X,\mathcal{T})$ 안에서 집합 $A$의 덮개는 $A\subset\bigcup_\alpha U_\alpha$를 만족하는 집합들의 집합족 $\{U_\alpha\}$이다.
+\end{definition}\index{덮개}
+
+\begin{definition}[열린 덮개]
+	위상 공간 $(X,\mathcal{T})$ 안의 집합 $A$의 덮개 $\{U_\alpha\}$에 대해, 만약 모든 $U_\alpha$가 $(X,\mathcal{T})$에서 열려 있다면 이 덮개를 열린 덮개라고 한다.
+\end{definition}\index{열린 덮개}
+
+\begin{definition}[부분덮개\mycmt{subcover}]
+	\marginnote{비가 오는 날씨에 운동장 $X$가 젖지 않도록 우산 $U_\alpha$을 많이 펼쳐둔 상황을 떠올려봅시다. 이 때, 자세히 보니 필요 없는 우산들이 많아 겹치는 우산을 걷어내고 원래 우산의 부분집합들 $V_\alpha$만 남겨두되, 운동장은 여전히 젖지 않도록 한 상황이라고 합시다. 이 때 남아있는 우산들이 바로 부분덮개입니다.}
+	위상 공간 $(X,\mathcal{T})$ 안의 집합 $A$에 대해 집합족 $\{V_\alpha\}$이 $A$의 덮개 $\{U_\alpha\}$의 부분집합이면서 $X$의 덮개라면 $\{V_\alpha\}$를 부분덮개라고 한다.
+\end{definition}\index{부분덮개}
+
+\begin{definition}[컴팩트성\mycmt{compactness}]
+	위상 공간 $(X,\mathcal{T})$에 대해, 만약 이 위상 공간의 모든 열린 덮개가 유한한 부분덮개를 가지고 있다면 이 위상 공간은 컴팩트하다.
+\end{definition}\index{컴팩트성}
+
+컴팩트성은 위상수학은 물론이고 데이터 분석 관점에서도 대단히 중요합니다. 우리가 다루는 데이터 공간이 만약 임의의 열린 덮개에 대해 항상 유한한 부분덮개가 존재한다면, 즉 \emph{컴팩트}하다면, 우리는 무한히 많은 데이터를 전부 확인할 필요가 없습니다. 대신, 유한한 갯수의 샘플\mycmt{sample}만으로도 전체 공간의 특성을 파악할 수 있다는 수학적인 보증을 얻는 셈입니다.
+
+\section{거리 공간}
+거리 공간\mycmt{metric space}은 수학의 다양한 분야에서 중요하게 쓰이지만, 본 책에서는 거리 위상공간으로서 단체 복합체\mycmt{simplicial complex}라는 특별한 위상 공간을 소개하기 위해 사용될 예정입니다. 거리 공간은 집합에서 \emph{거리}를 정의하기 위해 거리 함수\mycmt{distance function}라는 개념을 연구하며 시작되었습니다. 또한, 거리를 통해 점과 집합의 \emph{가까움}이라는 개념에 대해서도 정의할 수 있게 되었습니다.
+
+\begin{definition}[거리 함수]
+	집합 $E$와 함수 $d:E\times E\to \mathbb{R}$이 주어졌을 때, 아래의 공리들을 만족하면 $d$를 $E$ 상의 거리라고 한다.
+	\begin{align}
+		& \forall (x,y)\in E\times E,\ d(x,y)\geq0\nonumber\\
+		&\forall (x,y)\in E\times E,\ d(x,y)=0\ \Leftrightarrow\ x=y\label{eq:distfunc2}\\
+		&\forall (x,y)\in E\times E,\ d(x,y)=d(y,x)\label{eq:distfunc3}\\
+		&\forall(x,y,z)\in E\times E\times E,\ d(x,y)\leq d(x,z)+d(z,y)\marginnote{삼각 부등식\mycmt{triangular inequality}}\nonumber
+	\end{align}
+\end{definition}\index{거리 함수}
+
+\begin{definition}[거리 공간]
+	거리 공간은 집합 $E$와 $E$에 대해 정의된 거리 함수 $d$의 쌍 $(E,d)$이다.
+\end{definition}\index{거리 공간}
+
+만약 거리 함수의 공리 중 식 (\ref{eq:distfunc2})을 따르지 않는 함수는 유사 거리 함수\mycmt{pseudodistance function}라고 하며, 유사 거리 함수로 구성된 공간을 유사 거리 공간\mycmt{pseudometric space}이라고 합니다. 또한, 거리 함수의 공리 중 식 (\ref{eq:distfunc3})을 따르지 않는 함수는 준거리 함수\mycmt{quasidistance function}라고 하며, 준거리 함수로 구성된 공간을 준거리 공간\mycmt{quasimetric space}이라고 합니다.
+
+\subsection{거리 공간의 위상}
+이 파트에서는 위상 공간ㅇ; 자연스럽게 거리 공간으로부터 유도될 수 있음을 확인합니다.
+
+\begin{definition}[열린 공\mycmt{open ball}]
+	거리 공간 $(E,d)$에 대해 $x\in E$가 주어졌다고 하자. 이 때, $x$를 주변으로 반지름\mycmt{radius}이 $\epsilon$인 열린 공 $B_\epsilon(x)$은 아래와 같이 정의된다.
+	\begin{equation*}
+		B_\epsilon(x)=\{y\in E|d(x,y)<\epsilon\}
+	\end{equation*}\index{열린 공}
+	
+	$E$ 위의 열린 집합 $O$의 위상은 아래와 같이 정의된다.
+	\begin{equation}
+		\mathcal{T}=\{O\in E | \forall x\in O,\ \exists \epsilon>0,\ B_\epsilon(x)\subset O\}\label{eq:openball}
+	\end{equation}
+\end{definition}
+
+위상의 정의들\sidenote{정의 \ref{def:topoaxioms}}은 다음과 같이 직관적으로 성립합니다.
+\begin{enumerate}
+	\item $\emptyset$이 포함됨은 자명하며, 전체집합 $E$의 경우에도 식 ($\ref{eq:openball}$)에 따라 $\mathcal{T}$에 속해 있습니다.
+	\item 임의의 열린 집합 $O_\alpha\in\mathcal{T}$들의 합집합 $U=\bigcup_\alpha O_\alpha$에 대해 식 ($\ref{eq:openball}$)에 따라 임의의 $x$를 포함하는 $O_\alpha\subset U$가 존재합니다. 또한, 당연히 $B_\epsilon(x)\subset O$가 되어 닫혀 있습니다.
+	\item 유한한 열린 집합$O_\alpha\in\mathcal{T}$들의 교집합 $V=\bigcap_\alpha O_\alpha$에 대해, 임의의 $x\in V$는 모든 열린 집합들에 대해 존재합니다. 각 열린 집합에서 $x$의 열린 공들 중 가장 작은 반지름으로 만들어진 열린 공을 선택하면 이 열린 공은 열린 집합에 포함되므로 닫혀 있습니다.
+\end{enumerate}
+
+\begin{theorem}
+	거리 공간 $(X,d)$에서 아래 공리들이 만족된다.
+	\begin{enumerate}
+		\item $X$와 $\emptyset$은 열려 있다.
+		\item 열린 집합들의 합집합은 열려 있다.
+		\item 열린 집합들의 유한한 교집합은 열려 있다.
+	\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+	거리 공간 $(X, d)$에서 부분집합 $U \subseteq X$가 열려 있다는 것의 정의는 다음과 같다.
+	\[
+	\forall x \in U, \exists \epsilon > 0 : B_\epsilon(x) \subseteq U
+	\]
+	이 정의를 이용하여 세 가지 공리를 증명한다.
+	
+	{\textit{1. $X$와 $\emptyset$은 열려 있다.}}
+	
+	$\emptyset$이 속해 있음은 자명하다. 임의의 $x \in X$에 대하여, 임의의 양수 $\epsilon > 0$을 선택하자. 열린 공의 정의에 의해 $B_\epsilon(x) = \{y \in X \mid d(x, y) < \epsilon\}$은 당연히 $X$의 부분집합이다. 따라서 $X$는 열린 집합이다.
+	
+	{\textit{2. 열린 집합들의 합집합은 열려 있다.}}
+	
+	$\{U_\alpha\}_{\alpha \in A}$를 열린 집합들의 집합족이라 하고, $\mathcal{U} = \bigcup_{\alpha \in A} U_\alpha$라고 하자. 임의의 $x \in \mathcal{U}$를 선택하면, 합집합의 정의에 의해 $x \in U_{\alpha_0}$를 만족하는 어떤 인덱스 $\alpha_0 \in A$가 존재한다. 
+	
+	$U_{\alpha_0}$는 열린 집합이므로, 정의에 의해 $B_\epsilon(x) \subseteq U_{\alpha_0}$를 만족하는 $\epsilon > 0$이 존재한다. 이때 $U_{\alpha_0} \subseteq \mathcal{U}$이므로, 당연히 $B_\epsilon(x) \subseteq U$가 성립한다. 따라서 $\mathcal{U}$는 열린 집합이다.
+	
+	{\textit{3. 열린 집합들의 유한한 교집합은 열려 있다.}}
+	\marginnote{유한 교집합이 아닌 무한 교집합의 경우 $\epsilon$의 최솟값이 $0$이 되어 열린 공을 정의하지 못할 수 있습니다. 즉, 무한 교집합은 닫혀 있을 수 있습니다.}
+	
+	$U_1, U_2, \dots, U_n$을 유한개의 열린 집합들이라 하고, $V = \bigcap_{i=1}^{n} U_i$라고 하자. 임의의 $x \in V$를 선택하면, 모든 $i=1, \dots, n$에 대하여 $x \in U_i$이다. 
+	
+	각 $U_i$가 열린 집합이므로, 각 $i$마다 $B_{\epsilon_i}(x) \subseteq U_i$를 만족하는 $\epsilon_i > 0$이 존재한다. 이제 $\epsilon = \min(\epsilon_1, \epsilon_2, \dots, \epsilon_n)$이라고 하자. 유한개의 양수 중 최솟값이므로 $\epsilon > 0$이다. 모든 $i$에 대해 $\epsilon \le \epsilon_i$이므로, $B_\epsilon(x) \subseteq B_{\epsilon_i}(x) \subseteq U_i$가 성립한다. 
+	
+	따라서 $B_\epsilon(x)$는 모든 $U_i$에 포함되므로, 그들의 교집합인 $V$에도 포함된다 ($B_\epsilon(x) \subseteq V$). 그러므로 유한 교집합 $V$는 열린 집합이다.
+\end{proof}
+
+\vfill
+
+\begin{marginfigure}[.4cm]
+	\includegraphics{CH08_03.jpeg}
+	\caption[모리스 프레셰]{모리스 프레셰}
+\end{marginfigure}
+
+\begin{kaobox}[title=추상적인 공간]
+	우리는 \emph{거리}라고 하면 흔히 자를 대고 잰 길이를 떠올립니다. 하지만 1906년, 프랑스의 수학자 모리스 프레셰\mycmt{Maurice Fr\'{e}chet}는 자신의 박사 학위 논문에서 다음과 같은 제안을 합니다.
+	
+	\textit{“3가지 규칙만 지킨다면, 그 무엇이든 거리가 될 수 있다.”}
+	\begin{enumerate}
+		\item $d(x, y) \ge 0$ \emph{거리는 0보다 작을 수 없다.}
+		\item $d(x, y) = d(y, x)$ \emph{가는 길과 오는 길은 같다.}
+		\item $d(x, z) \le d(x, y) + d(y, z)$ \emph{지름길보다 돌아가는 길이 짧을 순 없다.}
+	\end{enumerate}
+	그가 제안한 이 추상적인 공간\mycmt{espace m\'{e}trique} 덕분에 우리는 비로소 3차원 공간을 벗어나, 함수나 데이터의 공간에서도 거리를 잴 수 있게 되었습니다. 우리가 딥러닝에서 손실 함수\mycmt{loss function}를 정의할 때마다, 사실은 프레셰의 규칙을 사용하는 셈입니다.
+\end{kaobox}
+
+\clearpage
+
+\section{아핀 공간}
+기하적인 관점에서 단체 복합체를 설명하기 전에, 보다 확실한 서술을 위해 아핀 공간\mycmt{affine space}에 대해 먼저 짚고 넘어가겠습니다.
+
+\subsection{아핀 벡터 공간 $\mathcal{A}$}
+물리학자 존 바에즈\mycmt{John Baez}에 따르면 ``\emph{아핀 공간은 벡터 공간에서 어느 점이 원점인지를 잊어버렸을 때 남게 되는 것입니다\sidenote{일반적으로 우리가 생각하는 벡터 공간은 원점 $\mathbf{0}$을 중심으로 펼쳐진 공간입니다. 하지만 아핀 공간에서는 원점과 같은 절대적인 중심은 사라지며, 위치 벡터를 정의할 수 없으므로 점 $A$와 점 $B$를 더하는 것은 무의미해집니다. 하지만, 점 $A$에서 점 $B$를 빼는 것은 여전히 벡터로 정의할 수 있습니다.}.}''
+
+\begin{marginfigure}
+	\includegraphics{CH08_04.pdf}
+	\caption[2차원 벡터 공간과 아핀 공간]{2차원 벡터 공간($P_1$)과 아핀 공간($P_2$). 아핀 공간에는 분간할 수 있는 원점이 없다.}
+\end{marginfigure}
+
+\begin{definition}[벡터 공간]
+	체 $\mathcal{F}$가 주어졌을 때, 만약 집합 $V$와 $M$이 위상동형이며 아래의 조건을 만족하면 순서쌍 $(V,+,M)$을 $\mathcal{F}$의 벡터 공간이라고 한다.
+	\begin{enumerate}
+		\item $(V,+)$는 아벨 군이다.
+		\item $M:\mathcal{F}\to\operatorname{Hom}(V)$, 즉 $M$은 스칼라곱\mycmt{scalar multiplication}\textsuperscript{, }\footnote{스칼라곱은 벡터의 방향을 바꾸지 않는, 벡터와 상수의 곱을 의미한다.}을 통해 $\mathcal{F}\times V$에서 $V$로 가는 함수이다.
+	\end{enumerate}
+	$V$의 원소는 벡터이며 $\mathcal{F}$의 원소는 스칼라이다.
+\end{definition}\index{벡터 공간}
+
+\begin{definition}[아핀 결합\mycmt{affine combination}]
+	$S=\{p_0,p_1,...,p_k\}$가 체 $\mathcal{F}$의 부분집합일 때, $S$의 선형 결합\mycmt{linear combination}과 계수 $\lambda_i$는 다음과 같이 정의된다.
+	\begin{equation*}
+		\sum_{i=0}^{k}\lambda_i p_i,\ \lambda_i\in\mathbb{R}
+	\end{equation*}
+	아핀 결합은 계수의 합이 $1$이 되는 선형 결합으로, 아래와 같의 정의된다.
+	\begin{equation*}
+		\sum_{i=0}^{k}\lambda_i p_i,\ \sum_{i=0}^{k}\lambda_i=1,\ \lambda_i\in\mathbb{R}
+	\end{equation*}
+\end{definition}\index{아핀 결합}
+
+아핀 결합은 단지 벡터 공간에 아핀 결합만을 추가하여, 아핀 공간이라고 불리는 선형 부분공간을 유도합니다. 벡터 공간과 아핀 자가동형\mycmt{automorphism}\textsuperscript{, }\sidenote{자가동형은 어떤 집합이 자기 자신으로의 선형 결합을 적용하는 것을 의미합니다.}은 아핀 군\mycmt{affine group}이라고 불리는 군을 유도합니다.
+\index{자가동형}\index{아핀 군}
+
+\clearpage
+
+\section{단체 복합체}
+
+\subsection{기하적 단체 복합체}
+\label{subsec:geosimpcomplex}
+
+\subsection{방향성 단체 복합체}
+
+\subsection{비방향성 단체 복합체}
+
+\subsection{추상 단체 복합체}
+
+\section{호몰로지}
+
+\subsection{방향성 단체 복합체의 호몰로지}
+
+\subsection{비방향성 단체 복합체의 호몰로지}
+
+\subsection{추상 단체 복합체의 호몰로지}
