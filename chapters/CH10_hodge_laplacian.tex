@@ -1,15 +1,379 @@
+% =====================================================================
+% CH10_hodge_laplacian.tex  (본문 초안, 2026-12-13)
+% 기준: 저장소 main(0587d18)의 chapters/CH10_hodge_laplacian.tex (16장 구조의 뼈대)
+% - 뼈대의 절·소절 제목과 순서는 그대로 두고 본문을 채웠습니다.
+% - 3장의 작은 그래프에 삼각형 [1,2,3]을 채운 복합체를 이 장 전체의 예제로 씁니다.
+%   호지 분해, 고윳값, 확산 결과는 이 장의 코드로 계산해 확인했습니다.
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
+\setchapterstyle{kao}
+% 긴 영어 병기와 수식 때문에 줄이 넘치지 않도록 이 장에서만 줄 간격 여유를 조금 둡니다.
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{1.5em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{호지 라플라시안과 위상 신호 처리}
 \labch{hodge}
 
-% TODO(본문): 그래프 라플라시안의 고차 일반화, 호지 분해(헬름홀츠 분해의 이산판), 단체 위의 필터와 스펙트럼
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}그}{래프} 라플라시안은 이 책의 앞부분을 이끌어 온 연산자입니다. 3장에서는 라플라시안의 이차 형식이 노드 위의 신호가 얼마나 울퉁불퉁한지를 잰다는 것을 보았고, 4장에서는 그 고유벡터를 주파수로 삼아 그래프 위의 컨볼루션을 정의했으며, 6장에서는 라플라시안으로 오버스무딩을 설명했습니다. 그런데 이 모든 이야기는 신호가 노드 위에 놓여 있다는 가정에서 출발했습니다.
+
+현실의 많은 데이터는 엣지 위에 놓여 있습니다. 도로를 따라 흐르는 교통량, 송전선을 지나는 전력, 계좌 사이를 오가는 돈, 바다의 해류를 따라 떠다니는 부표의 궤적이 모두 그렇습니다. 이런 데이터는 `어디에 얼마나 있는가'가 아니라 `어디에서 어디로 얼마나 흐르는가'를 말해 줍니다. 이 장에서는 3장의 그래프 라플라시안을 엣지와 고차원 단체 위의 신호로 넓힌 호지 라플라시안\mycmt{Hodge Laplacian}을 소개합니다. 호지 라플라시안은 흐름을 서로 직교하는 세 성분으로 나누는 호지 분해를 낳고, 그중 한 성분은 8장의 호몰로지가 센 구멍과 정확히 일치합니다. 3부에서 쌓은 위상수학과 2부의 신호 처리가 이 장에서 만납니다.
+\index{호지 라플라시안}
 
 \section{그래프 라플라시안에서 호지 라플라시안으로}
+\labsec{hodge-laplacian}
+3장의 식 \eqref{eq:laplacian-incidence}를 다시 봅시다. 근접 행렬 $\mathbf{B}$에 대해 그래프 라플라시안은 $\mathbf{L}=\mathbf{B}\mathbf{B}^\top$이었고, $\mathbf{B}^\top\mathbf{x}$는 각 엣지에서 양 끝 노드의 값의 차이, 즉 기울기였습니다. 8장에서는 이 $\mathbf{B}$가 경계 연산자 $\partial_1$을 행렬로 쓴 $\mathbf{B}_1$이고, 엣지와 삼각형 사이에도 경계 행렬 $\mathbf{B}_2$가 있다는 것을 보았습니다. 이 두 행렬이 엣지 위의 신호에 어떻게 작용하는지부터 살펴봅시다.
+
+방향성 단체 복합체 $K$의 $k$-단체가 $n_k$개 있을 때, 실수 계수의 $k$-사슬, 즉 $\mathbf{x}\in\mathbb{R}^{n_k}$를 $k$-단체 위의 신호\mycmt{simplicial signal}라고 부르겠습니다. 특히 엣지 위의 신호 $\mathbf{f}\in\mathbb{R}^{n_1}$은 흐름\mycmt{flow}으로 읽습니다. 엣지 $e=[u,v]$에서 $f_e>0$이면 $u$에서 $v$로 $f_e$만큼 흐르고, $f_e<0$이면 반대 방향으로 $|f_e|$만큼 흐른다는 뜻입니다. 엣지의 방향은 흐름의 부호를 읽기 위한 약속일 뿐이며, 실제 흐름은 어느 쪽으로든 갈 수 있습니다.
+\index{흐름}
+
+\begin{figure}[htb]
+	\centering
+\begin{tikzpicture}[scale=1.0, >=latex, v/.style={circle, draw=prismB, fill=white, inner sep=1.5pt, font=\scriptsize}]
+\fill[prismY!60] (0,0)--(1.4,0.8)--(1.4,-0.8)--cycle;
+\node[v] (1) at (0, 0) {1};
+\node[v] (2) at (1.4, 0.8) {2};
+\node[v] (3) at (1.4, -0.8) {3};
+\node[v] (4) at (2.8, 0) {4};
+\node[v] (5) at (4.2, 0) {5};
+\draw[->, line width=.8pt] (1)--(2) node[midway, above left, font=\scriptsize, inner sep=1pt] {$e_1$};
+\draw[->, line width=.8pt] (1)--(3) node[midway, below left, font=\scriptsize, inner sep=1pt] {$e_2$};
+\draw[->, line width=.8pt] (2)--(3) node[midway, left, font=\scriptsize, inner sep=1pt] {$e_3$};
+\draw[->, line width=.8pt] (2)--(4) node[midway, above right, font=\scriptsize, inner sep=1pt] {$e_4$};
+\draw[->, line width=.8pt] (3)--(4) node[midway, below right, font=\scriptsize, inner sep=1pt] {$e_5$};
+\draw[->, line width=.8pt] (4)--(5) node[midway, above, font=\scriptsize, inner sep=1pt] {$e_6$};
+\draw[prismR, ->] (1.10,0) arc (0:-300:0.17);
+\end{tikzpicture}
+	\caption[이 장의 예제 복합체]{3장 \reffig{toy-graph}의 그래프에 삼각형 $[1,2,3]$을 채운 단체 복합체. 엣지는 번호가 작은 노드에서 큰 노드로 방향을 정했고, 빨간 화살표는 삼각형의 방향입니다. 삼각형 $\{2,3,4\}$는 채우지 않았으므로 구멍으로 남습니다.}
+	\labfig{hodge-toy}
+\end{figure}
+
+이 장에서는 \reffig{hodge-toy}의 복합체를 계속 예제로 씁니다. 노드 $5$개, 엣지 $6$개, 삼각형 $1$개이고, 8장의 방법으로 계산하면 $\beta_0=1$, $\beta_1=1$, $\beta_2=0$입니다. 엣지 $e_1,\ldots,e_6$을 $[1,2]$, $[1,3]$, $[2,3]$, $[2,4]$, $[3,4]$, $[4,5]$로 두면 경계 행렬은
+\begin{equation*}
+	\mathbf{B}_1=\begin{bmatrix}
+		-1&-1&0&0&0&0\\
+		1&0&-1&-1&0&0\\
+		0&1&1&0&-1&0\\
+		0&0&0&1&1&-1\\
+		0&0&0&0&0&1
+	\end{bmatrix},\qquad
+	\mathbf{B}_2=\begin{bmatrix}1\\-1\\1\\0\\0\\0\end{bmatrix}
+\end{equation*}
+입니다. $\mathbf{B}_2$는 $\partial_2[1,2,3]=[2,3]-[1,3]+[1,2]$를 옮긴 것이고, $\mathbf{B}_1\mathbf{B}_2=\mathbf{0}$임을 쉽게 확인할 수 있습니다.
+
+이제 네 가지 연산을 흐름의 언어로 읽어 봅시다.
+\begin{itemize}
+	\item $\mathbf{B}_1^\top\mathbf{p}$: 노드 위의 신호 $\mathbf{p}$를 퍼텐셜로 보고, 각 엣지에 양 끝의 퍼텐셜 차이 $p_v-p_u$만큼의 흐름을 만듭니다. 3장에서 본 기울기\mycmt{gradient}입니다.
+	\item $\mathbf{B}_1\mathbf{f}$: 노드 $v$의 값은 $v$로 들어오는 흐름에서 $v$를 떠나는 흐름을 뺀 것, 즉 순유입량입니다. 해석학의 발산\mycmt{divergence}은 나가는 양을 재므로 부호가 반대여서, $-\mathbf{B}_1\mathbf{f}$가 발산에 해당합니다.
+	\item $\mathbf{B}_2^\top\mathbf{f}$: 삼각형마다 그 둘레를 방향을 따라 한 바퀴 돌며 흐름을 더한 값, 즉 순환량\mycmt{circulation}입니다. 삼각형 하나 크기에서 흐름이 얼마나 소용돌이치는지를 재므로 회전\mycmt{curl}이라고 부릅니다.
+	\item $\mathbf{B}_2\mathbf{r}$: 삼각형마다 주어진 값 $r_t$만큼 그 둘레를 따라 도는 흐름을 만듭니다.
+\end{itemize}
+\index{기울기}\index{발산}\index{회전}
+
+예를 들어 흐름 $\mathbf{f}=(3,0,0,5,-2,1)^\top$의 순유입량과 순환량은
+\begin{equation*}
+	\mathbf{B}_1\mathbf{f}=(-3,-2,2,2,1)^\top,\qquad\mathbf{B}_2^\top\mathbf{f}=3-0+0=3
+\end{equation*}
+입니다. 노드 $1$과 $2$에서는 흐름이 빠져나가 나머지 노드로 모여들고, 삼각형 둘레로는 $3$만큼 소용돌이칩니다. 경계의 경계가 $0$이라는 8장의 보조정리 \ref{thm:boundary-boundary}는 이 언어로 두 가지 사실이 됩니다. $\mathbf{B}_2^\top\mathbf{B}_1^\top=\mathbf{0}$이므로 기울기 흐름은 회전이 없고, $\mathbf{B}_1\mathbf{B}_2=\mathbf{0}$이므로 회전 흐름은 어떤 노드에서도 쌓이지 않습니다. 퍼텐셜의 차이를 삼각형 둘레를 따라 더하면 제자리로 돌아오고, 삼각형을 도는 흐름은 들어온 만큼 나가기 때문입니다.
+
+3장의 마지막에서 예고했듯이, 엣지 위의 흐름에는 두 가지 왕복 여행이 있습니다. 노드로 내려갔다가 돌아오는 $\mathbf{B}_1^\top\mathbf{B}_1$과, 삼각형으로 올라갔다가 돌아오는 $\mathbf{B}_2\mathbf{B}_2^\top$입니다. 이 둘을 더한 것이 호지 라플라시안입니다.
+
+\begin{definition}[호지 라플라시안\mycmt{Hodge Laplacian}]
+	방향성 단체 복합체 $K$의 경계 행렬 $\mathbf{B}_k$에 대해, $k$차 호지 라플라시안은
+	\begin{equation}
+		\mathbf{L}_k=\underbrace{\mathbf{B}_k^\top\mathbf{B}_k}_{\mathbf{L}_k^{\downarrow}}+\underbrace{\mathbf{B}_{k+1}\mathbf{B}_{k+1}^\top}_{\mathbf{L}_k^{\uparrow}}
+		\labeq{hodge-laplacian}
+	\end{equation}
+	로 정의되는 $n_k\times n_k$ 행렬이다\cite{lim2020hodge,schaub2021signal}. $\mathbf{L}_k^{\downarrow}$를 아래 라플라시안\mycmt{down Laplacian}, $\mathbf{L}_k^{\uparrow}$를 위 라플라시안\mycmt{up Laplacian}이라 한다\cite{barbarossa2020topological}. 여기서 $\mathbf{B}_0=\mathbf{0}$이고, $K$에 $(k+1)$-단체가 없으면 $\mathbf{B}_{k+1}=\mathbf{0}$으로 둔다.
+\end{definition}
+\index{호지 라플라시안}\index{아래 라플라시안}\index{위 라플라시안}
+
+$k=0$이면 $\mathbf{L}_0=\mathbf{B}_1\mathbf{B}_1^\top$이므로 3장의 그래프 라플라시안 그대로입니다. 그래프 라플라시안은 호지 라플라시안의 가장 낮은 차원의 경우였던 것입니다. 이 장에서 주로 다룰 $k=1$의 경우를 예제 복합체에서 계산하면
+\begin{equation*}
+	\mathbf{L}_1=\begin{bmatrix}
+		3&0&0&-1&0&0\\
+		0&3&0&0&-1&0\\
+		0&0&3&1&-1&0\\
+		-1&0&1&2&1&-1\\
+		0&-1&-1&1&2&-1\\
+		0&0&0&-1&-1&2
+	\end{bmatrix}
+\end{equation*}
+입니다. 비대각 성분은 두 엣지가 노드나 삼각형을 공유할 때에만 $0$이 아닙니다. 아래 라플라시안은 노드를 공유하는 엣지들을, 위 라플라시안은 삼각형을 공유하는 엣지들을 잇습니다. 예를 들어 $e_1=[1,2]$와 $e_2=[1,3]$은 노드 $1$을 공유하지만 같은 삼각형에도 속하므로, 두 기여가 상쇄되어 $(\mathbf{L}_1)_{12}=0$이 되었습니다.\sidenote{아래 라플라시안에서는 두 엣지가 공유한 노드를 같은 쪽 끝으로 가지면 $+1$, 반대쪽 끝으로 가지면 $-1$이 더해집니다. $e_1$과 $e_2$는 노드 $1$을 둘 다 출발점으로 가지므로 $+1$이고, 삼각형 $[1,2,3]$의 둘레에서는 서로 반대 부호이므로 위 라플라시안에서 $-1$이 더해집니다.} 엣지의 방향을 바꾸면 행렬의 몇몇 부호가 바뀌지만, 고윳값과 아래에서 볼 성질들은 바뀌지 않습니다.
+
+그래프 라플라시안의 이차 형식이 디리클레 에너지였던 것처럼, 호지 라플라시안의 이차 형식도 뜻이 분명합니다.
+\begin{equation}
+	\mathbf{f}^\top\mathbf{L}_1\mathbf{f}=\|\mathbf{B}_1\mathbf{f}\|^2+\|\mathbf{B}_2^\top\mathbf{f}\|^2
+	\labeq{hodge-energy}
+\end{equation}
+첫째 항은 노드마다 흐름이 얼마나 쌓이거나 빠져나가는지를, 둘째 항은 삼각형마다 흐름이 얼마나 소용돌이치는지를 잽니다. 앞의 흐름 $\mathbf{f}$에서는 $22+9=31$입니다. 이 값은 $0$ 이상이므로 $\mathbf{L}_k$는 대칭인 양의 준정부호 행렬이고, 2장의 스펙트럼 정리를 그대로 쓸 수 있습니다.\sidenote{3장의 정규화된 라플라시안처럼, 무작위 걷기와 연결되는 정규화된 호지 라플라시안도 정의할 수 있습니다\cite{schaub2020random}.} 그렇다면 에너지가 $0$인 흐름, 즉 $\mathbf{L}_1\mathbf{f}=\mathbf{0}$인 흐름은 무엇일까요? 식 \eqref{eq:hodge-energy}에 의해 그런 흐름은 어떤 노드에서도 쌓이지 않고 어떤 삼각형에서도 소용돌이치지 않습니다. 이런 흐름을 조화 흐름\mycmt{harmonic flow}이라고 하며, 다음 절에서 이것이 구멍을 따라 도는 흐름이라는 것을 보게 됩니다.
+\index{조화 흐름}
 
 \section{호지 분해}
+\labsec{hodge-decomposition}
+아무 흐름이나 하나 주어졌을 때, 그중 얼마가 퍼텐셜 차이로 생긴 흐름이고 얼마가 소용돌이인지를 나눌 수 있을까요? 호지 분해는 이 질문에 깔끔하게 답합니다.
+
+\begin{theorem}[호지 분해\mycmt{Hodge decomposition}]
+	\labthm{hodge-decomposition}
+	방향성 단체 복합체 $K$와 $k\geq0$에 대해 $k$-단체 위의 신호 공간은 서로 직교하는 세 부분 공간의 직합으로 분해된다.
+	\begin{equation}
+		\mathbb{R}^{n_k}=\operatorname{im}\mathbf{B}_k^\top\oplus\operatorname{im}\mathbf{B}_{k+1}\oplus\ker\mathbf{L}_k
+		\labeq{hodge-decomposition}
+	\end{equation}
+	또한 $\ker\mathbf{L}_k=\ker\mathbf{B}_k\cap\ker\mathbf{B}_{k+1}^\top$이다\cite{lim2020hodge}.
+\end{theorem}\index{호지 분해}
+
+\begin{proof}
+	$\mathbf{L}_k$의 이차 형식은 $\|\mathbf{B}_k\mathbf{x}\|^2+\|\mathbf{B}_{k+1}^\top\mathbf{x}\|^2$이므로, $\mathbf{L}_k\mathbf{x}=\mathbf{0}$이면 $\mathbf{B}_k\mathbf{x}=\mathbf{0}$이고 $\mathbf{B}_{k+1}^\top\mathbf{x}=\mathbf{0}$이다. 반대 방향은 정의에서 바로 나온다. 다음으로 $\mathbf{x}=\mathbf{B}_k^\top\mathbf{a}$와 $\mathbf{y}=\mathbf{B}_{k+1}\mathbf{b}$에 대해 $\mathbf{x}^\top\mathbf{y}=\mathbf{a}^\top\mathbf{B}_k\mathbf{B}_{k+1}\mathbf{b}=0$이므로 처음 두 부분 공간은 직교한다. 마지막으로 어떤 벡터가 두 부분 공간에 모두 직교하려면 모든 $\mathbf{a}$에 대해 $(\mathbf{B}_k^\top\mathbf{a})^\top\mathbf{z}=\mathbf{a}^\top\mathbf{B}_k\mathbf{z}=0$, 모든 $\mathbf{b}$에 대해 $\mathbf{b}^\top\mathbf{B}_{k+1}^\top\mathbf{z}=0$이어야 하므로, 그 직교 여공간은 $\ker\mathbf{B}_k\cap\ker\mathbf{B}_{k+1}^\top=\ker\mathbf{L}_k$이다.
+\end{proof}
+
 \subsection{기울기, 회전, 조화 성분}
+\labsec{gradient-curl-harmonic}
+$k=1$일 때 정리 \ref{thm:hodge-decomposition}은 모든 흐름 $\mathbf{f}$가
+\begin{equation}
+	\mathbf{f}=\mathbf{B}_1^\top\mathbf{p}+\mathbf{B}_2\mathbf{r}+\mathbf{h},\qquad\mathbf{L}_1\mathbf{h}=\mathbf{0}
+	\labeq{hodge-flow}
+\end{equation}
+로 유일하게 나뉜다는 뜻입니다. 세 성분을 각각 기울기 성분, 회전 성분, 조화 성분이라고 부릅니다.
+\begin{itemize}
+	\item 기울기 성분 $\mathbf{B}_1^\top\mathbf{p}$는 노드의 퍼텐셜 차이로 생긴 흐름입니다. 어떤 순환을 따라 더해도 $0$이므로 소용돌이가 없고, 높은 곳에서 낮은 곳으로 물이 흐르듯 한쪽으로 흘러갑니다.
+	\item 회전 성분 $\mathbf{B}_2\mathbf{r}$는 채워진 삼각형의 둘레를 도는 흐름들의 합입니다. 어떤 노드에서도 쌓이지 않고 국소적으로 맴돕니다.
+	\item 조화 성분 $\mathbf{h}$는 쌓이지도 않고 채워진 삼각형에서 소용돌이치지도 않는 흐름입니다. 이런 흐름이 계속 돌 수 있는 곳은 채워지지 않은 구멍의 둘레뿐입니다.
+\end{itemize}
+
+\begin{figure*}[htb]
+	\centering
+\begin{tikzpicture}[scale=0.6, >=latex]
+\fill[prismY!60] (0,0)--(1.4,0.8)--(1.4,-0.8)--cycle;
+\draw[black, line width=.9pt, ->] (0, 0)--(1.4, 0.8) node[midway, above left, font=\scriptsize, inner sep=1pt, text=black] {3};
+\draw[gray!60, dashed] (0, 0)--(1.4, -0.8);
+\draw[gray!60, dashed] (1.4, 0.8)--(1.4, -0.8);
+\draw[black, line width=.9pt, ->] (1.4, 0.8)--(2.8, 0) node[midway, above right, font=\scriptsize, inner sep=1pt, text=black] {5};
+\draw[black, line width=.9pt, ->] (2.8, 0)--(1.4, -0.8) node[midway, below right, font=\scriptsize, inner sep=1pt, text=black] {2};
+\draw[black, line width=.9pt, ->] (2.8, 0)--(4.2, 0) node[midway, above, font=\scriptsize, inner sep=1pt, text=black] {1};
+\fill (0, 0) circle (1.5pt);
+\fill (1.4, 0.8) circle (1.5pt);
+\fill (1.4, -0.8) circle (1.5pt);
+\fill (2.8, 0) circle (1.5pt);
+\fill (4.2, 0) circle (1.5pt);
+\node[font=\small] at (2.1,-1.55) {$\mathbf{f}$};
+\end{tikzpicture}
+\raisebox{0.9cm}{$=$}
+\begin{tikzpicture}[scale=0.6, >=latex]
+\fill[prismY!60] (0,0)--(1.4,0.8)--(1.4,-0.8)--cycle;
+\draw[prismB, line width=.9pt, ->] (0, 0)--(1.4, 0.8) node[midway, above left, font=\scriptsize, inner sep=1pt, text=black] {1};
+\draw[prismB, line width=.9pt, ->] (0, 0)--(1.4, -0.8) node[midway, below left, font=\scriptsize, inner sep=1pt, text=black] {2};
+\draw[prismB, line width=.9pt, ->] (1.4, 0.8)--(1.4, -0.8) node[midway, left, font=\scriptsize, inner sep=1pt, text=black] {1};
+\draw[prismB, line width=.9pt, ->] (1.4, 0.8)--(2.8, 0) node[midway, above right, font=\scriptsize, inner sep=1pt, text=black] {2};
+\draw[prismB, line width=.9pt, ->] (1.4, -0.8)--(2.8, 0) node[midway, below right, font=\scriptsize, inner sep=1pt, text=black] {1};
+\draw[prismB, line width=.9pt, ->] (2.8, 0)--(4.2, 0) node[midway, above, font=\scriptsize, inner sep=1pt, text=black] {1};
+\fill (0, 0) circle (1.5pt);
+\fill (1.4, 0.8) circle (1.5pt);
+\fill (1.4, -0.8) circle (1.5pt);
+\fill (2.8, 0) circle (1.5pt);
+\fill (4.2, 0) circle (1.5pt);
+\node[font=\small] at (2.1,-1.55) {기울기 $\mathbf{B}_1^\top\mathbf{p}$};
+\end{tikzpicture}
+\raisebox{0.9cm}{$+$}
+\begin{tikzpicture}[scale=0.6, >=latex]
+\fill[prismY!60] (0,0)--(1.4,0.8)--(1.4,-0.8)--cycle;
+\draw[prismR, line width=.9pt, ->] (0, 0)--(1.4, 0.8) node[midway, above left, font=\scriptsize, inner sep=1pt, text=black] {1};
+\draw[prismR, line width=.9pt, ->] (1.4, -0.8)--(0, 0) node[midway, below left, font=\scriptsize, inner sep=1pt, text=black] {1};
+\draw[prismR, line width=.9pt, ->] (1.4, 0.8)--(1.4, -0.8) node[midway, left, font=\scriptsize, inner sep=1pt, text=black] {1};
+\draw[gray!60, dashed] (1.4, 0.8)--(2.8, 0);
+\draw[gray!60, dashed] (1.4, -0.8)--(2.8, 0);
+\draw[gray!60, dashed] (2.8, 0)--(4.2, 0);
+\fill (0, 0) circle (1.5pt);
+\fill (1.4, 0.8) circle (1.5pt);
+\fill (1.4, -0.8) circle (1.5pt);
+\fill (2.8, 0) circle (1.5pt);
+\fill (4.2, 0) circle (1.5pt);
+\node[font=\small] at (2.1,-1.55) {회전 $\mathbf{B}_2\mathbf{r}$};
+\end{tikzpicture}
+\raisebox{0.9cm}{$+$}
+\begin{tikzpicture}[scale=0.6, >=latex]
+\fill[prismY!60] (0,0)--(1.4,0.8)--(1.4,-0.8)--cycle;
+\draw[prismG, line width=.9pt, ->] (0, 0)--(1.4, 0.8) node[midway, above left, font=\scriptsize, inner sep=1pt, text=black] {1};
+\draw[prismG, line width=.9pt, ->] (1.4, -0.8)--(0, 0) node[midway, below left, font=\scriptsize, inner sep=1pt, text=black] {1};
+\draw[prismG, line width=.9pt, ->] (1.4, -0.8)--(1.4, 0.8) node[midway, left, font=\scriptsize, inner sep=1pt, text=black] {2};
+\draw[prismG, line width=.9pt, ->] (1.4, 0.8)--(2.8, 0) node[midway, above right, font=\scriptsize, inner sep=1pt, text=black] {3};
+\draw[prismG, line width=.9pt, ->] (2.8, 0)--(1.4, -0.8) node[midway, below right, font=\scriptsize, inner sep=1pt, text=black] {3};
+\draw[gray!60, dashed] (2.8, 0)--(4.2, 0);
+\fill (0, 0) circle (1.5pt);
+\fill (1.4, 0.8) circle (1.5pt);
+\fill (1.4, -0.8) circle (1.5pt);
+\fill (2.8, 0) circle (1.5pt);
+\fill (4.2, 0) circle (1.5pt);
+\node[font=\small] at (2.1,-1.55) {조화 $\mathbf{h}$};
+\end{tikzpicture}
+	\caption[흐름의 호지 분해]{예제 복합체 위의 흐름 $\mathbf{f}=(3,0,0,5,-2,1)^\top$의 호지 분해. 화살표는 흐름의 실제 방향, 숫자는 크기이며 점선은 흐름이 $0$인 엣지입니다. 기울기 성분은 퍼텐셜 $\mathbf{p}=(0,1,2,3,4)^\top$에서, 회전 성분은 $r=1$에서 나옵니다. 조화 성분은 구멍 $2$-$4$-$3$을 따라 돕니다.}
+	\labfig{hodge-decomp}
+\end{figure*}
+
+\reffig{hodge-decomp}는 앞의 흐름 $\mathbf{f}=(3,0,0,5,-2,1)^\top$을 분해한 결과입니다.
+\begin{equation*}
+	\underbrace{\begin{bmatrix}3\\0\\0\\5\\-2\\1\end{bmatrix}}_{\mathbf{f}}=
+	\underbrace{\begin{bmatrix}1\\2\\1\\2\\1\\1\end{bmatrix}}_{\mathbf{B}_1^\top\mathbf{p}}+
+	\underbrace{\begin{bmatrix}1\\-1\\1\\0\\0\\0\end{bmatrix}}_{\mathbf{B}_2\mathbf{r}}+
+	\underbrace{\begin{bmatrix}1\\-1\\-2\\3\\-3\\0\end{bmatrix}}_{\mathbf{h}}
+\end{equation*}
+세 벡터가 서로 직교하는지는 내적으로 바로 확인할 수 있습니다. 성분을 실제로 구할 때에는 정리 \ref{thm:hodge-decomposition}의 직교성을 이용합니다. 기울기 성분은 $\mathbf{B}_1^\top\mathbf{p}$ 꼴의 흐름 중 $\mathbf{f}$에 가장 가까운 것이므로 최소제곱 문제 $\min_\mathbf{p}\|\mathbf{B}_1^\top\mathbf{p}-\mathbf{f}\|^2$의 해로 구하고, 회전 성분도 같은 방법으로 구한 뒤, 나머지를 조화 성분으로 삼으면 됩니다. 리스팅 \ref{lst:hodge}는 이 계산을 하는 코드입니다.
+
+\begin{lstlisting}[language=Python, caption={예제 복합체 위의 흐름의 호지 분해}, label={lst:hodge}, basicstyle=\ttfamily\small, columns=fullflexible]
+import numpy as np
+
+# toy complex: 5 nodes, 6 edges, triangle [1,2,3]
+E = [(1, 2), (1, 3), (2, 3), (2, 4), (3, 4), (4, 5)]
+T = [(1, 2, 3)]
+B1 = np.zeros((5, len(E)))
+for j, (u, v) in enumerate(E):
+    B1[u - 1, j], B1[v - 1, j] = -1, 1
+B2 = np.zeros((len(E), len(T)))
+for j, (a, b, c) in enumerate(T):
+    for e, s in [((b, c), 1), ((a, c), -1),
+                 ((a, b), 1)]:
+        B2[E.index(e), j] = s
+
+L1 = B1.T @ B1 + B2 @ B2.T   # Hodge 1-Laplacian
+f = np.array([3., 0, 0, 5, -2, 1])
+
+# gradient part: least squares B1^T p = f
+p = np.linalg.lstsq(B1.T, f, rcond=None)[0]
+grad = B1.T @ p
+# curl part: least squares B2 r = f
+r = np.linalg.lstsq(B2, f, rcond=None)[0]
+curl = B2 @ r
+harm = f - grad - curl
+print(grad.round(3), curl.round(3), harm.round(3))
+print(np.linalg.eigvalsh(L1).round(3))
+\end{lstlisting}
+
+\begin{lstlisting}[caption={리스팅 \ref{lst:hodge}의 출력}, label={lst:hodge-out}, basicstyle=\ttfamily\small, columns=fullflexible]
+[1. 2. 1. 2. 1. 1.] [ 1. -1.  1.  0.  0.  0.] [ 1. -1. -2.  3. -3.  0.]
+[0.    0.83  2.689 3.    4.    4.481]
+\end{lstlisting}
+
+조화 성분을 자세히 봅시다. 흐름은 노드 $2\to4\to3$으로 $3$만큼 돌고, 노드 $3$에서 노드 $2$로 돌아올 때 두 길로 나뉩니다. 엣지 $[2,3]$을 따라 직접 $2$만큼, 노드 $1$을 거쳐 $3\to1\to2$로 $1$만큼 돌아옵니다. 직접 돌아오는 흐름만 있다면 채워진 삼각형 $[1,2,3]$의 둘레에 순환량이 생기므로, 조화 흐름은 삼각형 둘레의 순환량이 $1-2+1=0$이 되도록 두 길에 나뉘어 흐르는 것입니다.\sidenote{전기 회로로 비유하면, 저항이 모두 같은 엣지에서 길이 $1$인 길과 $2$인 길로 전류가 저항에 반비례하여 $2:1$로 나뉘는 것과 같습니다.} 그리고 조화 흐름은 상수배를 빼면 이것 하나뿐입니다. 예제 복합체의 구멍이 하나이기 때문입니다.
+
+이것은 우연이 아닙니다. 다음 정리는 조화 성분이 호몰로지와 같은 것을 센다는 것을 보여 줍니다.
+
+\begin{theorem}[이산 호지 정리]
+	\labthm{hodge-homology}
+	실수 계수에서 $\ker\mathbf{L}_k$는 $k$차 호몰로지군 $H_k(K)$와 동형이다. 따라서 $\dim\ker\mathbf{L}_k=\beta_k$이다\cite{eckmann1944harmonische,lim2020hodge}.
+\end{theorem}\index{이산 호지 정리}
+
+\begin{proof}
+	정리 \ref{thm:hodge-decomposition}에서 $\operatorname{im}\mathbf{B}_k^\top$는 $\ker\mathbf{B}_k$의 직교 여공간이므로, 나머지 두 부분 공간의 직합이 $\ker\mathbf{B}_k$이다. 즉 $\ker\mathbf{B}_k=\operatorname{im}\mathbf{B}_{k+1}\oplus\ker\mathbf{L}_k$이다. 따라서 $\ker\mathbf{L}_k$는 몫공간 $\ker\mathbf{B}_k/\operatorname{im}\mathbf{B}_{k+1}=H_k(K)$와 동형이다.
+\end{proof}
+
+8장에서 호몰로지는 `경계가 아닌 순환'을 몫군으로 세었습니다. 몫군의 원소는 서로 경계만큼 다른 순환들의 모임이어서 직접 손에 쥐기 어려웠는데, 정리 \ref{thm:hodge-homology}는 각 모임에서 에너지가 가장 작은 대표 하나를 골라 줍니다. 순환 중에서 경계 성분이 전혀 없는 것, 즉 $\operatorname{im}\mathbf{B}_{k+1}$에 직교하는 순환이 바로 조화 흐름입니다. 구멍을 세는 일이 행렬 하나의 영공간을 구하는 일이 된 것입니다. $k=0$이면 이 정리는 3장의 정리 \ref{thm:laplacian-components}, 즉 그래프 라플라시안의 영공간의 차원이 연결 성분의 수라는 사실과 같습니다.
+
+\begin{kaobox}[title=에크만의 조화 사슬]
+	경계가 없는 콤팩트 리만 다양체 위에서는 1930년대에 호지\mycmt{W. V. D. Hodge}가, 각 코호몰로지 류마다 라플라스 방정식을 만족하는 조화 미분 형식이 꼭 하나씩 있다는 것을 보였습니다. 이 결과는 위상과 해석학을 잇는 다리로서 이후 기하학의 중심 도구가 되었습니다. 1944년 스위스의 수학자 에크만\mycmt{Beno Eckmann}은 같은 생각을 단체 복합체에 옮겨, (코)사슬 위의 라플라시안을 정의하고 그 영공간이 실수 계수 (코)호몰로지와 같다는 것을 보였습니다\cite{eckmann1944harmonische}. 이 결과는 오랫동안 순수 수학의 영역에 머물렀지만, 그래프와 단체 복합체 위의 데이터가 많아지면서 순위 매기기, 흐름 분석, 위상 신호 처리 같은 응용에서 다시 주목받게 되었습니다\cite{lim2020hodge,schaub2021signal}.
+\end{kaobox}
+
+호지 분해가 데이터 분석에서 어떻게 쓰이는지 하나만 예를 들어 봅시다. 여러 사람이 상품들을 둘씩 비교해 `$j$가 $i$보다 얼마나 좋은가'를 점수로 매겼다고 합시다. 상품을 노드로, 비교한 쌍을 엣지로 두면 이 점수들은 엣지 위의 흐름이 되고, 세 상품을 서로 모두 비교했다면 그 셋을 삼각형으로 채울 수 있습니다. 이 흐름을 호지 분해하면, 기울기 성분의 퍼텐셜 $\mathbf{p}$가 상품들의 전체 순위가 되고, 회전 성분은 `$A$가 $B$보다, $B$가 $C$보다, $C$가 $A$보다 좋다'처럼 세 상품 사이에서 생기는 국소적인 모순을, 조화 성분은 더 큰 고리를 따라 생기는 전역적인 모순을 나타냅니다. 이 방법을 호지랭크\mycmt{HodgeRank}라고 합니다\cite{jiang2011statistical}. 단순히 순위를 매기는 것을 넘어, 비교 데이터가 얼마나 일관된지까지 알려 주는 것입니다.
+\index{호지랭크}
+
 \subsection{헬름홀츠 분해와의 대응}
+\labsec{helmholtz}
+호지 분해라는 이름이 낯설더라도, 그 연속판은 물리학에서 익숙합니다. 3차원 공간의 매끄러운 벡터장 $\mathbf{F}$는 적당한 조건 아래에서
+\begin{equation}
+	\mathbf{F}=\nabla\phi+\nabla\times\mathbf{A}+\mathbf{H}
+	\labeq{helmholtz}
+\end{equation}
+처럼 회전이 없는 성분, 발산이 없는 성분, 그리고 둘 다 없는 성분으로 나눌 수 있습니다. 이를 헬름홀츠 분해\mycmt{Helmholtz decomposition}라고 합니다. 셋째 성분 $\mathbf{H}$는 영역에 구멍이 있을 때 나타납니다. 예를 들어 원점을 뺀 평면에서 벡터장 $\mathbf{H}(x,y)=(-y,x)/(x^2+y^2)$은 발산도 (평면의 스칼라) 회전도 $0$이지만 원점을 감싸고 돌며, 어떤 퍼텐셜의 기울기로도 쓸 수 없습니다. 원점이라는 구멍이 이런 흐름을 가능하게 하는 것입니다.
+\index{헬름홀츠 분해}
+
+\begin{table}[htb]
+	\centering
+	\footnotesize
+	\begin{tabular}{lll}
+		\toprule
+		& 연속 (벡터장) & 이산 (단체 복합체) \\
+		\midrule
+		대상 & 함수 $\phi$, 벡터장 $\mathbf{F}$ & 노드 신호 $\mathbf{p}$, 흐름 $\mathbf{f}$ \\
+		기울기 & $\nabla\phi$ & $\mathbf{B}_1^\top\mathbf{p}$ \\
+		발산 & $\nabla\cdot\mathbf{F}$ & $-\mathbf{B}_1\mathbf{f}$ \\
+		회전 & $\nabla\times\mathbf{F}$ & $\mathbf{B}_2^\top\mathbf{f}$ \\
+		기울기의 회전 & $\nabla\times\nabla\phi=\mathbf{0}$ & $\mathbf{B}_2^\top\mathbf{B}_1^\top=\mathbf{0}$ \\
+		회전의 발산 & $\nabla\cdot(\nabla\times\mathbf{A})=0$ & $\mathbf{B}_1\mathbf{B}_2=\mathbf{0}$ \\
+		스칼라 라플라시안 & $-\nabla^2\phi=-\nabla\cdot\nabla\phi$ & $\mathbf{L}_0\mathbf{p}=\mathbf{B}_1\mathbf{B}_1^\top\mathbf{p}$ \\
+		벡터 라플라시안 & $-\nabla^2\mathbf{F}=\nabla\times\nabla\times\mathbf{F}-\nabla(\nabla\cdot\mathbf{F})$ & $\mathbf{L}_1\mathbf{f}=\mathbf{B}_2\mathbf{B}_2^\top\mathbf{f}+\mathbf{B}_1^\top\mathbf{B}_1\mathbf{f}$ \\
+		\bottomrule
+	\end{tabular}
+	\caption[헬름홀츠 분해와 호지 분해의 대응]{벡터 미적분과 단체 복합체 위의 연산의 대응}
+	\labtab{helmholtz}
+\end{table}
+
+\reftab{helmholtz}는 두 세계의 연산을 나란히 놓은 것입니다\cite{lim2020hodge,schaub2021signal}. 기울기는 $\mathbf{B}_1^\top$, 발산은 $-\mathbf{B}_1$, 회전은 $\mathbf{B}_2^\top$에 대응하고, `기울기의 회전은 $0$', `회전의 발산은 $0$'이라는 벡터 미적분의 두 항등식은 경계의 경계가 $0$이라는 사실 하나로 정리됩니다. 3장에서 그래프 라플라시안이 $-\nabla^2$에 해당한다고 했던 것도 이 표에서 다시 확인할 수 있습니다. $-\nabla\cdot\nabla$는 $-(-\mathbf{B}_1)\mathbf{B}_1^\top=\mathbf{B}_1\mathbf{B}_1^\top$에 대응하기 때문입니다. 마찬가지로 벡터 라플라시안의 두 항은 $\mathbf{L}_1$의 위 라플라시안과 아래 라플라시안에 대응합니다.\sidenote{엄밀히는 3차원의 회전은 벡터장을 벡터장으로 보내지만, 단체 복합체의 회전 $\mathbf{B}_2^\top$은 엣지 위의 신호를 삼각형 위의 신호로 보냅니다. 면 위의 순환량을 잰다는 점에서 곡면 위의 회전에 더 가깝습니다.} 그래서 호지 분해를 헬름홀츠 분해의 이산판이라고 부릅니다. 차이가 있다면, 연속판에서는 영역의 모양이 구멍을 정하지만, 이산판에서는 어떤 삼각형을 채울지를 우리가 정한다는 점입니다. 같은 그래프라도 삼각형을 채우는 방식에 따라 조화 성분이 달라지며, 이는 9장 예제 \ref{example:lower-star}에서 클리크 복합체를 쓰느냐에 따라 구멍이 달라졌던 것과 같은 이야기입니다.
 
 \section{단체 위의 신호와 필터}
+\labsec{simplicial-filter}
+이제 4장의 그래프 신호 처리를 단체 위의 신호로 넓혀 봅시다. 4장에서는 그래프 이동 연산자 $\mathbf{S}$를 하나 정하고, 그 다항식 $\sum_kh_k\mathbf{S}^k$로 필터를 만들었습니다(식 \eqref{eq:polynomial-filter}). 엣지 위의 흐름에서는 $\mathbf{L}_1$이 자연스러운 이동 연산자입니다. $(\mathbf{L}_1\mathbf{f})_e$는 엣지 $e$와 노드나 삼각형을 공유하는 엣지들의 흐름만으로 계산되므로, 4장의 명제 \ref{prop:filter-locality}와 같은 이유로 $K$차 다항식 필터 $\sum_{k=0}^Kh_k\mathbf{L}_1^k$의 출력은 $K$단계 안에 이웃한 엣지들의 흐름에만 의존합니다.
+
+그런데 엣지에게는 두 종류의 이웃이 있습니다. 노드를 공유하는 아래 이웃과 삼각형을 공유하는 위 이웃입니다. 두 이웃을 같은 계수로 다룰 이유는 없습니다. 게다가 $\mathbf{L}_1^{\downarrow}\mathbf{L}_1^{\uparrow}=\mathbf{B}_1^\top(\mathbf{B}_1\mathbf{B}_2)\mathbf{B}_2^\top=\mathbf{0}$이고 $\mathbf{L}_1^{\uparrow}\mathbf{L}_1^{\downarrow}=\mathbf{0}$이므로, $k\geq1$이면 $\mathbf{L}_1^k=(\mathbf{L}_1^{\downarrow})^k+(\mathbf{L}_1^{\uparrow})^k$입니다. 즉 $\mathbf{L}_1$의 다항식은 아래쪽과 위쪽에 언제나 같은 계수를 쓰게 됩니다. 이 제약을 풀어 두 방향에 서로 다른 계수를 주는 필터가 단체 컨볼루션 필터\mycmt{simplicial convolutional filter}입니다\cite{yang2021finite,yang2022simplicialfilters}.
+\begin{equation}
+	\mathbf{H}=h_0\mathbf{I}+\sum_{i=1}^{K_1}\alpha_i\bigl(\mathbf{L}_1^{\downarrow}\bigr)^i+\sum_{j=1}^{K_2}\beta_j\bigl(\mathbf{L}_1^{\uparrow}\bigr)^j
+	\labeq{simplicial-filter}
+\end{equation}
+\index{단체 컨볼루션 필터}
+
+이 필터가 각 성분에 어떻게 작용하는지 봅시다. 조화 흐름 $\mathbf{h}$에는 $\mathbf{L}_1^{\downarrow}\mathbf{h}=\mathbf{L}_1^{\uparrow}\mathbf{h}=\mathbf{0}$이므로 $\mathbf{H}\mathbf{h}=h_0\mathbf{h}$입니다. 기울기 흐름에는 $\mathbf{L}_1^{\uparrow}\mathbf{B}_1^\top\mathbf{p}=\mathbf{B}_2(\mathbf{B}_1\mathbf{B}_2)^\top\mathbf{p}=\mathbf{0}$이므로 $\alpha_i$만 작용하고, 회전 흐름에는 같은 이유로 $\beta_j$만 작용합니다. 그리고 $\mathbf{L}_1^{\downarrow}$는 기울기 흐름을, $\mathbf{L}_1^{\uparrow}$는 회전 흐름을 다시 같은 종류의 흐름으로 보냅니다. 따라서 식 \eqref{eq:simplicial-filter}의 필터는 \emph{세 성분을 섞지 않고 각각 따로 걸러 냅니다}. 기울기 성분만 남기거나, 소용돌이만 지우거나, 조화 성분의 크기만 바꾸는 일을 계수만 골라서 할 수 있는 것입니다. 이 구조는 다음 절에서 스펙트럼으로 더 분명하게 드러납니다.
+
+같은 생각은 다른 차원으로도 그대로 이어집니다. $k$-단체 위의 신호에서는 $(k-1)$-단체를 공유하는 아래 이웃과 $(k+1)$-단체를 공유하는 위 이웃이 있고, $\mathbf{L}_k^{\downarrow}$와 $\mathbf{L}_k^{\uparrow}$로 필터를 만들면 됩니다. 노드 위의 신호에서는 아래 이웃이 없으므로 $\mathbf{L}_0=\mathbf{L}_0^{\uparrow}$ 하나만 남고, 이것이 4장의 그래프 필터였습니다. 12장에서는 이 필터의 계수를 데이터로 학습하고 비선형 함수를 끼워 넣은 단체 뉴럴 네트워크\mycmt{simplicial neural network}를 다룹니다\cite{ebli2020simplicial,yang2022simplicial,roddenberry2021principled}.
 
 \section{스펙트럼과 조화 성분}
+\labsec{hodge-spectrum}
+4장에서 그래프 라플라시안의 고유벡터를 그래프의 주파수로 삼았듯이, $\mathbf{L}_1$의 고유분해 $\mathbf{L}_1=\mathbf{U}_1\boldsymbol{\Lambda}_1\mathbf{U}_1^\top$를 이용해 흐름의 푸리에 변환 $\hat{\mathbf{f}}=\mathbf{U}_1^\top\mathbf{f}$를 정의할 수 있습니다\cite{barbarossa2020topological,schaub2021signal}. 그런데 엣지 위의 주파수에는 노드 위에 없던 구조가 있습니다. 고유벡터들이 호지 분해의 세 성분으로 깔끔하게 나뉘는 것입니다.
+
+\begin{proposition}[호지 라플라시안의 스펙트럼]
+	\labprop{hodge-spectrum}
+	$\mathbf{L}_1$의 고유벡터들로 이루어진 직교 기저를 다음 세 종류로 고를 수 있다.
+	\begin{enumerate}
+		\item $\mathbf{L}_0\mathbf{u}=\lambda\mathbf{u}$, $\lambda\neq0$이면 $\mathbf{B}_1^\top\mathbf{u}$는 고윳값 $\lambda$의 고유벡터이고 기울기 흐름이다.
+		\item $\mathbf{B}_2^\top\mathbf{B}_2\mathbf{w}=\mu\mathbf{w}$, $\mu\neq0$이면 $\mathbf{B}_2\mathbf{w}$는 고윳값 $\mu$의 고유벡터이고 회전 흐름이다.
+		\item 고윳값 $0$의 고유벡터는 조화 흐름이며, $\beta_1$개이다.
+	\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+	(1) $\|\mathbf{B}_1^\top\mathbf{u}\|^2=\mathbf{u}^\top\mathbf{L}_0\mathbf{u}=\lambda\|\mathbf{u}\|^2>0$이므로 $\mathbf{B}_1^\top\mathbf{u}\neq\mathbf{0}$이다. 또한
+	\begin{equation*}
+		\mathbf{L}_1\mathbf{B}_1^\top\mathbf{u}=\mathbf{B}_1^\top(\mathbf{B}_1\mathbf{B}_1^\top\mathbf{u})+\mathbf{B}_2(\mathbf{B}_1\mathbf{B}_2)^\top\mathbf{u}=\lambda\mathbf{B}_1^\top\mathbf{u}
+	\end{equation*}
+	이다. (2)도 같은 방법으로 $\mathbf{L}_1\mathbf{B}_2\mathbf{w}=\mathbf{B}_1^\top(\mathbf{B}_1\mathbf{B}_2)\mathbf{w}+\mathbf{B}_2(\mathbf{B}_2^\top\mathbf{B}_2\mathbf{w})=\mu\mathbf{B}_2\mathbf{w}$이다. (3)은 정리 \ref{thm:hodge-homology}이다. $\mathbf{L}_0$과 $\mathbf{B}_2^\top\mathbf{B}_2$의 서로 다른 고유벡터는 직교하고, 위의 대응은 내적을 고윳값배만큼만 바꾸므로 (1)과 (2)에서 얻은 벡터들도 각각 직교한다. 세 종류는 정리 \ref{thm:hodge-decomposition}의 서로 직교하는 세 부분 공간에 속하며, 그 개수 $\operatorname{rank}\mathbf{B}_1+\operatorname{rank}\mathbf{B}_2+\beta_1$은 8장의 식 \eqref{eq:betti-rank}에 의해 $n_1$이다.
+\end{proof}
+
+즉 $\mathbf{L}_1$의 스펙트럼은 그래프 라플라시안 $\mathbf{L}_0$의 $0$이 아닌 고윳값들, 삼각형 쪽 라플라시안 $\mathbf{L}_2^{\downarrow}=\mathbf{B}_2^\top\mathbf{B}_2$의 $0$이 아닌 고윳값들, 그리고 구멍의 수만큼의 $0$으로 이루어집니다. \reftab{hodge-spectrum}은 예제 복합체의 경우입니다. 그래프 라플라시안의 고윳값 $0$, $0.830$, $2.689$, $4$, $4.481$ 중 $0$을 뺀 네 개가 기울기 주파수가 되고, 삼각형이 하나뿐이므로 $\mathbf{B}_2^\top\mathbf{B}_2=3$이 회전 주파수가 되며, 구멍 하나에 해당하는 $0$이 조화 주파수가 됩니다. 고윳값 $0$의 고유벡터는 앞에서 구한 조화 성분 $\mathbf{h}$를 정규화한 $(1,-1,-2,3,-3,0)^\top/\sqrt{24}$입니다.
+
+\begin{table}[htb]
+	\centering
+	\small
+	\begin{tabular}{lccc}
+		\toprule
+		고윳값 & 종류 & $\|\mathbf{B}_1\mathbf{u}\|$ (발산) & $\|\mathbf{B}_2^\top\mathbf{u}\|$ (회전) \\
+		\midrule
+		$0$ & 조화 & $0$ & $0$ \\
+		$0.830$ & 기울기 & $0.911$ & $0$ \\
+		$2.689$ & 기울기 & $1.640$ & $0$ \\
+		$3$ & 회전 & $0$ & $1.732$ \\
+		$4$ & 기울기 & $2$ & $0$ \\
+		$4.481$ & 기울기 & $2.117$ & $0$ \\
+		\bottomrule
+	\end{tabular}
+	\caption[예제 복합체의 호지 라플라시안 스펙트럼]{예제 복합체에서 $\mathbf{L}_1$의 정규화된 고유벡터 $\mathbf{u}$의 고윳값, 종류, 발산과 회전의 크기. 고윳값은 발산과 회전의 크기의 제곱의 합과 같습니다.}
+	\labtab{hodge-spectrum}
+\end{table}
+
+\reftab{hodge-spectrum}의 마지막 두 열은 각 주파수가 무엇을 재는지 보여 줍니다. 식 \eqref{eq:hodge-energy}에 의해 정규화된 고유벡터의 고윳값은 발산의 크기의 제곱과 회전의 크기의 제곱을 더한 것이고, 기울기 고유벡터는 발산만, 회전 고유벡터는 회전만 가집니다. 엣지 위의 주파수는 `얼마나 빨리 진동하는가' 하나가 아니라 `얼마나 쌓이는가'와 `얼마나 소용돌이치는가' 두 가지 축을 가지는 셈입니다. 식 \eqref{eq:simplicial-filter}의 필터를 이 기저에서 보면, 기울기 주파수 $\lambda$에서는 $h_0+\sum_i\alpha_i\lambda^i$, 회전 주파수 $\mu$에서는 $h_0+\sum_j\beta_j\mu^j$, 조화 주파수에서는 $h_0$를 곱하는 스펙트럼 필터입니다. 두 종류의 주파수에 서로 다른 주파수 응답을 줄 수 있다는 것이 앞 절의 결론을 스펙트럼으로 다시 말한 것입니다.
+
+마지막으로 4장의 저역 통과 필터를 흐름에 적용하면 어떻게 될지 생각해 봅시다. 주파수 응답이 $\hat{g}(\lambda)=e^{-t\lambda}$인 필터 $e^{-t\mathbf{L}_1}$은 흐름에 대한 확산 방정식 $\partial_t\mathbf{f}=-\mathbf{L}_1\mathbf{f}$의 해를 줍니다. $t$가 커지면 $0$이 아닌 주파수 성분은 모두 지수적으로 사라지고 조화 성분만 남습니다. 예제의 흐름 $\mathbf{f}$에서 계산하면 $t=1$일 때 $(1.34,\allowbreak-0.74,\allowbreak-1.93,\allowbreak3.53,\allowbreak-2.49,\allowbreak0.79)^\top$, $t=5$일 때 $(1.01,\allowbreak-0.99,\allowbreak-2.00,\allowbreak3.02,\allowbreak-2.98,\allowbreak0.03)^\top$으로, 조화 성분 $\mathbf{h}=(1,-1,-2,3,-3,0)^\top$에 빠르게 다가갑니다. 6장에서는 노드 위의 신호에 저역 통과 필터를 반복해 곱하면 정규화된 라플라시안의 영공간 방향, 즉 차수만으로 정해지는 성분만 남아 노드들이 구별되지 않게 되는 오버스무딩을 보았습니다(명제 \ref{prop:over-smoothing}). 엣지 위에서는 같은 과정이 흐름을 $\ker\mathbf{L}_1$, 즉 구멍을 따라 도는 성분으로 몰아갑니다. 이는 위상적 정보를 뽑아내는 도구가 되기도 하지만, 저역 통과 필터만 반복해서 쌓은 단체 뉴럴 네트워크에서도 6장과 비슷한 문제가 생길 수 있음을 짐작하게 합니다.
+
+이 장에서 본 것을 정리하면 다음과 같습니다. 호지 라플라시안은 그래프 라플라시안을 모든 차원으로 넓힌 것이고, 그 영공간은 8장의 호몰로지와 같으며, 0이 아닌 고윳값들은 기울기와 회전이라는 서로 다른 주파수를 이룹니다. 11장에서는 단체 복합체 말고도 셀 복합체와 하이퍼그래프 같은 고차 도메인을 살펴보고, 12장에서는 이 장의 필터와 4·5장의 메시지 패싱을 결합한 위상 뉴럴 네트워크를 다룹니다.
+
+\clearpage
+\setlength{\emergencystretch}{\prismOldEmergency}

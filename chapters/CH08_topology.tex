@@ -1,4 +1,17 @@
+% =====================================================================
+% CH08_topology.tex  (본문 초안, 2026-12-13)
+% 기준: 저장소 main(0587d18)의 chapters/CH08_topology.tex
+% - 1~354행(위상 공간~아핀 공간)은 원준 님 원문이며, 남아 있던 오타 5곳만 직접 고쳤습니다.
+%   (열린 집합의 정의, \mathscr 두 곳, 벡터 공간 정의의 '위상동형', 아핀 결합의 '체의 부분집합')
+% - '단체 복합체' 절부터는 비어 있던 제목 아래를 새로 채운 부분입니다.
+% - 새로 채운 부분의 절·소절 제목과 순서, \label{subsec:geosimpcomplex}는 원고 그대로입니다.
+% - 마지막의 '다양체' 절은 [추가 절]입니다. 장 제목에 다양체가 있고, CH99_tmp.tex에
+%   '다양체 가설 > 데이터의 내재적 차원' 메모가 있어 그 자리를 채웠습니다. 필요 없으면 빼셔도 됩니다.
+% - 베티 수와 오일러 지표 예제는 lst:betti 코드로 직접 계산해 확인했습니다.
+% =====================================================================
 \setchapterstyle{kao}
+% 긴 영어 병기와 수식 때문에 줄이 넘치지 않도록 이 장에서만 줄 간격 여유를 조금 둡니다.
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{3em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{위상 공간과 다양체}
 \lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}공}{간}\mycmt{space}은 점들과 어떤 구조가 더해진 집합을 의미합니다\cite{ito1993encyclopedic}. 이 장에서는 위상 공간\mycmt{topological space}을 형식화합니다. 위상적 딥러닝에서는 데이터가 위상 공간에 펼쳐져 있다고 가정하여, 그로부터 어떠한 패턴을 찾는 과정을 수행합니다.
@@ -21,7 +34,7 @@
 \end{description}
 
 \begin{definition}[열린 집합\mycmt{open set}과 닫힌 집합\mycmt{closed set}]
-	$(X,\mathcal{T})$의 어떠한 부분집합도 열린 집합이다. 열린 집합의 여집합\mycmt{complement}을 닫힌 집합이라고 한다.
+	$\mathcal{T}$의 원소를 $(X,\mathcal{T})$의 열린 집합이라고 한다. 열린 집합의 여집합\mycmt{complement}을 닫힌 집합이라고 한다.
 \end{definition}\index{열린 집합}\index{닫힌 집합}
 
 \begin{definition}[위상 공간\mycmt{topological space}]
@@ -78,7 +91,7 @@ $x$는 $A$의 원소일 필요는 없다는 사실을 확인하세요. $x$의 �
 	
 	\begin{enumerate}
 		\item \textbf{공집합과 전체집합의 포함:} 
-		각 $\mathcal{T}_\alpha$는 $X$의 위상이므로, 모든 $\alpha \in A$에 대하여 $\emptyset \in \mathscr{T}_\alpha$이고 $X \in \mathcal{T}_\alpha$이다. 
+		각 $\mathcal{T}_\alpha$는 $X$의 위상이므로, 모든 $\alpha \in A$에 대하여 $\emptyset \in \mathcal{T}_\alpha$이고 $X \in \mathcal{T}_\alpha$이다. 
 		따라서 $\emptyset \in T$이고 $X \in T$이다.
 		
 		\item \textbf{임의의 합집합에 대해 닫혀 있음:}
@@ -146,7 +159,7 @@ $f$가 위상 공간 $(X,\mathcal{T}_X)$로부터 $(Y,\mathcal{T}_Y)$까지의 �
 \end{theorem}
 
 \begin{corollary}
-	사상 $f$가 연속일 필요충분조건은 $\mathcal{T}_X$가 $f$에 의해 유도된 위상 $\{f^{-1}(\mathcal{V}) : \mathcal{V} \in \mathscr{T}_Y\}$보다 강한 위상이어야 한다.
+	사상 $f$가 연속일 필요충분조건은 $\mathcal{T}_X$가 $f$에 의해 유도된 위상 $\{f^{-1}(\mathcal{V}) : \mathcal{V} \in \mathcal{T}_Y\}$보다 강한 위상이어야 한다.
 \end{corollary}
 
 \begin{corollary}
@@ -328,7 +341,7 @@ $f$가 위상 공간 $(X,\mathcal{T}_X)$로부터 $(Y,\mathcal{T}_Y)$까지의 �
 \end{marginfigure}
 
 \begin{definition}[벡터 공간]
-	체 $\mathcal{F}$가 주어졌을 때, 만약 집합 $V$와 $M$이 위상동형이며 아래의 조건을 만족하면 순서쌍 $(V,+,M)$을 $\mathcal{F}$의 벡터 공간이라고 한다.
+	체 $\mathcal{F}$가 주어졌을 때, 집합 $V$와 덧셈 $+$, 사상 $M$이 아래의 조건을 만족하면 순서쌍 $(V,+,M)$을 $\mathcal{F}$ 위의 벡터 공간이라고 한다.
 	\begin{enumerate}
 		\item $(V,+)$는 아벨 군이다.
 		\item $M:\mathcal{F}\to\operatorname{Hom}(V)$, 즉 $M$은 스칼라곱\mycmt{scalar multiplication}\textsuperscript{, }\footnote{스칼라곱은 벡터의 방향을 바꾸지 않는, 벡터와 상수의 곱을 의미한다.}을 통해 $\mathcal{F}\times V$에서 $V$로 가는 함수이다.
@@ -337,7 +350,7 @@ $f$가 위상 공간 $(X,\mathcal{T}_X)$로부터 $(Y,\mathcal{T}_Y)$까지의 �
 \end{definition}\index{벡터 공간}
 
 \begin{definition}[아핀 결합\mycmt{affine combination}]
-	$S=\{p_0,p_1,...,p_k\}$가 체 $\mathcal{F}$의 부분집합일 때, $S$의 선형 결합\mycmt{linear combination}과 계수 $\lambda_i$는 다음과 같이 정의된다.
+	$S=\{p_0,p_1,...,p_k\}$가 실수 체 $\mathbb{R}$ 위의 벡터 공간 $V$의 부분집합일 때, $S$의 선형 결합\mycmt{linear combination}과 계수 $\lambda_i$는 다음과 같이 정의된다.
 	\begin{equation*}
 		\sum_{i=0}^{k}\lambda_i p_i,\ \lambda_i\in\mathbb{R}
 	\end{equation*}
@@ -352,21 +365,465 @@ $f$가 위상 공간 $(X,\mathcal{T}_X)$로부터 $(Y,\mathcal{T}_Y)$까지의 �
 
 \clearpage
 
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
 \section{단체 복합체}
+\labsec{simplicial-complex}
+6장에서 우리는 그래프가 `세 노드가 이루는 고리가 채워진 면인지, 비어 있는 구멍인지'를 말할 수 없다는 것을 보았습니다. 이 모호함을 없애려면 노드와 엣지뿐 아니라 삼각형, 사면체 같은 더 높은 차원의 조각을 데이터 구조에 직접 넣어야 합니다. 그 조각을 단체\mycmt{simplex}, 단체들을 규칙에 맞게 붙여 만든 대상을 단체 복합체\mycmt{simplicial complex}라고 합니다. 단체 복합체는 위상 공간을 유한한 개수의 조각으로 나타내는 가장 기본적인 방법이며, 컴퓨터로 위상을 계산하는 거의 모든 방법의 출발점입니다\cite{edelsbrunner2010computational}.
+
+이 절에서는 먼저 유클리드 공간 안의 도형으로서 단체 복합체를 정의하고(기하적 단체 복합체), 단체에 방향을 주는 방법과 방향을 무시하는 방법을 차례로 본 뒤, 마지막으로 좌표를 모두 버리고 조합적인 정보만 남긴 추상 단체 복합체로 넘어갑니다.
 
 \subsection{기하적 단체 복합체}
 \label{subsec:geosimpcomplex}
+앞 절의 아핀 결합에서 계수를 모두 $0$ 이상으로 제한하면 볼록 결합\mycmt{convex combination}이 됩니다. 점들의 볼록 결합을 모두 모은 집합은 그 점들을 감싸는 가장 작은 볼록 집합, 즉 볼록 껍질\mycmt{convex hull}입니다. 단체는 서로 `충분히 독립적인' 점들의 볼록 껍질입니다.
+
+\begin{definition}[아핀 독립\mycmt{affine independence}]
+	$\mathbb{R}^n$의 점 $p_0,p_1,\ldots,p_k$에 대해, 벡터 $p_1-p_0,\ p_2-p_0,\ \ldots,\ p_k-p_0$이 선형 독립이면 이 점들을 아핀 독립이라고 한다.
+\end{definition}
+\index{아핀 독립}
+
+아핀 독립은 `원점을 잊어버린' 선형 독립입니다. 기준점을 $p_0$ 대신 다른 점으로 바꾸어도 성립 여부가 바뀌지 않으므로, 앞 절에서 본 아핀 공간에 잘 맞는 개념입니다. 서로 다른 두 점, 한 직선 위에 있지 않은 세 점, 한 평면 위에 있지 않은 네 점은 아핀 독립이며, $\mathbb{R}^n$에서는 아핀 독립인 점이 최대 $n+1$개까지 있을 수 있습니다.
+
+\begin{definition}[단체]
+	아핀 독립인 점 $p_0,\ldots,p_k\in\mathbb{R}^n$의 볼록 껍질
+	\begin{equation}
+		\sigma=\Bigl\{\sum_{i=0}^{k}\lambda_ip_i\ \Big|\ \sum_{i=0}^{k}\lambda_i=1,\ \lambda_i\geq0\Bigr\}
+		\labeq{simplex}
+	\end{equation}
+	를 $k$차원 단체 또는 $k$-단체\mycmt{$k$-simplex}라고 하고, $p_0,\ldots,p_k$를 $\sigma$의 꼭짓점\mycmt{vertex}이라고 한다. 꼭짓점들의 공집합이 아닌 부분집합으로 만든 단체를 $\sigma$의 면\mycmt{face}이라고 한다.
+\end{definition}
+\index{단체}\index{면}
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[
+		pt/.style={circle, fill=prismB, inner sep=1.6pt}]
+		\node[pt] at (0,0.4) {};
+		\node[font=\small] at (0,-0.9) {$0$-단체: 점};
+		\begin{scope}[shift={(1.9,0)}]
+			\draw[prismB, line width=1pt] (0,0) -- (1.2,0.8);
+			\node[pt] at (0,0) {}; \node[pt] at (1.2,0.8) {};
+			\node[font=\small] at (0.6,-0.9) {$1$-단체: 선분};
+		\end{scope}
+		\begin{scope}[shift={(4.4,0)}]
+			\fill[prismY!60] (0,0) -- (1.4,0) -- (0.7,1.1) -- cycle;
+			\draw[prismB, line width=1pt] (0,0) -- (1.4,0) -- (0.7,1.1) -- cycle;
+			\node[pt] at (0,0) {}; \node[pt] at (1.4,0) {}; \node[pt] at (0.7,1.1) {};
+			\node[font=\small] at (0.7,-0.9) {$2$-단체: 삼각형};
+		\end{scope}
+		\begin{scope}[shift={(7.2,0)}]
+			\fill[prismY!40] (0,0) -- (1.5,-0.15) -- (0.75,1.2) -- cycle;
+			\fill[prismY!70] (1.5,-0.15) -- (1.05,0.35) -- (0.75,1.2) -- cycle;
+			\draw[prismB, line width=1pt] (0,0) -- (1.5,-0.15) -- (0.75,1.2) -- cycle;
+			\draw[prismB, line width=1pt] (1.5,-0.15) -- (1.05,0.35) -- (0.75,1.2);
+			\draw[prismB, line width=.6pt, dashed] (0,0) -- (1.05,0.35);
+			\node[pt] at (0,0) {}; \node[pt] at (1.5,-0.15) {}; \node[pt] at (0.75,1.2) {}; \node[pt] at (1.05,0.35) {};
+			\node[font=\small] at (0.75,-0.9) {$3$-단체: 사면체};
+		\end{scope}
+	\end{tikzpicture}
+	\caption[0차원부터 3차원까지의 단체]{$0$차원부터 $3$차원까지의 단체. $k$-단체는 아핀 독립인 $k+1$개의 점이 감싸는 가장 작은 볼록 집합입니다.}
+	\labfig{simplices}
+\end{figure}
+
+\reffig{simplices}처럼 $0$-단체는 점, $1$-단체는 선분, $2$-단체는 삼각형, $3$-단체는 사면체입니다. 식 \eqref{eq:simplex}의 계수 $\lambda_i$를 무게중심 좌표\mycmt{barycentric coordinate}라고 하는데, 어떤 계수가 $0$이 되면 그 점은 해당 꼭짓점의 맞은편 면 위에 놓입니다. 예를 들어 삼각형의 세 변은 계수 하나가 $0$인 점들이고, 세 꼭짓점은 계수 둘이 $0$인 점들입니다. 꼭짓점이 $k+1$개이므로 $k$-단체는 공집합이 아닌 부분집합의 수만큼, 즉 $2^{k+1}-1$개의 면을 가집니다\sidenote{삼각형은 꼭짓점 $3$개, 변 $3$개, 자기 자신 $1$개로 $2^3-1=7$개의 면을 가집니다. 자기 자신도 면으로 셉니다.}.
+
+이제 단체들을 붙여 더 복잡한 도형을 만들어 봅시다. 아무렇게나 붙이면 안 되고, 두 단체가 만날 때는 반드시 `공통의 면'을 따라 만나야 합니다.
+
+\begin{definition}[기하적 단체 복합체\mycmt{geometric simplicial complex}]
+	$\mathbb{R}^n$ 안의 유한한 단체들의 모임 $K$가 다음 두 조건을 만족하면 $K$를 단체 복합체라고 한다.
+	\begin{enumerate}
+		\item $K$에 속한 단체의 모든 면은 $K$에 속한다.
+		\item $K$에 속한 두 단체의 교집합은 공집합이거나 두 단체의 공통의 면이다.
+	\end{enumerate}
+	$K$에 속한 단체의 차원 중 가장 큰 값을 $K$의 차원이라 한다.
+\end{definition}
+\index{단체 복합체}
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}[pt/.style={circle, fill=prismB, inner sep=1.2pt}]
+		\fill[prismY!60] (0,0) -- (1,0) -- (0.5,0.85) -- cycle;
+		\fill[prismY!60] (1,0) -- (1.5,0.85) -- (0.5,0.85) -- cycle;
+		\draw[prismB] (0,0) -- (1,0) -- (0.5,0.85) -- cycle (1,0) -- (1.5,0.85) -- (0.5,0.85);
+		\draw[prismB] (1.5,0.85) -- (2.1,0.5);
+		\foreach \p in {(0,0),(1,0),(0.5,0.85),(1.5,0.85),(2.1,0.5)} \node[pt] at \p {};
+		\node[font=\scriptsize] at (1,-0.45) {(가) 단체 복합체};
+		\begin{scope}[shift={(0,-1.9)}]
+			\fill[prismY!60] (0,0) -- (1.2,0) -- (0.6,1.0) -- cycle;
+			\fill[prismR!35, opacity=.8] (0.6,0) -- (1.8,0) -- (1.2,1.0) -- cycle;
+			\draw[prismB] (0,0) -- (1.2,0) -- (0.6,1.0) -- cycle;
+			\draw[prismR] (0.6,0) -- (1.8,0) -- (1.2,1.0) -- cycle;
+			\foreach \p in {(0,0),(1.2,0),(0.6,1.0)} \node[pt] at \p {};
+			\foreach \p in {(0.6,0),(1.8,0),(1.2,1.0)} \node[circle, fill=prismR, inner sep=1.2pt] at \p {};
+			\node[font=\scriptsize] at (0.9,-0.45) {(나) 단체 복합체가 아님};
+		\end{scope}
+	\end{tikzpicture}
+	\caption[단체 복합체인 경우와 아닌 경우]{(가)는 두 삼각형이 변 하나를 공유하고 선분 하나가 꼭짓점에 붙어 있어 단체 복합체입니다. (나)는 두 삼각형이 공통의 면이 아닌 곳에서 겹치므로 단체 복합체가 아닙니다.}
+	\labfig{complex-valid}
+\end{marginfigure}
+
+두 번째 조건이 왜 필요한지는 \reffig{complex-valid}에서 볼 수 있습니다. (나)처럼 두 삼각형이 서로의 내부에서 겹치면, 겹친 부분이 어느 단체에 속하는지 분명하지 않아 조각들로 공간을 기술한다는 목적이 무너집니다.
+
+단체 복합체 $K$의 모든 단체를 합집합으로 모은 $\mathbb{R}^n$의 부분집합을 $K$의 밑공간\mycmt{underlying space}이라 하고 $|K|$로 씁니다. $|K|$는 $\mathbb{R}^n$의 거리에서 유도된 위상을 가지므로, 앞 절에서 정의한 의미의 위상 공간입니다. 어떤 위상 공간 $X$가 어떤 단체 복합체의 밑공간 $|K|$와 위상동형일 때, $K$를 $X$의 삼각분할\mycmt{triangulation}이라고 합니다. 예를 들어 원은 삼각형의 세 변과 위상동형이고, 구면은 사면체의 겉면 네 개와 위상동형입니다. 위상동형은 위상적 성질을 모두 보존하므로, 원이나 구면의 위상을 알고 싶으면 이 유한한 조각들을 대신 살펴보면 됩니다.
+\index{밑공간}\index{삼각분할}
+
+단체 복합체에서 $k$차원 이하의 단체만 모은 것을 $k$-뼈대\mycmt{$k$-skeleton}라고 합니다. $1$-뼈대는 꼭짓점과 선분으로만 이루어져 있으므로 바로 그래프입니다. 거꾸로 말하면 \emph{그래프는 $1$차원 단체 복합체}입니다. 앞에서 정의한 연결성도 이 그래프로 확인할 수 있습니다. 밑공간 $|K|$가 연결 위상 공간일 필요충분조건은 $1$-뼈대가 연결 그래프인 것이며, $|K|$의 연결 성분은 $1$-뼈대의 연결 성분과 일대일로 대응합니다. 위상 공간의 연결성이라는 추상적인 성질을 그래프 위의 길 찾기라는 계산 문제로 바꾼 셈입니다.
+\index{뼈대}
 
 \subsection{방향성 단체 복합체}
+\labsec{oriented-complex}
+3장에서 근접 행렬 $\mathbf{B}$를 만들 때 우리는 엣지마다 방향을 임의로 정했습니다(식 \eqref{eq:incidence}). 엣지 위의 흐름을 다루려면 `어느 쪽이 양의 방향인가'를 정해야 하기 때문이었습니다. 단체 복합체에서도 같은 일이 필요하며, 이를 높은 차원으로 일반화한 것이 단체의 방향\mycmt{orientation}입니다.
+
+\begin{definition}[방향]
+	$k\geq1$인 $k$-단체의 꼭짓점 순서들 가운데 짝순열로 서로 옮겨 갈 수 있는 것들을 같은 것으로 본다. 이렇게 하면 꼭짓점 순서는 두 부류로 나뉘며, 그중 하나를 고른 것을 단체의 방향이라 한다. 방향을 준 단체를 $[v_0,v_1,\ldots,v_k]$로 쓰고, 반대 방향의 단체를 $-[v_0,v_1,\ldots,v_k]$로 쓴다.
+\end{definition}
+\index{방향}
+
+꼭짓점 두 개를 맞바꾸는 것은 홀순열이므로 방향을 뒤집습니다. 선분에서는 $[v_1,v_0]=-[v_0,v_1]$이며, 이는 3장에서 엣지의 방향을 뒤집으면 근접 행렬의 열 부호가 바뀌는 것과 같습니다. 삼각형에서는 $[v_0,v_1,v_2]=[v_1,v_2,v_0]=[v_2,v_0,v_1]$이고 $[v_1,v_0,v_2]=-[v_0,v_1,v_2]$입니다. 순서를 돌리는 것은 짝순열이므로 방향이 그대로이고, 두 꼭짓점을 맞바꾸면 방향이 뒤집힙니다. 평면 위의 삼각형이라면 두 방향은 시계 방향과 반시계 방향으로 둘레를 도는 것에 해당합니다(\reffig{oriented-simplex}).
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}[
+		pt/.style={circle, fill=prismB, inner sep=1.3pt},
+		ar/.style={->, prismR, line width=.9pt}]
+		\fill[prismY!50] (0,0) -- (2,0) -- (1,1.6) -- cycle;
+		\draw[ar] (0.1,0) -- (1.9,0);
+		\draw[ar] (1.95,0.08) -- (1.05,1.52);
+		\draw[ar] (0.95,1.52) -- (0.05,0.08);
+		\draw[->, prismP, line width=.7pt] (1.25,0.55) arc (0:300:0.25);
+		\node[pt, label=below left:{\scriptsize $v_0$}] at (0,0) {};
+		\node[pt, label=below right:{\scriptsize $v_1$}] at (2,0) {};
+		\node[pt, label=above:{\scriptsize $v_2$}] at (1,1.6) {};
+	\end{tikzpicture}
+	\caption[방향을 준 삼각형]{방향을 준 삼각형 $[v_0,v_1,v_2]$. 안쪽의 화살표가 삼각형의 방향이고, 바깥의 세 화살표는 경계에 유도된 방향 $[v_1,v_2]-[v_0,v_2]+[v_0,v_1]$입니다.}
+	\labfig{oriented-simplex}
+\end{marginfigure}
+
+단체 복합체의 모든 단체에 방향을 하나씩 준 것을 방향성 단체 복합체\mycmt{oriented simplicial complex}라고 합니다. 실제 계산에서는 꼭짓점에 $1,2,\ldots,n$처럼 번호를 붙인 뒤 각 단체의 꼭짓점을 번호가 커지는 순서로 쓰는 방법을 가장 많이 씁니다. 3장의 근접 행렬에서 번호가 작은 노드에서 큰 노드로 엣지 방향을 정하는 것과 같은 방법입니다. 이 방향은 계산의 편의를 위해 정한 약속일 뿐이며, 데이터에 원래 있던 방향을 뜻하지 않습니다. 3장에서 $\mathbf{L}=\mathbf{B}\mathbf{B}^\top$이 엣지의 방향과 상관없이 같았던 것처럼, 다음 절에서 계산할 호몰로지도 방향을 어떻게 고르든 같은 결과를 줍니다.
+
+방향을 준 단체의 면에도 방향이 자연스럽게 따라옵니다. \reffig{oriented-simplex}에서 삼각형 $[v_0,v_1,v_2]$의 방향을 따라 둘레를 돌면 $v_0\to v_1\to v_2\to v_0$이므로, 세 변은 $[v_0,v_1]$, $[v_1,v_2]$, $[v_2,v_0]=-[v_0,v_2]$의 방향을 가집니다. 이것이 다음 절에서 정의할 경계 연산자의 출발점입니다.
 
 \subsection{비방향성 단체 복합체}
+\labsec{unoriented-complex}
+방향을 정하는 일이 번거롭다면, 방향을 아예 무시할 수는 없을까요? 방향은 결국 부호 $+1$과 $-1$을 구별하기 위한 것이었습니다. 그런데 7장에서 본 잉여계 $\mathbb{Z}_2=\{0,1\}$에서는 $1+1=0$이므로 $-1=1$입니다. 즉 $\mathbb{Z}_2$에서 계산하면 $[v_1,v_0]=-[v_0,v_1]=[v_0,v_1]$이 되어 방향의 차이가 저절로 사라집니다\sidenote{$\mathbb{Z}_2$는 원소가 두 개뿐인 체입니다. 7장에서 본 것처럼 $0$이 아닌 원소 $1$이 곱셈에 대한 역원(자기 자신)을 가지므로 체의 조건을 만족합니다.}.
+
+그래서 방향을 주지 않은 단체 복합체, 즉 각 단체를 단순히 꼭짓점의 집합 $\{v_0,\ldots,v_k\}$로 보는 비방향성 단체 복합체\mycmt{unoriented simplicial complex}는 $\mathbb{Z}_2$ 계수와 짝을 이룹니다. 이렇게 하면 부호를 신경 쓰지 않아도 되므로 계산이 단순해지고, 손으로 예제를 따라가기도 쉽습니다. 계산 위상수학 교재들이 $\mathbb{Z}_2$ 계수로 호몰로지를 먼저 설명하는 것도 이 때문입니다\cite{edelsbrunner2010computational}. 대신 잃는 정보도 있는데, 이는 다음 절에서 계수에 따라 베티 수가 달라지는 예로 살펴봅니다.
 
 \subsection{추상 단체 복합체}
+\labsec{abstract-complex}
+기하적 단체 복합체의 정의를 다시 보면, 단체들이 어떻게 붙어 있는지는 결국 `어떤 꼭짓점들이 함께 단체를 이루는가'로 정해집니다. 꼭짓점의 정확한 좌표는 모양을 그릴 때만 필요할 뿐, 위상을 결정하지는 않습니다. 그래서 좌표를 버리고 꼭짓점 집합의 조합적인 구조만 남긴 것을 추상 단체 복합체라고 합니다.
+
+\begin{definition}[추상 단체 복합체\mycmt{abstract simplicial complex}]
+	유한 집합 $V$의 공집합이 아닌 부분집합들의 모임 $K$가 다음 조건을 만족하면 $K$를 $V$ 위의 추상 단체 복합체라고 한다.
+	\begin{equation}
+		\sigma\in K,\ \emptyset\neq\tau\subseteq\sigma\ \Rightarrow\ \tau\in K
+		\labeq{abstract-complex}
+	\end{equation}
+	$K$의 원소 $\sigma$를 단체라 하고, $|\sigma|=k+1$이면 $\sigma$를 $k$-단체라 한다. $V$의 원소를 꼭짓점이라 하며, 보통 모든 $v\in V$에 대해 $\{v\}\in K$라고 가정한다.
+\end{definition}
+\index{추상 단체 복합체}
+
+조건 \eqref{eq:abstract-complex}는 기하적 단체 복합체의 첫 번째 조건, 즉 `단체의 면도 복합체에 속한다'를 집합의 언어로 옮긴 것입니다. 두 번째 조건은 따로 필요하지 않습니다. 두 집합의 교집합은 저절로 두 집합의 공통 부분집합이기 때문입니다.
+
+기하적 단체 복합체가 있으면 꼭짓점들의 집합만 남겨 추상 단체 복합체를 얻을 수 있습니다. 반대로 추상 단체 복합체가 주어지면, 그것과 같은 조합 구조를 가지는 기하적 단체 복합체를 만들 수 있으며 이를 기하적 실현\mycmt{geometric realization}이라고 합니다. $d$차원 추상 단체 복합체는 항상 $\mathbb{R}^{2d+1}$ 안에서 실현할 수 있다는 것이 알려져 있습니다\cite{edelsbrunner2010computational}\sidenote{그래프는 $1$차원이므로 $\mathbb{R}^3$에서 엣지가 서로 교차하지 않게 그릴 수 있습니다. 평면에서는 그렇지 않은 그래프도 있는데, 예를 들어 노드 $5$개의 완전 그래프는 평면에 교차 없이 그릴 수 없습니다.}. 그러므로 추상 단체 복합체를 다루는 것은 기하적 단체 복합체를 다루는 것과 같고, 위상수학의 결과들을 그대로 쓸 수 있습니다.
+
+데이터 분석에서 추상 단체 복합체가 중요한 이유는, 좌표가 없는 데이터에서도 단체 복합체를 만들 수 있기 때문입니다. 대표적인 예가 그래프의 클리크 복합체\mycmt{clique complex}입니다.
+
+\begin{example}[클리크 복합체]
+	\labexample{clique-complex}
+	그래프 $\mathcal{G}=(V,E)$에서 서로 모두 이웃인 노드들의 집합, 즉 클리크를 모두 단체로 삼으면 추상 단체 복합체가 된다. 클리크의 부분집합도 클리크이므로 조건 \eqref{eq:abstract-complex}를 만족하기 때문이다. 3장 \reffig{toy-graph}의 그래프에서는 노드 하나짜리 클리크 $5$개, 엣지 $6$개 외에 $\{1,2,3\}$과 $\{2,3,4\}$가 세 노드짜리 클리크이므로, 클리크 복합체는 삼각형 두 개를 가진 $2$차원 단체 복합체이다(\reffig{toy-clique}).
+\end{example}
+\index{클리크 복합체}
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}[scale=0.75,
+		v/.style={circle, draw=prismB, fill=white, inner sep=1.2pt, font=\scriptsize}]
+		\fill[prismY!70] (0,0) -- (1.4,0.8) -- (1.4,-0.8) -- cycle;
+		\fill[prismG!45] (1.4,0.8) -- (2.8,0) -- (1.4,-0.8) -- cycle;
+		\node[v] (1) at (0,0) {1};
+		\node[v] (2) at (1.4,0.8) {2};
+		\node[v] (3) at (1.4,-0.8) {3};
+		\node[v] (4) at (2.8,0) {4};
+		\node[v] (5) at (4.2,0) {5};
+		\draw[gray, line width=.8pt] (1)--(2) (1)--(3) (2)--(3) (2)--(4) (3)--(4) (4)--(5);
+	\end{tikzpicture}
+	\caption[작은 그래프의 클리크 복합체]{3장 \reffig{toy-graph} 그래프의 클리크 복합체. 두 삼각형 $\{1,2,3\}$, $\{2,3,4\}$가 채워집니다.}
+	\labfig{toy-clique}
+\end{marginfigure}
+
+클리크 복합체는 그래프의 모든 삼각형을 채워진 면으로 보는 하나의 선택입니다. 6장에서 말한 모호함을 `모든 고리는 채워져 있다'는 쪽으로 정한 것입니다. 이 선택이 옳은지는 데이터가 무엇을 뜻하는지에 달려 있으며, 공동 저자 관계처럼 실제로 여러 대상이 함께 맺는 관계를 알고 있다면 그 관계만 단체로 넣는 것이 더 정확합니다. 9장에서는 점 구름에서 거리를 기준으로 단체를 넣는 비에토리스-립스 복합체와 체흐 복합체를, 11장에서는 단체 복합체 외의 다른 고차 관계 도메인을 다룹니다.
 
 \section{호몰로지}
+\labsec{homology}
+1장의 \reftab{betti-examples}에서 우리는 도형의 `구멍의 개수'를 베티 수로 소개했습니다. 6장에서는 그래프의 독립적인 순환의 개수가 $m-n+c$라는 것을 근접 행렬로 계산했습니다(명제 \ref{prop:cycle-space}). 호몰로지\mycmt{homology}는 이 계산을 모든 차원으로 넓혀, 단체 복합체의 $k$차원 구멍을 대수적으로 세는 방법입니다. 핵심 아이디어는 한 문장으로 요약됩니다. \emph{경계가 없는 것 가운데, 무엇의 경계도 아닌 것이 구멍이다.}
+
+\begin{kaobox}[title=구멍을 세는 수]
+	1895년 프랑스의 수학자 앙리 푸앵카레\mycmt{Henri Poincar\'{e}}는 『위치 해석』\mycmt{Analysis Situs}이라는 논문에서 공간의 구멍을 세는 수를 도입했습니다. 그는 앞서 비슷한 문제를 다룬 리만\mycmt{Bernhard Riemann}과 이탈리아의 수학자 엔리코 베티\mycmt{Enrico Betti}의 연구를 기려 이 수를 베티 수라고 불렀습니다. 1899년에 낸 보충 논문에서는 공간을 다면체 조각으로 나누고 조각들 사이의 근접 관계를 행렬로 적어 베티 수를 계산하는 방법으로 이론을 다듬었는데, 이 절에서 다룰 경계 행렬이 바로 그 후손입니다\cite{poincare2010papers}.
+
+	그로부터 한 세대 뒤인 1925년 무렵, 7장의 이야기에 등장했던 에미 뇌터는 베티 수를 단순한 수로 다루지 말고 군으로 다루어야 한다는 관점을 제시했습니다. 이 생각은 주로 그녀의 강의와 대화를 통해 호프\mycmt{Heinz Hopf}와 알렉산드로프\mycmt{Pavel Alexandrov} 같은 위상수학자들에게 퍼졌고, 9장에서 이름을 다시 만날 비에토리스\mycmt{Leopold Vietoris}도 비슷한 시기에 같은 생각에 이르렀습니다\cite{hirzebruch1999noether}. 구멍을 세는 대신 구멍들이 이루는 대수적 구조를 보자는 이 관점이 오늘날 호몰로지군의 출발점이 되었습니다. 이 절에서 7장의 몫군과 준동형이 바로 쓰이는 것은 이런 역사 때문입니다.
+\end{kaobox}
 
 \subsection{방향성 단체 복합체의 호몰로지}
+\labsec{oriented-homology}
+방향성 단체 복합체 $K$에서 출발합시다. 먼저 $k$-단체들을 `더하고 빼는' 대상을 만듭니다.
+
+\begin{definition}[사슬군\mycmt{chain group}]
+	$K$의 $k$-단체들에 방향을 하나씩 정해 $\sigma_1,\ldots,\sigma_{n_k}$라 하자. 이들의 정수 계수 형식적 합
+	\begin{equation*}
+		c=\sum_{i=1}^{n_k}a_i\sigma_i,\qquad a_i\in\mathbb{Z}
+	\end{equation*}
+	을 $k$-사슬\mycmt{$k$-chain}이라 하고, $k$-사슬들이 덧셈에 대해 이루는 아벨 군을 $k$차 사슬군 $C_k(K)$라 한다. 이때 반대 방향의 단체는 $-\sigma_i$로 둔다.
+\end{definition}
+\index{사슬군}
+
+$C_k(K)$는 7장에서 본 자유 아벨 군 $\mathbb{Z}[\sigma_1,\ldots,\sigma_{n_k}]$이며, $k$-단체의 개수 $n_k$가 그 랭크입니다. 계수를 정수 대신 실수로 두면 $C_k(K)$는 $\mathbb{R}^{n_k}$와 같은 벡터 공간이 되고, $k$-사슬은 3장과 4장의 그래프 신호처럼 `$k$-단체 위에 놓인 신호'로 볼 수 있습니다. $0$-사슬은 노드 위의 신호, $1$-사슬은 엣지 위의 흐름입니다. 이 책에서 수치 계산을 할 때에는 대부분 실수 계수를 씁니다.
+
+\begin{definition}[경계 연산자\mycmt{boundary operator}]
+	$k\geq1$일 때 경계 연산자 $\partial_k:C_k(K)\to C_{k-1}(K)$를 방향을 준 단체에 대해
+	\begin{equation}
+		\partial_k[v_0,v_1,\ldots,v_k]=\sum_{i=0}^{k}(-1)^i[v_0,\ldots,\widehat{v_i},\ldots,v_k]
+		\labeq{boundary}
+	\end{equation}
+	로 정의하고, 사슬에는 선형으로 확장한다. 여기서 $\widehat{v_i}$는 $v_i$를 뺀다는 뜻이다. $\partial_0=0$으로 둔다.
+\end{definition}
+\index{경계 연산자}
+
+식 \eqref{eq:boundary}는 $k$-단체를 그 $(k-1)$차원 면들의 부호 붙은 합으로 보냅니다. 두 꼭짓점을 맞바꾸면 우변의 부호가 모두 뒤집히므로, 이 정의는 방향과 잘 맞습니다\sidenote{즉 $\partial_k(-\sigma)=-\partial_k\sigma$입니다. 경계 연산자는 덧셈을 보존하므로 7장에서 본 군 준동형입니다.}. 낮은 차원에서 직접 써 보면 다음과 같습니다.
+\begin{align*}
+	\partial_1[v_0,v_1]&=[v_1]-[v_0]\\
+	\partial_2[v_0,v_1,v_2]&=[v_1,v_2]-[v_0,v_2]+[v_0,v_1]
+\end{align*}
+첫 번째 식은 엣지의 경계가 `도착점 빼기 출발점'이라는 뜻이고, 이는 3장의 근접 행렬 정의 \eqref{eq:incidence}와 정확히 같습니다. 즉 \emph{경계 연산자 $\partial_1$을 행렬로 쓴 것이 바로 3장의 근접 행렬 $\mathbf{B}$}입니다. 일반적으로 $k$-단체와 $(k-1)$-단체에 순서를 정하면 $\partial_k$는 $n_{k-1}\times n_k$ 행렬 $\mathbf{B}_k$로 쓸 수 있고, $\mathbf{B}_1=\mathbf{B}$입니다. 두 번째 식은 \reffig{oriented-simplex}에서 본 경계의 유도된 방향을 그대로 옮긴 것입니다.
+
+\begin{lemma}[경계의 경계는 $0$이다]
+	\labthm{boundary-boundary}
+	모든 $k\geq2$에 대해 $\partial_{k-1}\circ\partial_k=0$이다. 행렬로 쓰면 $\mathbf{B}_{k-1}\mathbf{B}_k=\mathbf{0}$이다.
+\end{lemma}
+\begin{proof}
+	단체 $[v_0,\ldots,v_k]$에 $\partial_{k-1}\circ\partial_k$를 적용하면, 두 꼭짓점 $v_i,v_j$ $(i<j)$를 뺀 $(k-2)$-단체가 정확히 두 번 나타난다. 한 번은 $v_j$를 먼저 빼고 $v_i$를 빼는 경우로 부호가 $(-1)^j(-1)^i$이다. 다른 한 번은 $v_i$를 먼저 빼고 $v_j$를 빼는 경우인데, $v_i$가 빠지면서 $v_j$의 위치가 하나 앞당겨지므로 부호가 $(-1)^i(-1)^{j-1}$이다. 두 항은 부호만 반대이므로 상쇄되고, 모든 $(k-2)$-면이 이렇게 상쇄되어 결과는 $0$이다.
+\end{proof}
+
+삼각형으로 확인해 봅시다. $\partial_1\partial_2[v_0,v_1,v_2]=([v_2]-[v_1])-([v_2]-[v_0])+([v_1]-[v_0])=0$입니다. 둘레를 한 바퀴 돌면 제자리로 돌아오므로 경계에는 끝점이 남지 않는다는 뜻입니다. 이 보조정리 덕분에 사슬군과 경계 연산자는
+\begin{equation*}
+	\cdots\xrightarrow{\ \partial_3\ }C_2(K)\xrightarrow{\ \partial_2\ }C_1(K)\xrightarrow{\ \partial_1\ }C_0(K)\xrightarrow{\ \partial_0\ }0
+\end{equation*}
+처럼 이어지며, 이처럼 연이은 두 사상의 합성이 항상 $0$인 열을 사슬 복합체\mycmt{chain complex}라고 합니다.
+\index{사슬 복합체}
+
+이제 두 종류의 특별한 사슬을 정의합니다.
+
+\begin{definition}[순환과 경계]
+	경계가 $0$인 $k$-사슬을 $k$-순환\mycmt{$k$-cycle}이라 하고, 그 모임을 $Z_k(K)=\ker\partial_k$로 쓴다. 어떤 $(k+1)$-사슬의 경계인 $k$-사슬을 $k$-경계\mycmt{$k$-boundary}라 하고, 그 모임을 $B_k(K)=\operatorname{im}\partial_{k+1}$로 쓴다.
+\end{definition}
+\index{순환}\index{경계}
+
+$Z_k(K)$는 준동형 $\partial_k$의 커널이고 $B_k(K)$는 $\partial_{k+1}$의 상이므로 둘 다 $C_k(K)$의 부분군입니다. 그리고 보조정리 \ref{thm:boundary-boundary}에 의해 경계는 항상 순환입니다. 즉 $B_k(K)\subseteq Z_k(K)$입니다. 6장에서 본 $\ker\mathbf{B}$, 즉 `어디서도 생기거나 사라지지 않는 흐름'이 바로 $1$-순환입니다. 그런데 $1$-순환 중에는 삼각형의 둘레처럼 어떤 면의 경계인 것도 있습니다. 이런 순환은 채워진 면을 둘러싸고 있을 뿐, 구멍을 둘러싸고 있지 않습니다. 그래서 순환에서 경계를 `0으로 보고' 남는 것을 구멍으로 셉니다.
+
+\begin{definition}[호몰로지군과 베티 수]
+	$K$의 $k$차 호몰로지군\mycmt{$k$-th homology group}은 몫군
+	\begin{equation}
+		H_k(K)=Z_k(K)/B_k(K)=\ker\partial_k/\operatorname{im}\partial_{k+1}
+		\labeq{homology}
+	\end{equation}
+	이다. $H_k(K)$의 랭크를 $k$차 베티 수\mycmt{Betti number}라 하고 $\beta_k$로 쓴다.
+\end{definition}
+\index{호몰로지군}\index{베티 수}
+
+7장에서 본 몫군의 언어로 말하면, 두 순환의 차이가 어떤 경계일 때 두 순환을 같은 원소로 봅니다. 예를 들어 사각형 둘레를 도는 순환과 그 안을 대각선으로 나눈 삼각형 하나의 둘레는, 나머지 삼각형이 채워져 있다면 그 경계만큼만 다르므로 같은 호몰로지 원소입니다. 같은 구멍을 둘러싸는 순환들을 하나로 묶는 것입니다.
+
+실수 계수로 계산하면 모든 것이 선형대수로 바뀝니다. 2장의 차원 정리(정리 \ref{thm:rank-nullity})에 의해 $\dim\ker\partial_k=n_k-\operatorname{rank}\mathbf{B}_k$이므로
+\begin{equation}
+	\beta_k=\dim Z_k-\dim B_k=n_k-\operatorname{rank}\mathbf{B}_k-\operatorname{rank}\mathbf{B}_{k+1}
+	\labeq{betti-rank}
+\end{equation}
+입니다. 베티 수는 경계 행렬들의 계수만 알면 계산할 수 있습니다.
+
+\begin{example}[속이 빈 삼각형과 채워진 삼각형]
+	\labexample{triangle-homology}
+	꼭짓점 $1,2,3$과 엣지 $[1,2],[1,3],[2,3]$으로 이루어진 속이 빈 삼각형을 보자. 경계 행렬은
+	\begin{equation*}
+		\mathbf{B}_1=\begin{bmatrix}-1&-1&0\\1&0&-1\\0&1&1\end{bmatrix}
+	\end{equation*}
+	이고 계수는 $2$이다. 따라서 $\beta_0=3-2-0=1$, $\beta_1=3-2-0=1$이다. 연결 성분이 하나이고 구멍이 하나라는 뜻이다. 여기에 삼각형 $[1,2,3]$을 채우면 $\partial_2[1,2,3]=[2,3]-[1,3]+[1,2]$이므로 $\mathbf{B}_2=[1,\ -1,\ 1]^\top$이고, $\mathbf{B}_1\mathbf{B}_2=\mathbf{0}$임을 직접 확인할 수 있다. $\operatorname{rank}\mathbf{B}_2=1$이므로 $\beta_1=3-2-1=0$, $\beta_2=1-1=0$이 된다. 유일한 순환이 채워진 면의 경계가 되어 구멍이 사라진 것이다.
+\end{example}
+
+$\beta_0$는 늘 연결 성분의 개수입니다. $\beta_0=n_0-\operatorname{rank}\mathbf{B}_1=n-\operatorname{rank}\mathbf{B}$이고, 6장의 명제 \ref{prop:cycle-space}의 증명에서 본 것처럼 $\operatorname{rank}\mathbf{B}=n-c$이기 때문입니다. 마찬가지로 그래프, 즉 $1$차원 단체 복합체에서는 $\mathbf{B}_2$가 없으므로 $\beta_1=m-\operatorname{rank}\mathbf{B}=m-n+c$가 되어 6장의 순환 수와 같습니다. 3장의 작은 그래프는 $\beta_0=1$, $\beta_1=2$이고, \reffig{toy-clique}처럼 두 삼각형을 채운 클리크 복합체는 $\beta_0=1$, $\beta_1=0$입니다. 6장의 \reffig{wl-fail}에서 메시지 패싱이 구별하지 못했던 육각형과 두 삼각형은 각각 $(\beta_0,\beta_1)=(1,1)$, $(2,2)$입니다.
+
+베티 수는 꼭짓점, 엣지, 면의 개수와도 깊이 연결되어 있습니다. $k$-단체의 개수를 $n_k$라 할 때
+\begin{equation*}
+	\chi(K)=\sum_{k\geq0}(-1)^kn_k
+\end{equation*}
+를 $K$의 오일러 지표\mycmt{Euler characteristic}라고 합니다. 볼록 다면체에서 `꼭짓점 $-$ 모서리 $+$ 면 $=2$'라는 오일러의 공식으로 잘 알려진 수입니다.
+\index{오일러 지표}
+
+\begin{theorem}[오일러-푸앵카레 공식]
+	\labthm{euler-poincare}
+	$\chi(K)=\sum_{k\geq0}(-1)^k\beta_k$이다.
+\end{theorem}
+\begin{proof}
+	실수 계수에서 식 \eqref{eq:betti-rank}에 의해 $n_k=\beta_k+\operatorname{rank}\mathbf{B}_k+\operatorname{rank}\mathbf{B}_{k+1}$이다. 양변에 $(-1)^k$를 곱해 모든 $k$에 대해 더하면, $\operatorname{rank}\mathbf{B}_k$는 $k$번째 항에서 $(-1)^k$로, $(k-1)$번째 항에서 $(-1)^{k-1}$로 한 번씩 나타나 상쇄된다. $\mathbf{B}_0$와 가장 높은 차원 위의 경계 행렬은 $0$이므로 $\sum_k(-1)^kn_k=\sum_k(-1)^k\beta_k$만 남는다.
+\end{proof}
+
+사면체의 겉면, 즉 구면의 삼각분할은 꼭짓점 $4$개, 엣지 $6$개, 삼각형 $4$개이므로 $\chi=4-6+4=2$이고, 실제로 $\beta_0-\beta_1+\beta_2=1-0+1=2$입니다. 3장의 작은 그래프는 $\chi=5-6=-1=1-2$입니다. 오일러 지표는 단체의 개수만 세면 되므로 계산이 쉽지만, 베티 수는 이를 차원별로 나눈 더 섬세한 정보입니다.
+
+마지막으로 가장 중요한 성질을 짚고 넘어갑시다. 같은 공간을 서로 다르게 삼각분할해도 호몰로지군은 동형이며, 더 나아가 위상동형인 두 공간의 호몰로지군은 동형입니다\cite{munkres1984elements,hatcher2002algebraic}. 즉 베티 수는 위상 불변량\mycmt{topological invariant}입니다. 우리가 원하는 대로 단체 복합체를 골라 계산해도, 그 결과가 공간 자체의 성질이라는 보증입니다.
+\index{위상 불변량}
 
 \subsection{비방향성 단체 복합체의 호몰로지}
+\labsec{unoriented-homology}
+비방향성 단체 복합체에서는 계수를 $\mathbb{Z}_2$로 두고 똑같이 정의합니다. $k$-사슬은 $k$-단체마다 $0$ 또는 $1$을 붙인 것, 즉 \emph{$k$-단체들의 부분집합}이고, 두 사슬의 덧셈은 두 번 나타나는 단체를 지우는 대칭차\mycmt{symmetric difference}입니다. 경계 연산자는 부호 없이
+\begin{equation*}
+	\partial_k\{v_0,\ldots,v_k\}=\sum_{i=0}^{k}\{v_0,\ldots,\widehat{v_i},\ldots,v_k\}
+\end{equation*}
+로 정의합니다. 보조정리 \ref{thm:boundary-boundary}의 증명에서 각 $(k-2)$-면이 두 번 나타났으므로, $\mathbb{Z}_2$에서는 부호를 따질 필요도 없이 $1+1=0$으로 상쇄됩니다. 순환, 경계, 호몰로지군, 베티 수의 정의는 그대로이며, 계수가 체이므로 $\beta_k$는 $\mathbb{Z}_2$ 위의 벡터 공간 $H_k(K;\mathbb{Z}_2)$의 차원입니다.
+
+$\mathbb{Z}_2$ 계수의 $1$-순환에는 직관적인 해석이 있습니다. 엣지들의 부분집합의 경계는 홀수 개의 선택된 엣지가 닿는 꼭짓점들의 집합이므로, $1$-순환은 \emph{모든 꼭짓점에 짝수 개의 엣지가 닿는 엣지 집합}입니다. 3장의 작은 그래프에서 이런 엣지 집합은 공집합, 삼각형 $\{12,13,23\}$, 삼각형 $\{23,24,34\}$, 그리고 둘의 합인 사각형 $\{12,13,24,34\}$로 모두 $4=2^2$개입니다. 두 삼각형을 더하면 공유하던 엣지 $23$이 지워져 사각형 $1$-$2$-$4$-$3$-$1$이 되는 것입니다. $Z_1$이 $2$차원이고 경계가 없으므로 $\beta_1=2$로, 실수 계수와 같은 답입니다.
+
+\begin{table}[htb]
+	\centering
+	\small
+	\begin{tabular}{lcccccc}
+		\toprule
+		& \multicolumn{3}{c}{실수 계수} & \multicolumn{3}{c}{$\mathbb{Z}_2$ 계수} \\
+		\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+		도형 & $\beta_0$ & $\beta_1$ & $\beta_2$ & $\beta_0$ & $\beta_1$ & $\beta_2$ \\
+		\midrule
+		구면 & 1 & 0 & 1 & 1 & 0 & 1 \\
+		원환면 & 1 & 2 & 1 & 1 & 2 & 1 \\
+		사영 평면 & 1 & 0 & 0 & 1 & 1 & 1 \\
+		클라인 병 & 1 & 1 & 0 & 1 & 2 & 1 \\
+		\bottomrule
+	\end{tabular}
+	\caption[계수에 따른 베티 수]{계수에 따른 베티 수. 앞뒤를 구별할 수 없는 곡면인 사영 평면과 클라인 병에서는 $\mathbb{Z}_2$ 계수의 베티 수가 실수 계수보다 큽니다.}
+	\labtab{betti-coefficients}
+\end{table}
+
+그렇다면 계수를 바꾸어도 늘 같은 답이 나올까요? 이 책에서 다루는 그래프와 단순한 복합체에서는 대부분 그렇지만, 항상 그렇지는 않습니다. \reftab{betti-coefficients}에서 구면과 원환면은 두 계수에서 베티 수가 같지만, 사영 평면\mycmt{projective plane}과 클라인 병\mycmt{Klein bottle}처럼 앞면과 뒷면을 구별할 수 없는 곡면에서는 달라집니다\cite{hatcher2002algebraic}. 사영 평면에는 한 번 돌면 경계가 되지 않지만 두 번 돌면 모든 삼각형을 더한 사슬의 경계가 되는 순환이 있습니다. 실수 계수에서는 그 사슬을 절반으로 나눈 것의 경계가 한 번 돈 순환이 되므로, 이 순환은 구멍으로 세지 않습니다. 그러나 $\mathbb{Z}_2$에는 절반이라는 것이 없으므로 이 순환은 경계가 되지 못하고 구멍으로 남습니다. 대신 두 번 돈 순환이 $\mathbb{Z}_2$에서는 $0$이므로, 모든 삼각형을 더한 사슬은 경계가 $0$인 $2$-순환이 되어 $\beta_2=1$이 됩니다. 이런 차이는 아래의 코드로 직접 확인할 수 있습니다. 9장의 지속 호몰로지 계산에서도 보통 체 계수를 쓰며, 특히 $\mathbb{Z}_2$가 흔히 쓰입니다\cite{otter2017roadmap}.
 
 \subsection{추상 단체 복합체의 호몰로지}
+\labsec{abstract-homology}
+지금까지의 정의를 다시 보면, 사슬군도 경계 연산자도 꼭짓점의 좌표를 전혀 쓰지 않았습니다. 필요한 것은 어떤 꼭짓점들이 단체를 이루는지와, 방향을 정하기 위한 꼭짓점의 순서뿐입니다. 따라서 호몰로지는 추상 단체 복합체에서 바로 정의되며, 기하적 실현을 어떻게 하든 같은 결과를 줍니다. 꼭짓점에 번호를 붙이고 각 단체를 번호 순으로 쓰면 방향이 정해지고, 식 \eqref{eq:boundary}로 경계 행렬을 만들 수 있습니다.
+
+이 사실은 데이터 분석에서 매우 중요합니다. 뇌 영역들 사이의 연결망이나 공동 저자 관계처럼 좌표가 없는 데이터에서도, 앞 절의 클리크 복합체처럼 추상 단체 복합체를 만들기만 하면 그 구멍을 셀 수 있기 때문입니다. 계산은 식 \eqref{eq:betti-rank}의 계수 계산으로 끝납니다. 아래 코드는 최대 단체들의 목록을 받아 모든 면을 모으고, 경계 행렬을 만들어 실수 계수와 $\mathbb{Z}_2$ 계수의 베티 수를 계산합니다.
+
+\begin{lstlisting}[language=Python, caption={추상 단체 복합체의 베티 수 계산}, label={lst:betti}, basicstyle=\ttfamily\small, columns=fullflexible]
+from itertools import combinations
+import numpy as np
+
+# all faces of the given simplices
+def closure(maximal):
+    K = set()
+    for s in maximal:
+        for k in range(1, len(s) + 1):
+            K.update(combinations(sorted(s), k))
+    return K
+
+# B_k: k-simplices -> (k-1)-simplices
+def boundary_matrix(K, k):
+    rows = sorted(s for s in K if len(s) == k)
+    cols = sorted(s for s in K if len(s) == k + 1)
+    idx = {s: i for i, s in enumerate(rows)}
+    B = np.zeros((len(rows), len(cols)))
+    for j, s in enumerate(cols):
+        for i in range(k + 1):     # drop vertex i
+            B[idx[s[:i] + s[i+1:]], j] = (-1) ** i
+    return B
+
+# rank by Gaussian elimination over Z_2
+def rank_mod2(B):
+    M = (np.abs(B) % 2).astype(np.uint8)
+    r = 0
+    for c in range(M.shape[1]):
+        piv = np.nonzero(M[r:, c])[0]
+        if len(piv) == 0:
+            continue
+        p = r + piv[0]
+        M[[r, p]] = M[[p, r]]
+        for i in np.nonzero(M[:, c])[0]:
+            if i != r:
+                M[i] ^= M[r]
+        r += 1
+        if r == M.shape[0]:
+            break
+    return r
+
+def betti(maximal, field="R"):
+    K = closure(maximal)
+    d = max(len(s) for s in K) - 1
+    if field == "R":
+        rank = np.linalg.matrix_rank
+    else:
+        rank = rank_mod2
+    n = [sum(1 for s in K if len(s) == k + 1)
+         for k in range(d + 1)]
+    r = [0] + [rank(boundary_matrix(K, k))
+               for k in range(1, d + 1)] + [0]
+    return [int(n[k] - r[k] - r[k + 1])
+            for k in range(d + 1)]
+
+toy = [(1, 2), (1, 3), (2, 3), (2, 4), (3, 4), (4, 5)]
+print(betti(toy))                      # [1, 2]
+clique = [(1, 2, 3), (2, 3, 4), (4, 5)]
+print(betti(clique))                   # [1, 0, 0]
+rp2 = [(1, 2, 3), (1, 3, 4), (1, 4, 5), (1, 5, 6),
+       (1, 2, 6), (2, 3, 5), (2, 4, 5), (2, 4, 6),
+       (3, 4, 6), (3, 5, 6)]
+print(betti(rp2, "R"))                 # [1, 0, 0]
+print(betti(rp2, "Z2"))                # [1, 1, 1]
+\end{lstlisting}
+
+마지막 예의 \texttt{rp2}는 꼭짓점 $6$개, 엣지 $15$개, 삼각형 $10$개로 사영 평면을 삼각분할한 것입니다. 오일러 지표는 $6-15+10=1$이고, 실수 계수로는 $(1,0,0)$, $\mathbb{Z}_2$ 계수로는 $(1,1,1)$로 \reftab{betti-coefficients}와 같은 결과를 줍니다. 두 경우 모두 오일러-푸앵카레 공식 $1-0+0=1-1+1=1$이 성립하는 것도 확인해 보세요.
+
+이 코드는 원리를 보여 주기 위한 것이라 단체의 수가 많아지면 느립니다. 실제 데이터에서는 클리크 복합체의 단체 수가 노드 수에 비해 매우 빠르게 늘어날 수 있으므로, 16장에서 소개할 GUDHI 같은 전용 라이브러리를 씁니다\cite{maria2014gudhi}. 또한 10장에서는 경계 행렬로 만든 호지 라플라시안 $\mathbf{L}_k=\mathbf{B}_k^\top\mathbf{B}_k+\mathbf{B}_{k+1}\mathbf{B}_{k+1}^\top$의 영공간의 차원이 바로 $\beta_k$라는 것을 봅니다\cite{lim2020hodge}. 3장에서 그래프 라플라시안 $\mathbf{L}=\mathbf{B}\mathbf{B}^\top$의 영공간의 차원이 연결 성분의 개수, 즉 $\beta_0$였던 것의 일반화입니다.
+
+% [추가 절] 장 제목의 '다양체'와 CH99_tmp.tex의 '다양체 가설 > 데이터의 내재적 차원' 메모를 바탕으로 채웠습니다.
+\section{다양체}
+\labsec{manifold}
+지금까지 우리는 공간을 조각으로 나누어 그 구멍을 세는 방법을 보았습니다. 이 장의 마지막으로, 데이터가 놓인 공간에 대해 딥러닝에서 널리 쓰이는 가정을 위상수학의 언어로 정리해 봅시다.
+
+\subsection{위상 다양체}
+지구 표면은 전체로 보면 구면이지만, 우리가 서 있는 동네만 보면 평평한 평면처럼 보입니다. 이처럼 \emph{국소적으로는 유클리드 공간처럼 보이는} 위상 공간을 다양체라고 합니다.
+
+\begin{definition}[위상 다양체\mycmt{topological manifold}]
+	위상 공간 $M$이 다음 조건을 만족하면 $M$을 $n$차원 위상 다양체라고 한다.
+	\begin{enumerate}
+		\item $M$의 모든 점은 $\mathbb{R}^n$의 열린 집합과 위상동형인 근방을 가진다.
+		\item $M$은 하우스도르프 공간이다. 즉 서로 다른 두 점은 서로소인 두 근방으로 분리된다.
+		\item $M$은 가산 개의 열린 집합으로 이루어진 위상의 기저를 가진다.
+	\end{enumerate}
+\end{definition}
+\index{다양체}
+
+첫 번째 조건이 다양체의 핵심이고, 나머지 두 조건은 다양체가 이상한 공간이 되지 않도록 막는 기술적인 조건입니다\cite{lee2011introduction}. 원은 $1$차원 다양체이고, 구면과 원환면은 $2$차원 다양체입니다. 반면 원 두 개를 한 점에서 붙인 숫자 $8$ 모양은 다양체가 아닙니다(\reffig{figure-eight}). 붙은 점의 근방은 선분 두 개가 엇갈린 \texttt{X} 모양이어서, 그 점을 빼면 네 조각으로 나뉘지만 직선의 열린 구간에서 한 점을 빼면 두 조각으로 나뉘기 때문입니다. 단체 복합체도 일반적으로는 다양체가 아닙니다. 예를 들어 두 삼각형이 꼭짓점 하나만 공유하면 그 꼭짓점 근처가 평면처럼 보이지 않습니다.
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}
+		\draw[prismB, line width=1pt] (0,0) circle (0.55);
+		\node[font=\scriptsize] at (0,-0.95) {원: 다양체};
+		\begin{scope}[shift={(2.3,0)}]
+			\draw[prismR, line width=1pt] (-0.45,0) circle (0.45);
+			\draw[prismR, line width=1pt] (0.45,0) circle (0.45);
+			\fill[prismR] (0,0) circle (1.6pt);
+			\node[font=\scriptsize] at (0,-0.95) {숫자 8: 다양체 아님};
+		\end{scope}
+	\end{tikzpicture}
+	\caption[다양체인 경우와 아닌 경우]{원은 모든 점의 근방이 열린 구간처럼 보이는 $1$차원 다양체입니다. 숫자 $8$ 모양은 붙은 점(빨간 점)의 근방이 열린 구간과 위상동형이 아니므로 다양체가 아닙니다.}
+	\labfig{figure-eight}
+\end{marginfigure}
+
+\subsection{다양체 가설과 데이터의 내재적 차원}
+$64\times64$ 크기의 흑백 이미지는 $4{,}096$차원 공간의 한 점입니다. 그러나 이 공간에서 점을 무작위로 뽑으면 거의 언제나 잡음처럼 보이는 이미지가 나오고, 사람의 얼굴처럼 의미 있는 이미지는 아주 좁은 영역에 모여 있습니다. 아래에서 소개할 Isomap 논문의 예처럼, 컴퓨터로 같은 얼굴 모형을 여러 자세와 조명 방향으로 렌더링한 $64\times64$ 이미지 698장을 생각해 봅시다\cite{tenenbaum2000global}. 이미지를 바꾸는 요인은 얼굴의 좌우 방향, 위아래 방향, 조명 방향 세 가지뿐이므로, 이 이미지들은 $4{,}096$차원 공간 안의 $3$차원 곡면 위에 놓여 있다고 생각할 수 있습니다. 이처럼 고차원 데이터가 실제로는 저차원 다양체 근처에 모여 있다는 가정을 다양체 가설\mycmt{manifold hypothesis}이라고 하며, 그 다양체의 차원을 데이터의 내재적 차원\mycmt{intrinsic dimension}이라고 합니다.
+\index{다양체 가설}\index{내재적 차원}
+
+2000년 \emph{Science}지에 함께 실린 두 논문은 이 가정 위에서 고차원 데이터의 저차원 구조를 찾는 방법을 제안했습니다. 테넨바움\mycmt{Joshua B. Tenenbaum} 등의 Isomap은 가까운 점들을 이은 그래프에서 최단 경로 거리로 다양체 위의 거리를 근사했고\cite{tenenbaum2000global}, 로웨이스\mycmt{Sam T. Roweis}와 사울\mycmt{Lawrence K. Saul}의 국소 선형 임베딩은 각 점을 이웃들의 선형 결합으로 나타내는 관계를 저차원에서도 보존하도록 했습니다\cite{roweis2000nonlinear}. 두 방법 모두 3장과 같은 방식으로 데이터 점들 사이에 이웃 그래프를 먼저 만든다는 점이 흥미롭습니다. 레비나\mycmt{Elizaveta Levina}와 비켈\mycmt{Peter J. Bickel}은 각 점에서 이웃까지의 거리 분포로 내재적 차원을 추정하는 방법을 제안했고\cite{levina2004maximum}, 페퍼먼\mycmt{Charles Fefferman} 등은 주어진 데이터가 특정 조건을 만족하는 저차원 다양체 근처에 놓여 있는지를 검정하는 문제를 수학적으로 다루었습니다\cite{fefferman2016testing}.
+
+다양체 가설은 위상적 딥러닝과도 바로 이어집니다. 데이터가 어떤 다양체에서 뽑혔다면, 그 다양체가 원인지 구면인지 원환면인지, 즉 베티 수가 무엇인지가 데이터의 중요한 성질이 됩니다. 1장에서 본 잡음 섞인 원 위의 점 구름이 바로 그런 예입니다. 그러나 우리가 가진 것은 다양체 자체가 아니라 그 위에서 뽑은 유한한 점들뿐이고, 점들만으로는 단체 복합체가 정해지지 않습니다. 어느 정도 가까운 점들을 단체로 이을지 정하는 기준이 필요하고, 그 기준을 바꿀 때 구멍이 어떻게 나타났다 사라지는지를 추적하는 것이 9장의 지속 호몰로지입니다.
+
+\clearpage
+\setlength{\emergencystretch}{\prismOldEmergency}

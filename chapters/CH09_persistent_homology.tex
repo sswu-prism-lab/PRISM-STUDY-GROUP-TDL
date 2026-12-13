@@ -1,20 +1,568 @@
+% =====================================================================
+% CH09_persistent_homology.tex  (본문 초안, 2026-12-13)
+% 기준: 저장소 main(0587d18)의 chapters/CH09_persistent_homology.tex (16장 구조의 뼈대)
+% - 뼈대의 절·소절 제목과 순서는 그대로 두고 본문을 채웠습니다.
+% - 직사각형·정삼각형·작은 그래프 예제와 잡음 섞인 원 예제(점 18개)의 바코드, 병목 거리는
+%   이 장의 코드와 GUDHI 3.13으로 계산해 서로 맞는지 확인했습니다.
+% - 잡음 섞인 원 그림의 좌표와 단체는 계산 결과를 그대로 옮긴 것입니다.
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
+\setchapterstyle{kao}
+% 긴 영어 병기와 수식 때문에 줄이 넘치지 않도록 이 장에서만 줄 간격 여유를 조금 둡니다.
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{1.5em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{지속 호몰로지}
 \labch{persistence}
 
-% TODO(본문): 비에토리스-립스·체흐 필트레이션, 바코드와 지속성 다이어그램, 안정성 정리, 벡터화
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}지}{금까지} 우리는 단체 복합체가 주어지면 경계 행렬을 이용해 베티 수를 계산할 수 있다는 것을 보았습니다. 그런데 실제 데이터는 단체 복합체의 모습으로 주어지지 않습니다. 분자를 이루는 원자의 좌표, 이미지에서 뽑은 특징 벡터, 여러 센서가 기록한 신호처럼 데이터는 대개 점들의 모임, 즉 점 구름\mycmt{point cloud}으로 주어집니다. 점 구름에서 구멍을 세려면 먼저 점들을 이어 단체 복합체를 만들어야 하는데, 이때 `얼마나 가까운 점끼리 이을 것인가'라는 문제가 생깁니다. 너무 가까운 점만 이으면 아무 구조도 보이지 않고, 너무 먼 점까지 이으면 모든 구멍이 메워져 버립니다.
+
+지속 호몰로지\mycmt{persistent homology}는 이 문제를 `하나를 고르지 말고 모든 크기를 다 보자'는 생각으로 해결합니다. 기준 거리를 $0$부터 조금씩 키워 가며 단체 복합체를 만들고, 그 과정에서 각 구멍이 언제 생겨나 언제 사라지는지를 기록합니다. 오래 살아남는 구멍은 데이터의 모양을 반영하고, 금방 사라지는 구멍은 잡음일 가능성이 큽니다. 이 장에서는 점 구름에서 단체 복합체를 만드는 두 가지 방법, 크기를 바꿔 가며 구멍을 추적하는 필트레이션, 그 결과를 나타내는 바코드와 지속성 다이어그램, 잡음에 대한 안정성, 그리고 이 결과를 머신러닝 모델에 넣기 위한 벡터화를 차례로 살펴봅니다.
+\index{지속 호몰로지}
 
 \section{점 구름에서 단체 복합체로}
+\labsec{point-cloud-complex}
+거리 공간 $(E,d)$ 안의 유한한 점들의 집합 $X=\{x_1,x_2,\ldots,x_n\}\subset E$를 생각합시다. 8장에서 거리 공간이 열린 공을 통해 위상을 유도한다는 것을 보았듯이, 점 구름의 모양도 점들 사이의 거리에 담겨 있습니다. 아이디어는 간단합니다. 서로 가까운 점들을 단체로 묶는 것입니다. 무엇을 `가깝다'고 할지에 따라 두 가지 대표적인 방법이 있습니다.
+
 \subsection{비에토리스-립스 복합체}
+\labsec{vietoris-rips}
+첫 번째 방법은 점들 사이의 거리만 보는 것입니다.
+
+\begin{definition}[비에토리스-립스 복합체\mycmt{Vietoris--Rips complex}]
+	거리 공간 안의 유한 집합 $X$와 실수 $\epsilon\geq0$에 대해, 비에토리스-립스 복합체는 다음과 같이 정의된다.
+	\begin{equation}
+		\operatorname{VR}_\epsilon(X)=\bigl\{\sigma\subseteq X \mid \sigma\neq\emptyset,\ d(x,y)\leq\epsilon\ \text{for all}\ x,y\in\sigma\bigr\}
+		\labeq{vietoris-rips}
+	\end{equation}
+	즉, 꼭짓점들 사이의 거리가 모두 $\epsilon$ 이하인 점들의 집합을 단체로 삼는다.
+\end{definition}\index{비에토리스-립스 복합체}
+
+어떤 집합의 모든 점 사이의 거리가 $\epsilon$ 이하이면 그 부분집합도 당연히 그렇기 때문에, $\operatorname{VR}_\epsilon(X)$는 8장의 추상 단체 복합체의 조건을 만족합니다.\sidenote{이 이름은 1920년대에 호몰로지 이론을 거리 공간으로 넓히면서 이 구성을 처음 쓴 비에토리스\mycmt{Leopold Vietoris}와, 나중에 쌍곡군 연구에서 같은 구성을 다시 쓴 립스\mycmt{Eliyahu Rips}에게서 왔습니다.} 또한 거리가 $\epsilon$ 이하인 점끼리 엣지로 이은 그래프를 먼저 만들면, $\operatorname{VR}_\epsilon(X)$는 이 그래프의 클리크 복합체와 같습니다. 예제 \ref{example:clique-complex}에서 본 것처럼, 그래프만 있으면 고차원 단체가 저절로 정해지는 것입니다. 이 때문에 비에토리스-립스 복합체는 계산하기 쉽고, 좌표 없이 거리만 주어진 데이터에도 바로 쓸 수 있습니다.\sidenote{책에 따라 반지름 $r$을 기준으로 두어 `지름이 $2r$ 이하'인 집합을 단체로 삼기도 합니다\cite{edelsbrunner2010computational}. 이 책에서는 식 \eqref{eq:vietoris-rips}처럼 지름 $\epsilon$을 기준으로 씁니다.} 예를 들어 여러 센서가 기록한 신호에서 두 센서의 신호가 얼마나 다른지로 거리를 정하면, 센서들을 점 구름처럼 다룰 수 있습니다.
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[scale=0.74]
+		\foreach \k/\e/\lab in {0/0/{$\epsilon=0$}, 1/1/{$\epsilon=1$}, 2/2/{$\epsilon=2$}, 3/3/{$\epsilon=\sqrt{5}$}}{
+			\begin{scope}[shift={(3.4*\k,0)}]
+				\ifnum\e=3
+					\fill[prismY!60] (0,0)--(2,0)--(2,1)--(0,1)--cycle;
+					\draw[prismB, line width=.8pt] (0,0)--(2,1) (2,0)--(0,1);
+				\fi
+				\ifnum\e>0
+					\draw[prismB, line width=.8pt] (0,0)--(0,1) (2,0)--(2,1);
+				\fi
+				\ifnum\e>1
+					\draw[prismB, line width=.8pt] (0,0)--(2,0) (0,1)--(2,1);
+				\fi
+				\foreach \p/\n/\pos in {(0,0)/a/below left, (2,0)/b/below right, (2,1)/c/above right, (0,1)/d/above left}{
+					\fill \p circle (2.2pt);
+					\node[\pos, font=\scriptsize, inner sep=1pt] at \p {$\n$};
+				}
+				\node[font=\small] at (1,-1.0) {\lab};
+			\end{scope}
+		}
+	\end{tikzpicture}
+	\caption[직사각형의 비에토리스-립스 복합체]{가로 $2$, 세로 $1$인 직사각형의 네 꼭짓점으로 만든 비에토리스-립스 복합체. $\epsilon=2$에서 생긴 구멍은 대각선이 생기는 $\epsilon=\sqrt{5}$에서 메워집니다.}
+	\labfig{rips-rectangle}
+\end{figure}
+
+\begin{example}[직사각형]
+	\labexample{rips-rectangle}
+	평면 위의 네 점 $a=(0,0)$, $b=(2,0)$, $c=(2,1)$, $d=(0,1)$을 생각해 봅시다(\reffig{rips-rectangle}). 짧은 변의 길이는 $1$, 긴 변의 길이는 $2$, 대각선의 길이는 $\sqrt{5}\approx2.236$입니다. $\epsilon<1$이면 $\operatorname{VR}_\epsilon$은 떨어진 네 점이므로 $\beta_0=4$입니다. $\epsilon=1$이 되면 짧은 변 $ad$와 $bc$가 생겨 $\beta_0=2$가 되고, $\epsilon=2$가 되면 긴 변까지 생겨 네 엣지가 사각형 고리를 이루므로 $\beta_0=1$, $\beta_1=1$이 됩니다. 마지막으로 $\epsilon=\sqrt{5}$에서 대각선이 생기면 네 점의 거리가 모두 $\epsilon$ 이하이므로 네 개의 삼각형과 사면체 하나가 한꺼번에 들어오고, 구멍은 메워져 $\beta_1=0$이 됩니다.
+\end{example}
+
+이 예에서 보듯, 비에토리스-립스 복합체에서는 점이 $n$개이면 단체가 최대 $2^n-1$개까지 생길 수 있습니다. 그래서 실제 계산에서는 단체의 최대 차원을 제한하는 것이 보통입니다. $k$차 호몰로지까지만 알고 싶다면 $(k+1)$차원 단체까지만 만들면 충분합니다.
+
 \subsection{체흐 복합체}
+\labsec{cech}
+두 번째 방법은 각 점 주위에 공을 그리고, 공들이 겹치는 방식을 보는 것입니다.
+
+\begin{definition}[체흐 복합체\mycmt{\v{C}ech complex}]
+	유클리드 공간 $\mathbb{R}^D$ 안의 유한 집합 $X$와 실수 $r\geq0$에 대해, 체흐 복합체는 다음과 같이 정의된다.
+	\begin{equation}
+		\check{C}_r(X)=\Bigl\{\sigma\subseteq X \mid \sigma\neq\emptyset,\ \bigcap_{x\in\sigma}\bar{B}_r(x)\neq\emptyset\Bigr\}
+		\labeq{cech}
+	\end{equation}
+	여기서 $\bar{B}_r(x)$는 $x$를 중심으로 하는 반지름 $r$의 닫힌 공이다. 즉, 반지름 $r$인 공들이 한 점에서 모두 만나는 점들의 집합을 단체로 삼는다.
+\end{definition}\index{체흐 복합체}
+
+체흐 복합체는 공들의 모임이 이루는 신경\mycmt{nerve}입니다. 일반적으로 집합들의 모임 $\mathcal{F}$가 주어졌을 때, 공통부분이 공집합이 아닌 부분 모임들을 단체로 삼아 만든 추상 단체 복합체를 $\mathcal{F}$의 신경이라고 하고 $\operatorname{Nrv}\mathcal{F}$로 씁니다. 신경이 중요한 이유는 다음 정리 때문입니다.
+\index{신경}
+
+\begin{theorem}[신경 정리\mycmt{nerve theorem}]
+	\labthm{nerve}
+	$\mathcal{F}$가 유클리드 공간 안의 닫힌 볼록 집합들의 유한 모임이면, $\operatorname{Nrv}\mathcal{F}$와 합집합 $\bigcup\mathcal{F}$는 호모토피 동치이다\cite{edelsbrunner2010computational}.
+\end{theorem}
+
+호모토피 동치\mycmt{homotopy equivalence}는 8장의 위상동형보다 느슨한 관계로, 공간을 찢거나 붙이지 않고 늘이거나 줄여서 서로 바꿀 수 있다는 뜻입니다.\sidenote{원판은 한 점으로 줄어들 수 있으므로 한 점과 호모토피 동치이지만, 둘은 위상동형이 아닙니다. 호모토피 동치인 두 공간은 호몰로지군이 같습니다\cite{hatcher2002algebraic}.} 공은 볼록 집합이므로, 신경 정리에 의해 체흐 복합체 $\check{C}_r(X)$는 점들을 반지름 $r$만큼 부풀린 합집합 $\bigcup_{x\in X}\bar{B}_r(x)$와 같은 구멍을 가집니다. 다시 말해 체흐 복합체는 `점 구름을 조금 두껍게 만든 모양'을 정확히 옮겨 놓은 단체 복합체입니다.
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}[scale=2.0]
+		\foreach \p in {(0,0),(1,0),(0.5,0.866)}{
+			\fill[prismB!20, fill opacity=0.6] \p circle (0.55);
+			\draw[prismB!60] \p circle (0.55);
+		}
+		\draw[prismR, line width=1pt] (0,0)--(1,0)--(0.5,0.866)--cycle;
+		\foreach \p in {(0,0),(1,0),(0.5,0.866)}{\fill \p circle (0.8pt);}
+		\fill[white] (0.5,0.2887) circle (0.6pt);
+		\draw (0.5,0.2887) circle (0.6pt);
+	\end{tikzpicture}
+	\caption[정삼각형의 체흐 복합체]{한 변의 길이가 $1$인 정삼각형의 꼭짓점에 반지름 $r=0.55$인 공을 그린 모습. 공들은 둘씩 만나지만 세 공이 함께 만나는 점은 없어, $\check{C}_{0.55}$는 속이 빈 삼각형입니다.}
+	\labfig{cech-vs-rips}
+\end{marginfigure}
+
+두 복합체는 비슷해 보이지만 같지 않습니다. 한 변의 길이가 $1$인 정삼각형의 세 꼭짓점을 생각해 봅시다(\reffig{cech-vs-rips}). 체흐 복합체에서는 $r=0.5$일 때 공들이 둘씩 만나 엣지가 생기지만, 세 공이 한 점에서 만나려면 $r$이 삼각형의 외접원 반지름 $1/\sqrt{3}\approx0.577$에 이르러야 합니다. 따라서 $0.5\leq r<0.577$에서 $\check{C}_r$은 속이 빈 삼각형이고, 실제로 세 공의 합집합도 가운데에 작은 구멍을 가집니다. 반면 비에토리스-립스 복합체에서는 $\epsilon=1$이 되는 순간 세 엣지와 삼각형이 한꺼번에 생기므로 이 구멍은 한 번도 나타나지 않습니다. 비에토리스-립스 복합체는 거리만 보기 때문에, 점들이 함께 모이는지까지는 확인하지 않는 것입니다.
+
+그렇다고 두 복합체가 아주 다른 것은 아닙니다.
+
+\begin{proposition}[두 복합체 사이의 포함 관계]
+	\labprop{rips-cech}
+	유클리드 공간 안의 유한 집합 $X$와 $r\geq0$에 대해 다음이 성립한다\cite{chazal2021introduction}.
+	\begin{equation}
+		\operatorname{VR}_r(X)\subseteq\check{C}_r(X)\subseteq\operatorname{VR}_{2r}(X)
+		\labeq{rips-cech}
+	\end{equation}
+\end{proposition}
+
+\begin{proof}
+	$\sigma\in\operatorname{VR}_r(X)$이면 $\sigma$의 한 점 $x_0$에서 다른 모든 점까지의 거리가 $r$ 이하이므로, $x_0$는 $\sigma$의 모든 점을 중심으로 하는 반지름 $r$의 공에 속한다. 따라서 $\sigma\in\check{C}_r(X)$이다. 반대로 $\sigma\in\check{C}_r(X)$이면 모든 공에 속하는 점 $p$가 있으므로, 삼각 부등식에 의해 임의의 $x,y\in\sigma$에 대해 $d(x,y)\leq d(x,p)+d(p,y)\leq2r$이다. 따라서 $\sigma\in\operatorname{VR}_{2r}(X)$이다.
+\end{proof}
+
+식 \eqref{eq:rips-cech}는 비에토리스-립스 복합체가 체흐 복합체와 크기 두 배 이상 어긋나지 않는다는 뜻입니다. 체흐 복합체를 만들려면 여러 공이 한 점에서 만나는지를 기하적으로 계산해야 하지만, 비에토리스-립스 복합체는 거리만 비교하면 됩니다. 그래서 실제 데이터 분석에서는 비에토리스-립스 복합체를 훨씬 많이 씁니다.\sidenote{저차원 유클리드 공간의 점 구름에서는 들로네 삼각분할\mycmt{Delaunay triangulation}의 부분 복합체인 알파 복합체\mycmt{alpha complex}도 자주 씁니다. 알파 복합체는 체흐 복합체와 같은 호몰로지를 가지면서 단체의 수는 대개 훨씬 적습니다\cite{edelsbrunner2010computational}.}
 
 \section{필트레이션과 지속성}
+\labsec{filtration}
+이제 처음의 질문으로 돌아갑시다. $\epsilon$을 얼마로 정해야 할까요? \reffig{noisy-circle}은 원 위에서 점 18개를 뽑고 반지름 방향으로 잡음을 더한 점 구름에 대해, 세 가지 $\epsilon$으로 비에토리스-립스 복합체를 그린 것입니다. $\epsilon=0.3$에서는 대부분의 점이 떨어져 있어 원 모양이 보이지 않고, $\epsilon=1.6$에서는 가운데까지 모두 메워져 역시 원의 구멍이 보이지 않습니다. 원의 구멍은 그 사이의 $\epsilon=0.8$ 근처에서만 보입니다. 데이터마다 알맞은 $\epsilon$이 다르고, 그 값을 미리 알 수도 없습니다.
+
+\begin{figure}[htb]
+	\centering
+\begin{tikzpicture}[scale=0.95]
+\draw[prismB!70, line width=.4pt] (1.09,0.13)--(1.25,0.36);
+\draw[prismB!70, line width=.4pt] (1.09,0.13)--(1.07,-0.16);
+\draw[prismB!70, line width=.4pt] (-0.41,0.6)--(-0.41,0.59);
+\draw[prismB!70, line width=.4pt] (-0.36,-0.95)--(-0.17,-0.84);
+\draw[prismB!70, line width=.4pt] (0.92,-0.35)--(1.07,-0.16);
+\fill[black] (1.09,0.13) circle (1.1pt);
+\fill[black] (1.25,0.36) circle (1.1pt);
+\fill[black] (0.68,0.89) circle (1.1pt);
+\fill[black] (0.11,0.96) circle (1.1pt);
+\fill[black] (-0.41,0.6) circle (1.1pt);
+\fill[black] (-0.41,0.59) circle (1.1pt);
+\fill[black] (-0.8,0.66) circle (1.1pt);
+\fill[black] (-1.08,0.3) circle (1.1pt);
+\fill[black] (-1.19,-0.43) circle (1.1pt);
+\fill[black] (-0.8,-0.39) circle (1.1pt);
+\fill[black] (-0.36,-0.95) circle (1.1pt);
+\fill[black] (-0.17,-0.84) circle (1.1pt);
+\fill[black] (0.18,-0.91) circle (1.1pt);
+\fill[black] (0.24,-0.54) circle (1.1pt);
+\fill[black] (0.63,-0.94) circle (1.1pt);
+\fill[black] (0.67,-0.56) circle (1.1pt);
+\fill[black] (0.92,-0.35) circle (1.1pt);
+\fill[black] (1.07,-0.16) circle (1.1pt);
+\node[font=\small] at (0,-1.45) {$\epsilon=0.3$};
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}[scale=0.95]
+\fill[prismY!60, even odd rule] (0.180,-0.910)--(-0.360,-0.950)--(-0.800,-0.390)--(-0.184,-0.830)--(0.240,-0.540)--(0.864,-0.366)--(0.942,-0.288)--(1.090,0.130)--(1.250,0.360)--(1.070,-0.160)--(0.920,-0.350)--(0.630,-0.940)--cycle;
+\fill[prismY!60, even odd rule] (-1.190,-0.430)--(-1.080,0.300)--(-0.800,-0.390)--cycle;
+\fill[prismY!60, even odd rule] (-0.800,0.660)--(-0.410,0.600)--(0.110,0.960)--(-0.410,0.590)--(-1.080,0.300)--cycle;
+\draw[prismB!70, line width=.4pt] (1.09,0.13)--(1.25,0.36);
+\draw[prismB!70, line width=.4pt] (1.09,0.13)--(0.92,-0.35);
+\draw[prismB!70, line width=.4pt] (1.09,0.13)--(1.07,-0.16);
+\draw[prismB!70, line width=.4pt] (1.25,0.36)--(0.68,0.89);
+\draw[prismB!70, line width=.4pt] (1.25,0.36)--(0.92,-0.35);
+\draw[prismB!70, line width=.4pt] (1.25,0.36)--(1.07,-0.16);
+\draw[prismB!70, line width=.4pt] (0.68,0.89)--(0.11,0.96);
+\draw[prismB!70, line width=.4pt] (0.11,0.96)--(-0.41,0.6);
+\draw[prismB!70, line width=.4pt] (0.11,0.96)--(-0.41,0.59);
+\draw[prismB!70, line width=.4pt] (-0.41,0.6)--(-0.41,0.59);
+\draw[prismB!70, line width=.4pt] (-0.41,0.6)--(-0.8,0.66);
+\draw[prismB!70, line width=.4pt] (-0.41,0.6)--(-1.08,0.3);
+\draw[prismB!70, line width=.4pt] (-0.41,0.59)--(-0.8,0.66);
+\draw[prismB!70, line width=.4pt] (-0.41,0.59)--(-1.08,0.3);
+\draw[prismB!70, line width=.4pt] (-0.8,0.66)--(-1.08,0.3);
+\draw[prismB!70, line width=.4pt] (-1.08,0.3)--(-1.19,-0.43);
+\draw[prismB!70, line width=.4pt] (-1.08,0.3)--(-0.8,-0.39);
+\draw[prismB!70, line width=.4pt] (-1.19,-0.43)--(-0.8,-0.39);
+\draw[prismB!70, line width=.4pt] (-0.8,-0.39)--(-0.36,-0.95);
+\draw[prismB!70, line width=.4pt] (-0.8,-0.39)--(-0.17,-0.84);
+\draw[prismB!70, line width=.4pt] (-0.36,-0.95)--(-0.17,-0.84);
+\draw[prismB!70, line width=.4pt] (-0.36,-0.95)--(0.18,-0.91);
+\draw[prismB!70, line width=.4pt] (-0.36,-0.95)--(0.24,-0.54);
+\draw[prismB!70, line width=.4pt] (-0.17,-0.84)--(0.18,-0.91);
+\draw[prismB!70, line width=.4pt] (-0.17,-0.84)--(0.24,-0.54);
+\draw[prismB!70, line width=.4pt] (0.18,-0.91)--(0.24,-0.54);
+\draw[prismB!70, line width=.4pt] (0.18,-0.91)--(0.63,-0.94);
+\draw[prismB!70, line width=.4pt] (0.18,-0.91)--(0.67,-0.56);
+\draw[prismB!70, line width=.4pt] (0.24,-0.54)--(0.63,-0.94);
+\draw[prismB!70, line width=.4pt] (0.24,-0.54)--(0.67,-0.56);
+\draw[prismB!70, line width=.4pt] (0.24,-0.54)--(0.92,-0.35);
+\draw[prismB!70, line width=.4pt] (0.63,-0.94)--(0.67,-0.56);
+\draw[prismB!70, line width=.4pt] (0.63,-0.94)--(0.92,-0.35);
+\draw[prismB!70, line width=.4pt] (0.67,-0.56)--(0.92,-0.35);
+\draw[prismB!70, line width=.4pt] (0.67,-0.56)--(1.07,-0.16);
+\draw[prismB!70, line width=.4pt] (0.92,-0.35)--(1.07,-0.16);
+\fill[black] (1.09,0.13) circle (1.1pt);
+\fill[black] (1.25,0.36) circle (1.1pt);
+\fill[black] (0.68,0.89) circle (1.1pt);
+\fill[black] (0.11,0.96) circle (1.1pt);
+\fill[black] (-0.41,0.6) circle (1.1pt);
+\fill[black] (-0.41,0.59) circle (1.1pt);
+\fill[black] (-0.8,0.66) circle (1.1pt);
+\fill[black] (-1.08,0.3) circle (1.1pt);
+\fill[black] (-1.19,-0.43) circle (1.1pt);
+\fill[black] (-0.8,-0.39) circle (1.1pt);
+\fill[black] (-0.36,-0.95) circle (1.1pt);
+\fill[black] (-0.17,-0.84) circle (1.1pt);
+\fill[black] (0.18,-0.91) circle (1.1pt);
+\fill[black] (0.24,-0.54) circle (1.1pt);
+\fill[black] (0.63,-0.94) circle (1.1pt);
+\fill[black] (0.67,-0.56) circle (1.1pt);
+\fill[black] (0.92,-0.35) circle (1.1pt);
+\fill[black] (1.07,-0.16) circle (1.1pt);
+\node[font=\small] at (0,-1.45) {$\epsilon=0.8$};
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}[scale=0.95]
+\fill[prismY!60, even odd rule] (-1.190,-0.430)--(-1.080,0.300)--(-0.800,0.660)--(0.110,0.960)--(0.680,0.890)--(1.250,0.360)--(1.070,-0.160)--(0.630,-0.940)--(-0.360,-0.950)--cycle;
+\draw[prismB!70, line width=.4pt] (-1.190,-0.430)--(-1.080,0.300)--(-0.800,0.660)--(0.110,0.960)--(0.680,0.890)--(1.250,0.360)--(1.070,-0.160)--(0.630,-0.940)--(-0.360,-0.950)--cycle;
+\fill[black] (1.09,0.13) circle (1.1pt);
+\fill[black] (1.25,0.36) circle (1.1pt);
+\fill[black] (0.68,0.89) circle (1.1pt);
+\fill[black] (0.11,0.96) circle (1.1pt);
+\fill[black] (-0.41,0.6) circle (1.1pt);
+\fill[black] (-0.41,0.59) circle (1.1pt);
+\fill[black] (-0.8,0.66) circle (1.1pt);
+\fill[black] (-1.08,0.3) circle (1.1pt);
+\fill[black] (-1.19,-0.43) circle (1.1pt);
+\fill[black] (-0.8,-0.39) circle (1.1pt);
+\fill[black] (-0.36,-0.95) circle (1.1pt);
+\fill[black] (-0.17,-0.84) circle (1.1pt);
+\fill[black] (0.18,-0.91) circle (1.1pt);
+\fill[black] (0.24,-0.54) circle (1.1pt);
+\fill[black] (0.63,-0.94) circle (1.1pt);
+\fill[black] (0.67,-0.56) circle (1.1pt);
+\fill[black] (0.92,-0.35) circle (1.1pt);
+\fill[black] (1.07,-0.16) circle (1.1pt);
+\node[font=\small] at (0,-1.45) {$\epsilon=1.6$};
+\end{tikzpicture}
+	\caption[잡음이 섞인 원의 비에토리스-립스 복합체]{원 위의 점 18개에 잡음을 더한 점 구름으로 만든 비에토리스-립스 복합체. 파란 선은 엣지, 노란 영역은 삼각형입니다. 원의 구멍은 $\epsilon=0.8$에서만 보입니다.}
+	\labfig{noisy-circle}
+\end{figure}
+
+지속 호몰로지의 답은 하나를 고르지 않는 것입니다. $\epsilon$을 키우면 단체가 늘어나기만 하고 없어지지는 않으므로, $\epsilon\leq\epsilon'$이면 $\operatorname{VR}_\epsilon(X)\subseteq\operatorname{VR}_{\epsilon'}(X)$입니다. 이처럼 점점 커지는 단체 복합체의 열을 통째로 보고, 그 안에서 각 구멍이 언제 태어나 언제 사라지는지를 추적하는 것입니다.
+
+\begin{definition}[필트레이션\mycmt{filtration}]
+	단체 복합체 $K$의 부분 복합체들의 열
+	\begin{equation*}
+		\emptyset=K_0\subseteq K_1\subseteq K_2\subseteq\cdots\subseteq K_m=K
+	\end{equation*}
+	를 $K$의 필트레이션이라고 한다.
+\end{definition}\index{필트레이션}
+
+필트레이션은 흔히 각 단체에 실수를 하나씩 붙이는 함수 $f:K\to\mathbb{R}$로 주어집니다. 단체 $\tau$가 $\sigma$의 면이면 $f(\tau)\leq f(\sigma)$를 만족하도록 하면, 모든 $t$에 대해 $K_t=\{\sigma\in K\mid f(\sigma)\leq t\}$가 부분 복합체가 되고, $t$를 키우면 필트레이션이 됩니다. 비에토리스-립스 필트레이션에서는 $f(\sigma)$가 $\sigma$의 지름, 즉 꼭짓점 사이 거리의 최댓값이고, 체흐 필트레이션에서는 $\sigma$의 점들을 모두 담는 가장 작은 공의 반지름입니다.
+
+필트레이션은 점 구름에서만 나오는 것이 아닙니다. 그래프의 각 노드에 값이 붙어 있을 때, 즉 3장에서 본 그래프 신호가 있을 때에도 필트레이션을 만들 수 있습니다. 노드 $v$는 자신의 값 $f(v)$에서, 엣지와 고차원 단체는 꼭짓점들의 값 중 가장 큰 값에서 나타나도록 하면 됩니다. 이를 아래 수준 집합 필트레이션\mycmt{sublevel set filtration}이라고 합니다.
+\index{아래 수준 집합 필트레이션}
+
+\begin{example}[그래프 신호의 필트레이션]
+	\labexample{lower-star}
+	\reffig{toy-graph}의 그래프에서 노드 값이 $f(1)=1$, $f(2)=3$, $f(3)=2$, $f(4)=4$, $f(5)=0$이라고 합시다. $t=0$에서는 노드 $5$만 있고, $t=1$에서 노드 $1$이 따로 나타납니다. $t=2$에서 노드 $3$과 엣지 $\{1,3\}$이 함께 나타나 노드 $1$의 덩어리에 붙고, $t=3$에서 노드 $2$와 엣지 $\{1,2\}$, $\{2,3\}$이 나타나면서 삼각형 모양의 고리 $1$-$2$-$3$이 생깁니다. $t=4$에서 노드 $4$가 나타나면 엣지 $\{4,5\}$가 두 덩어리를 하나로 잇고, 엣지 $\{2,4\}$, $\{3,4\}$가 고리 $2$-$3$-$4$를 만듭니다. 그래프만 보면 두 고리는 끝까지 사라지지 않습니다. 하지만 8장의 클리크 복합체처럼 삼각형 $\{1,2,3\}$과 $\{2,3,4\}$를 채워 넣으면, 각 고리는 생기는 순간 바로 메워집니다. 같은 신호라도 그래프로 보느냐 단체 복합체로 보느냐에 따라 구멍이 달라지는 것입니다.
+\end{example}
+
+이제 구멍이 태어나고 사라지는 것을 정확히 정의해 봅시다. $i\leq j$이면 $K_i\subseteq K_j$이므로, $K_i$의 순환은 $K_j$에서도 순환이고 $K_i$의 경계는 $K_j$에서도 경계입니다. 따라서 포함 관계는 호몰로지군 사이의 준동형
+\begin{equation*}
+	f_k^{i,j}:H_k(K_i)\to H_k(K_j)
+\end{equation*}
+을 유도합니다. 이 준동형은 $K_i$의 구멍이 $K_j$에서 어떻게 되는지를 알려 줍니다. 구멍이 그대로 남아 있을 수도 있고, 메워져 $0$이 될 수도 있으며, 다른 구멍과 같아질 수도 있습니다.
+
+\begin{definition}[지속 호몰로지군과 지속 베티 수]
+	필트레이션 $K_0\subseteq\cdots\subseteq K_m$과 $i\leq j$에 대해, 준동형 $f_k^{i,j}$의 상 $H_k^{i,j}=\operatorname{im}f_k^{i,j}$를 $k$차 지속 호몰로지군이라 하고, 그 랭크 $\beta_k^{i,j}$를 지속 베티 수\mycmt{persistent Betti number}라고 한다\cite{edelsbrunner2010computational}.
+\end{definition}\index{지속 호몰로지군}\index{지속 베티 수}
+
+$\beta_k^{i,j}$는 $K_i$에서 이미 있던 구멍 중 $K_j$까지 살아남는 구멍의 수입니다. 이를 바탕으로 구멍의 일생을 다음과 같이 말할 수 있습니다. 호몰로지류 $\gamma\in H_k(K_i)$가 $H_k^{i-1,i}$에 속하지 않으면, 즉 바로 앞 단계의 어떤 구멍에서 온 것이 아니면 $\gamma$는 $K_i$에서 태어났다고 합니다. 이 $\gamma$가 $K_{j-1}$까지는 $K_i$보다 먼저 태어난 구멍들과 구별되다가 $K_j$에서 처음으로 그중 하나와 같아지거나 $0$이 되면, $\gamma$는 $K_j$에서 사라졌다고 합니다. 이때 $d-b$, 즉 사라진 시점과 태어난 시점의 차이를 그 구멍의 지속성\mycmt{persistence}이라고 합니다.
+\index{지속성}
+
+두 구멍이 합쳐질 때는 늦게 태어난 쪽이 사라진 것으로 봅니다. 이를 연장자 규칙\mycmt{elder rule}이라고 합니다. $0$차 호몰로지에서 보면 이해하기 쉽습니다. 서로 다른 시점에 생긴 두 덩어리가 엣지로 이어지면, 더 일찍 생긴 덩어리가 살아남고 나중에 생긴 덩어리가 사라집니다. 예제 \ref{example:lower-star}에서 $t=4$에 두 덩어리가 이어질 때, $t=0$에 생긴 노드 $5$의 덩어리가 살아남고 $t=1$에 생긴 노드 $1$의 덩어리가 사라지는 것이 그 예입니다.
+\index{연장자 규칙}
+
+\begin{kaobox}[title=지속성이라는 생각]
+	지속 호몰로지는 2000년대 초에 정리된 비교적 새로운 이론입니다. 에델스브루너\mycmt{Herbert Edelsbrunner}, 레처\mycmt{David Letscher}, 조모로디안\mycmt{Afra Zomorodian}은 점점 커지는 단체 복합체에서 구멍의 지속성을 정의하고, 이를 계산하는 알고리즘과 함께 작은 구멍을 잡음으로 보고 걸러 내는 단순화 방법을 제안했습니다\cite{edelsbrunner2002topological}. 이어서 조모로디안과 칼슨\mycmt{Gunnar Carlsson}은 계수가 체일 때 필트레이션 전체의 호몰로지가 구간들로 깔끔하게 분해된다는 것을 보여, 지속 호몰로지를 대수적으로 단단한 기초 위에 올려놓았습니다\cite{zomorodian2005computing}. 칼슨과 그리스트\mycmt{Robert Ghrist}의 해설 논문이 널리 읽히면서, 지속 호몰로지는 위상적 데이터 분석\mycmt{topological data analysis}의 중심 도구가 되었습니다\cite{carlsson2009topology,ghrist2008barcodes}.
+\end{kaobox}
+
+조모로디안과 칼슨의 결과는 다음 절의 바코드가 왜 존재하는지를 설명해 줍니다. 계수가 체이면, 필트레이션 전체의 $k$차 호몰로지는 `$b$에서 태어나 $d$에서 사라지는 구멍'에 해당하는 구간 $[b,d)$들로 유일하게 분해됩니다\cite{zomorodian2005computing}. 정수 계수에서는 이런 분해가 항상 되지는 않으므로, 지속 호몰로지는 거의 언제나 체 계수, 특히 8장에서 본 $\mathbb{Z}_2$ 계수로 계산합니다\cite{otter2017roadmap}.
 
 \section{바코드와 지속성 다이어그램}
+\labsec{barcode}
+필트레이션의 모든 구멍을 구간 $[b,d)$로 나타내어 모은 것을 바코드\mycmt{barcode}라고 합니다. 끝까지 사라지지 않는 구멍은 $d=\infty$인 구간으로 나타냅니다. 같은 정보를 각 구간 $[b,d)$를 평면 위의 점 $(b,d)$로 바꾸어 나타낼 수도 있는데, 이를 지속성 다이어그램\mycmt{persistence diagram}이라고 합니다. $b<d$이므로 모든 점은 대각선 $b=d$보다 위에 있고, 대각선에서 멀리 떨어진 점일수록 오래 살아남은 구멍입니다.
+\index{바코드}\index{지속성 다이어그램}
+
+예제 \ref{example:rips-rectangle}의 직사각형에서는 $0$차 바코드가 $[0,1)$, $[0,1)$, $[0,2)$, $[0,\infty)$이고, $1$차 바코드가 $[2,\sqrt{5})$ 하나입니다. 네 점은 모두 $\epsilon=0$에서 태어나고, 짧은 변이 생기는 $\epsilon=1$에서 두 덩어리가, 긴 변이 생기는 $\epsilon=2$에서 또 하나가 사라집니다. $\epsilon=2$에서 태어난 고리는 대각선이 생기는 $\epsilon=\sqrt{5}$에서 사라집니다.
+
+\begin{figure}[htb]
+	\centering
+\begin{tikzpicture}[x=1.55cm,y=0.12cm]
+\draw[prismB, line width=1.2pt] (0,0)--(0.010,0);
+\draw[prismB, line width=1.2pt] (0,1)--(0.220,1);
+\draw[prismB, line width=1.2pt] (0,2)--(0.242,2);
+\draw[prismB, line width=1.2pt] (0,3)--(0.280,3);
+\draw[prismB, line width=1.2pt] (0,4)--(0.291,4);
+\draw[prismB, line width=1.2pt] (0,5)--(0.326,5);
+\draw[prismB, line width=1.2pt] (0,6)--(0.357,6);
+\draw[prismB, line width=1.2pt] (0,7)--(0.375,7);
+\draw[prismB, line width=1.2pt] (0,8)--(0.382,8);
+\draw[prismB, line width=1.2pt] (0,9)--(0.392,9);
+\draw[prismB, line width=1.2pt] (0,10)--(0.395,10);
+\draw[prismB, line width=1.2pt] (0,11)--(0.430,11);
+\draw[prismB, line width=1.2pt] (0,12)--(0.456,12);
+\draw[prismB, line width=1.2pt] (0,13)--(0.574,13);
+\draw[prismB, line width=1.2pt] (0,14)--(0.632,14);
+\draw[prismB, line width=1.2pt] (0,15)--(0.712,15);
+\draw[prismB, line width=1.2pt] (0,16)--(0.738,16);
+\draw[prismB, line width=1.2pt] (0,17)--(1.900,17);
+\draw[prismB,->, line width=1.2pt] (1.85,17)--(1.95,17);
+\draw[prismR, line width=1.2pt] (0.451,19.5)--(0.559,19.5);
+\draw[prismR, line width=1.2pt] (0.778,20.5)--(1.496,20.5);
+\draw[->] (0,-1.5)--(2.0,-1.5) node[right,font=\small]{$\epsilon$};
+\draw (0,-1.5)--(0,-2.1) node[below,font=\scriptsize]{0};
+\draw (0.5,-1.5)--(0.5,-2.1) node[below,font=\scriptsize]{0.5};
+\draw (1,-1.5)--(1,-2.1) node[below,font=\scriptsize]{1};
+\draw (1.5,-1.5)--(1.5,-2.1) node[below,font=\scriptsize]{1.5};
+\node[font=\small,prismB,anchor=east] at (0,8.5) {$H_0$};
+\node[font=\small,prismR,anchor=east] at (0,20.0) {$H_1$};
+\end{tikzpicture}
+	\hfill
+\begin{tikzpicture}[scale=1.55]
+\draw[->] (0,0)--(1.85,0) node[below,font=\scriptsize]{태어남};
+\draw[->] (0,0)--(0,2.0) node[above,font=\scriptsize]{사라짐};
+\draw[gray, dashed] (0,0)--(1.8,1.8);
+\draw[gray!60] (0,1.9)--(1.8,1.9); \node[left,font=\scriptsize] at (0,1.9) {$\infty$};
+\draw (0.5,0)--(0.5,-.04) node[below,font=\scriptsize]{0.5}; \draw (0,0.5)--(-.04,0.5) node[left,font=\scriptsize]{0.5};
+\draw (1,0)--(1,-.04) node[below,font=\scriptsize]{1}; \draw (0,1)--(-.04,1) node[left,font=\scriptsize]{1};
+\draw (1.5,0)--(1.5,-.04) node[below,font=\scriptsize]{1.5}; \draw (0,1.5)--(-.04,1.5) node[left,font=\scriptsize]{1.5};
+\fill[prismB] (0,0.010) circle (0.9pt);
+\fill[prismB] (0,0.220) circle (0.9pt);
+\fill[prismB] (0,0.242) circle (0.9pt);
+\fill[prismB] (0,0.280) circle (0.9pt);
+\fill[prismB] (0,0.291) circle (0.9pt);
+\fill[prismB] (0,0.326) circle (0.9pt);
+\fill[prismB] (0,0.357) circle (0.9pt);
+\fill[prismB] (0,0.375) circle (0.9pt);
+\fill[prismB] (0,0.382) circle (0.9pt);
+\fill[prismB] (0,0.392) circle (0.9pt);
+\fill[prismB] (0,0.395) circle (0.9pt);
+\fill[prismB] (0,0.430) circle (0.9pt);
+\fill[prismB] (0,0.456) circle (0.9pt);
+\fill[prismB] (0,0.574) circle (0.9pt);
+\fill[prismB] (0,0.632) circle (0.9pt);
+\fill[prismB] (0,0.712) circle (0.9pt);
+\fill[prismB] (0,0.738) circle (0.9pt);
+\fill[prismB] (0,1.900) circle (0.9pt);
+\fill[prismR] (0.451,0.559) +(-1.3pt,-1.3pt) rectangle +(1.3pt,1.3pt);
+\fill[prismR] (0.778,1.496) +(-1.3pt,-1.3pt) rectangle +(1.3pt,1.3pt);
+\end{tikzpicture}
+	\caption[잡음이 섞인 원의 바코드와 지속성 다이어그램]{\reffig{noisy-circle}의 점 구름으로 만든 비에토리스-립스 필트레이션의 바코드(왼쪽)와 지속성 다이어그램(오른쪽). 파란색은 $0$차, 빨간색은 $1$차 호몰로지입니다. 끝까지 사라지지 않는 덩어리는 화살표와 $\infty$ 줄로 나타냈습니다.}
+	\labfig{circle-barcode}
+\end{figure}
+
+\reffig{circle-barcode}는 \reffig{noisy-circle}의 점 구름에서 계산한 바코드와 지속성 다이어그램입니다. $0$차 바코드에는 막대가 18개 있습니다. 가장 짧은 막대는 거의 겹쳐 있는 두 점이 $\epsilon=0.01$에서 이어지며 생겼고, 나머지 덩어리들은 $\epsilon=0.74$ 무렵까지 모두 하나로 합쳐집니다. $1$차 바코드에는 막대가 두 개 있습니다. 긴 막대 $[0.778,1.496)$은 원의 구멍으로, 지속성이 약 $0.72$입니다. 짧은 막대 $[0.451,0.559)$는 원의 아래쪽에서 가까이 모인 네 점이 잠깐 이룬 작은 사각형 고리로, 대각선이 생기자마자 메워져 지속성이 약 $0.11$에 그칩니다. 지속성 다이어그램에서도 원의 구멍을 나타내는 점만 대각선에서 멀리 떨어져 있습니다.
+
+이처럼 대각선에서 먼 점은 데이터의 큰 구조를, 대각선에 가까운 점은 작은 규모의 구조나 잡음을 나타낸다고 해석하는 것이 일반적입니다. 다만 짧은 막대가 언제나 잡음인 것은 아니어서, 응용에 따라서는 짧은 막대들의 분포가 중요한 정보가 되기도 합니다. 이 때문에 다음 절에서 다룰 벡터화 방법들은 짧은 막대를 버리기보다 작은 가중치를 주는 방식을 택합니다.
+
+\paragraph{바코드 계산하기.} 바코드는 8장의 경계 행렬로 계산할 수 있습니다. 모든 단체를 필트레이션 값의 순서로, 값이 같으면 차원이 낮은 것부터 늘어놓고 경계 행렬 $\mathbf{B}$를 하나로 만듭니다. 열 $j$에서 $1$인 가장 아래 행의 번호를 $\operatorname{low}(j)$라고 할 때, 왼쪽 열부터 차례로 보면서 앞 열과 $\operatorname{low}$가 겹치면 그 열을 $\mathbb{Z}_2$에서 더해 주는 과정을 반복합니다. 이 과정이 끝나면 $0$이 아닌 열 $j$마다 쌍 $(\operatorname{low}(j),j)$가 남는데, 이는 단체 $\operatorname{low}(j)$가 만든 구멍을 단체 $j$가 없앤다는 뜻입니다. 어떤 쌍에도 속하지 않는 단체는 끝까지 사라지지 않는 구멍을 만듭니다\cite{edelsbrunner2010computational}. 리스팅 \ref{lst:persistence}는 이 과정을 그대로 옮긴 코드로, 삼각형까지 만든 비에토리스-립스 필트레이션에서 $0$차와 $1$차 바코드를 계산합니다.
+
+\begin{lstlisting}[language=Python, caption={비에토리스-립스 필트레이션의 $0$차와 $1$차 바코드 계산}, label={lst:persistence}, basicstyle=\ttfamily\small, columns=fullflexible]
+from itertools import combinations
+import numpy as np
+
+# Rips filtration up to triangles
+def rips(X):
+    n = len(X)
+    D = np.linalg.norm(X[:, None] - X[None], axis=2)
+    S = [((i,), 0.0) for i in range(n)]
+    for k in (2, 3):
+        for s in combinations(range(n), k):
+            t = max(D[i, j] for i, j in
+                    combinations(s, 2))
+            S.append((s, t))
+    # sort by value, then by dimension
+    S.sort(key=lambda x: (x[1], len(x[0])))
+    return S
+
+# column reduction over Z_2
+def persistence(S):
+    idx = {s: j for j, (s, _) in enumerate(S)}
+    cols = []
+    for s, _ in S:
+        faces = [s[:i] + s[i+1:]
+                 for i in range(len(s))]
+        cols.append({idx[f] for f in faces
+                     if len(f) > 0})
+    pivot, pairs = {}, []
+    for j, c in enumerate(cols):
+        while c and max(c) in pivot:
+            c ^= cols[pivot[max(c)]]
+        if c:
+            i = max(c)
+            pivot[i] = j
+            pairs.append((i, j))
+    used = {i for p in pairs for i in p}
+    bars = [(len(S[i][0]) - 1, S[i][1], S[j][1])
+            for i, j in pairs if S[i][1] < S[j][1]]
+    bars += [(len(S[i][0]) - 1, S[i][1], np.inf)
+             for i in range(len(S)) if i not in used]
+    # with triangles only, H_0 and H_1 are exact
+    return sorted(b for b in bars if b[0] <= 1)
+
+rect = np.array([[0, 0], [2, 0], [2, 1], [0, 1.]])
+for k, b, d in persistence(rips(rect)):
+    print(k, round(b, 3), round(d, 3))
+\end{lstlisting}
+
+\begin{lstlisting}[caption={리스팅 \ref{lst:persistence}의 출력}, label={lst:persistence-out}, basicstyle=\ttfamily\small, columns=fullflexible]
+0 0.0 1.0
+0 0.0 1.0
+0 0.0 2.0
+0 0.0 inf
+1 2.0 2.236
+\end{lstlisting}
+
+출력은 예제 \ref{example:rips-rectangle}에서 손으로 따라간 결과와 같습니다. 같은 코드에 \reffig{noisy-circle}의 18개 점을 넣으면 \reffig{circle-barcode}의 바코드가 그대로 나옵니다. 이 열 축소 알고리즘은 최악의 경우 단체 수의 세제곱에 비례하는 시간이 걸리므로\cite{edelsbrunner2010computational}, 실제로는 여러 최적화 기법이 들어간 전용 라이브러리를 씁니다\cite{otter2017roadmap}. 예를 들어 GUDHI\cite{maria2014gudhi}로는 다음과 같이 몇 줄이면 됩니다. 16장에서 이런 라이브러리들을 더 자세히 소개합니다.
+
+\begin{lstlisting}[language=Python, caption={GUDHI로 계산한 직사각형의 바코드}, label={lst:gudhi-rips}, basicstyle=\ttfamily\small, columns=fullflexible]
+import gudhi
+
+rect = [[0, 0], [2, 0], [2, 1], [0, 1]]
+rips = gudhi.RipsComplex(points=rect)
+st = rips.create_simplex_tree(max_dimension=2)
+st.compute_persistence()
+for k in (0, 1):
+    print(k, st.persistence_intervals_in_dimension(k))
+\end{lstlisting}
 
 \section{안정성 정리}
+\labsec{stability}
+실제 데이터에는 늘 잡음이 섞여 있습니다. 측정할 때마다 점의 위치가 조금씩 달라진다면, 지속성 다이어그램도 조금만 달라져야 믿고 쓸 수 있을 것입니다. 이를 따지려면 먼저 두 지속성 다이어그램 사이의 거리를 정해야 합니다.
+
+\begin{definition}[병목 거리\mycmt{bottleneck distance}]
+	두 지속성 다이어그램 $\mathcal{D}_1$, $\mathcal{D}_2$에 대각선 위의 점들을 무한히 많이 더했다고 하자. 두 다이어그램의 점들 사이의 모든 일대일 대응 $\eta:\mathcal{D}_1\to\mathcal{D}_2$에 대해, 병목 거리는
+	\begin{equation}
+		d_B(\mathcal{D}_1,\mathcal{D}_2)=\inf_{\eta}\ \sup_{p\in\mathcal{D}_1}\|p-\eta(p)\|_\infty
+		\labeq{bottleneck}
+	\end{equation}
+	로 정의된다. 여기서 $\|(b,d)-(b',d')\|_\infty=\max(|b-b'|,|d-d'|)$이다.
+\end{definition}\index{병목 거리}
+
+대각선 위의 점을 더하는 이유는 두 다이어그램의 점 개수가 다를 수 있기 때문입니다. 짝을 찾지 못한 점은 가장 가까운 대각선 위의 점과 짝지어지는데, 점 $(b,d)$와 대각선 사이의 거리는 $(d-b)/2$, 즉 지속성의 절반입니다. 따라서 지속성이 짧은 점은 다이어그램에 있든 없든 병목 거리에 거의 영향을 주지 않습니다. 병목 거리는 가장 나쁘게 짝지어진 한 쌍만 보는데, 모든 쌍의 거리를 더해서 보는 바서슈타인 거리\mycmt{Wasserstein distance} $\bigl(\inf_\eta\sum_{p}\|p-\eta(p)\|_\infty^q\bigr)^{1/q}$도 자주 씁니다.
+\index{바서슈타인 거리}
+
+\begin{theorem}[안정성 정리\mycmt{stability theorem}]
+	\labthm{stability}
+	$X$를 삼각분할 가능한 위상 공간이라 하고, $f,g:X\to\mathbb{R}$를 길들여진\sidenote{호몰로지가 바뀌는 값이 유한 개이고, 각 아래 수준 집합의 호몰로지군이 유한 차원이라는 뜻입니다.} 연속 함수라고 하자. 아래 수준 집합 필트레이션 $\{f^{-1}((-\infty,t])\}_t$와 $\{g^{-1}((-\infty,t])\}_t$의 $k$차 지속성 다이어그램을 각각 $\mathcal{D}_k(f)$, $\mathcal{D}_k(g)$라고 하면,
+	\begin{equation}
+		d_B\bigl(\mathcal{D}_k(f),\mathcal{D}_k(g)\bigr)\leq\|f-g\|_\infty
+		\labeq{stability}
+	\end{equation}
+	이다\cite{cohensteiner2007stability}.
+\end{theorem}\index{안정성 정리}
+
+이 정리는 함수를 최대 $\delta$만큼 바꾸면 지속성 다이어그램의 각 점도 최대 $\delta$만큼만 움직인다는 뜻입니다. 이후 이 결과는 필트레이션 사이의 관계만으로 다시 증명되어, 같은 단체 복합체 위의 두 필트레이션 함수 $f,g$가 모든 단체에서 $|f(\sigma)-g(\sigma)|\leq\delta$를 만족하면 두 다이어그램의 병목 거리도 $\delta$ 이하라는 형태로 널리 쓰입니다\cite{edelsbrunner2010computational,chazal2009proximity}.
+
+이를 점 구름에 적용해 봅시다. 점 구름 $X$의 각 점을 최대 $\delta$만큼 옮겨 $Y$를 만들면, 삼각 부등식에 의해 두 점 사이의 거리는 최대 $2\delta$만큼 바뀝니다. 비에토리스-립스 필트레이션에서 단체의 값은 거리의 최댓값이므로 단체마다 값도 최대 $2\delta$만큼 바뀌고, 따라서
+\begin{equation*}
+	d_B\bigl(\mathcal{D}_k(\operatorname{VR}(X)),\mathcal{D}_k(\operatorname{VR}(Y))\bigr)\leq2\delta
+\end{equation*}
+입니다. \reffig{noisy-circle}의 점들을 각각 최대 $0.095$만큼 무작위로 옮겨 다시 계산해 보면, 점 사이 거리는 최대 $0.166$만큼 바뀌었고, 병목 거리는 $0$차에서 $0.079$, $1$차에서 $0.054$로 정리가 보장하는 한계 $2\delta=0.19$보다 훨씬 작았습니다. 원의 구멍을 나타내는 긴 막대는 $[0.778,1.496)$에서 $[0.758,1.464)$로 거의 그대로였고, 짧은 막대는 $[0.451,0.559)$에서 $[0.532,0.611)$로 상대적으로 많이 움직였습니다. 안정성 정리 덕분에, 잡음이 작다면 대각선에서 멀리 떨어진 점은 잡음 때문에 사라지거나 새로 생기지 않는다고 믿을 수 있습니다.
 
 \section{지속성 다이어그램의 벡터화}
+\labsec{vectorization}
+지속성 다이어그램은 데이터의 모양을 잘 요약하지만, 머신러닝 모델에 바로 넣기는 어렵습니다. 다이어그램은 점의 개수가 데이터마다 다른 중복집합이고, 두 다이어그램을 더하거나 평균을 내는 자연스러운 방법도 없습니다. 그래서 다이어그램을 고정된 길이의 벡터나 함수로 바꾸는 벡터화\mycmt{vectorization} 방법이 여럿 제안되었습니다\cite{hensel2021survey}. 여기서는 가장 널리 쓰이는 세 가지를 살펴봅니다.
+\index{벡터화}
+
 \subsection{베티 곡선}
+\labsec{betti-curve}
+가장 단순한 방법은 각 $t$에서 살아 있는 막대의 수를 세는 것입니다.
+\begin{equation}
+	\beta_k(t)=\bigl|\{[b,d)\in\mathcal{D}_k \mid b\leq t<d\}\bigr|
+	\labeq{betti-curve}
+\end{equation}
+이 함수를 베티 곡선\mycmt{Betti curve}이라고 하며, $\beta_k(t)$는 바로 $K_t$의 $k$차 베티 수입니다. 예제 \ref{example:rips-rectangle}의 직사각형에서 $\beta_0(t)$는 $t<1$에서 $4$, $1\leq t<2$에서 $2$, $t\geq2$에서 $1$이고, $\beta_1(t)$는 $2\leq t<\sqrt{5}$에서만 $1$입니다. $t$를 일정한 간격으로 나누어 이 값들을 읽으면 바로 벡터가 됩니다.
+\index{베티 곡선}
+
+베티 곡선은 계산하기 쉽고 해석하기도 쉽지만, 어떤 막대가 언제 태어나 언제 사라졌는지를 잃어버립니다. 예를 들어 $[0,2)$와 $[1,3)$ 두 막대로 된 바코드와, $[0,3)$과 $[1,2)$ 두 막대로 된 바코드는 베티 곡선이 같습니다.
+
 \subsection{지속성 랜드스케이프}
+\labsec{landscape}
+부베니크\mycmt{Peter Bubenik}의 지속성 랜드스케이프\mycmt{persistence landscape}는 막대마다 천막 모양의 함수를 세우고 그 함수들을 위에서부터 차례로 읽습니다\cite{bubenik2015statistical}. 막대 $[b,d)$에 대해 천막 함수를
+\begin{equation*}
+	\Lambda_{(b,d)}(t)=\max\bigl(0,\ \min(t-b,\ d-t)\bigr)
+\end{equation*}
+로 정의하면, 이 함수는 $t=(b+d)/2$에서 높이 $(d-b)/2$의 꼭대기를 가지는 삼각형입니다. 이제 각 $t$에서 모든 천막 함수의 값 중 $k$번째로 큰 값을
+\begin{equation}
+	\lambda_k(t)=\text{$k$번째로 큰 값}\bigl\{\Lambda_{(b,d)}(t) \mid [b,d)\in\mathcal{D}\bigr\}
+	\labeq{landscape}
+\end{equation}
+라 하고, 함수열 $\lambda_1\geq\lambda_2\geq\cdots$를 지속성 랜드스케이프라고 합니다.
+\index{지속성 랜드스케이프}
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}[x=0.58cm, y=0.62cm]
+		\draw[->] (0,0)--(6.5,0) node[below, font=\scriptsize]{$t$};
+		\draw[->] (0,0)--(0,2.5);
+		\foreach \t in {1,...,6}{\draw (\t,0)--(\t,-.08) node[below, font=\scriptsize]{\t};}
+		\foreach \y in {1,2}{\draw (0,\y)--(-.08,\y) node[left, font=\scriptsize]{\y};}
+		\draw[gray, dashed] (0,0)--(2,2)--(4,0) (1,0)--(2,1)--(3,0) (2,0)--(4,2)--(6,0);
+		\draw[prismG, line width=1.2pt] (2,0)--(2.5,0.5)--(3,0);
+		\draw[prismB, line width=1.2pt] (1,0)--(2,1)--(2.5,0.5)--(3,1)--(4,0);
+		\draw[prismR, line width=1.2pt] (0,0)--(2,2)--(3,1)--(4,2)--(6,0);
+		\node[prismR, font=\scriptsize] at (5.4,1.3) {$\lambda_1$};
+		\node[prismB, font=\scriptsize] at (3.75,0.85) {$\lambda_2$};
+		\node[prismG, font=\scriptsize] at (2.5,0.15) {$\lambda_3$};
+	\end{tikzpicture}
+	\caption[지속성 랜드스케이프의 예]{막대 $[0,4)$, $[1,3)$, $[2,6)$의 천막 함수(점선)와 지속성 랜드스케이프 $\lambda_1$, $\lambda_2$, $\lambda_3$.}
+	\labfig{landscape}
+\end{marginfigure}
+
+\reffig{landscape}는 막대 $[0,4)$, $[1,3)$, $[2,6)$으로 된 바코드의 랜드스케이프입니다. $\lambda_1$은 천막들의 윗면을 따라가므로 $(2,2)$와 $(4,2)$에서 꼭대기를 가지고, 두 천막이 엇갈리는 $t=3$에서 높이 $1$까지 내려옵니다. $\lambda_2$와 $\lambda_3$은 그 아래에 가려진 부분을 차례로 읽은 것입니다. 지속성이 긴 막대는 높은 천막을 만들어 $\lambda_1$에 크게 반영되고, 짧은 막대는 낮은 천막이 되어 아래쪽 $\lambda_k$에 작게 반영됩니다.
+
+랜드스케이프는 함수이므로 더하고 평균을 내고 거리를 잴 수 있습니다. 여러 데이터의 랜드스케이프를 평균 내어 `평균적인 모양'을 구하거나, 두 집단의 랜드스케이프가 통계적으로 다른지 검정할 수 있는 것입니다. 또한 각 $\lambda_k$는 다이어그램이 병목 거리로 $\delta$만큼 바뀔 때 최대 $\delta$만큼만 바뀌므로, 안정성 정리의 성질도 그대로 물려받습니다\cite{bubenik2015statistical}.
+
 \subsection{지속성 이미지}
+\labsec{persistence-image}
+애덤스\mycmt{Henry Adams} 등의 지속성 이미지\mycmt{persistence image}는 다이어그램을 말 그대로 작은 이미지로 바꿉니다\cite{adams2017persistence}. 만드는 과정은 다음과 같습니다.
+\begin{enumerate}
+	\item 다이어그램의 점 $(b,d)$를 $(b,\ d-b)$로 옮겨, 가로축은 태어난 시점, 세로축은 지속성이 되도록 기울어진 다이어그램을 똑바로 세웁니다.
+	\item 옮긴 점마다 그 점을 중심으로 하는 가우스 함수를 놓고, 지속성이 $0$인 점에서는 $0$이 되는 연속인 가중치를 곱해 모두 더합니다. 이렇게 얻은 매끄러운 함수를 지속성 표면\mycmt{persistence surface}이라고 합니다.
+	\item 평면을 격자로 나누고, 각 칸 위에서 지속성 표면을 적분한 값을 그 칸의 픽셀 값으로 삼습니다.
+\end{enumerate}
+\index{지속성 이미지}
+
+결과는 크기가 고정된 행렬이므로, 펼쳐서 벡터로 쓰거나 4장과 같은 뉴럴 네트워크에 이미지처럼 넣을 수 있습니다. 이 가중치 덕분에 대각선 근처의 짧은 막대는 작게 반영되고, 애덤스 등은 지속성 이미지가 $1$-바서슈타인 거리에 대해 안정적임을 보였습니다\cite{adams2017persistence}. 대신 격자의 해상도, 가우스 함수의 폭, 가중치 함수를 정해야 하며, 이 선택이 결과에 영향을 줍니다.
+
+\begin{table}[htb]
+	\centering
+	\small
+	\begin{tabular}{lp{0.22\textwidth}p{0.36\textwidth}}
+		\toprule
+		방법 & 결과 & 특징 \\
+		\midrule
+		베티 곡선 & $t$에 대한 계단 함수 & 가장 단순하지만 막대의 짝 정보는 잃음 \\
+		지속성 랜드스케이프 & 함수열 $\lambda_1,\lambda_2,\ldots$ & 평균과 검정이 가능하고 병목 거리에 안정적 \\
+		지속성 이미지 & 고정 크기 행렬 & 모델에 넣기 쉽지만 해상도 등을 정해야 함 \\
+		\bottomrule
+	\end{tabular}
+	\caption[지속성 다이어그램의 벡터화 방법 비교]{이 장에서 다룬 세 가지 벡터화 방법}
+	\labtab{vectorizations}
+\end{table}
+
+\reftab{vectorizations}에 세 방법을 정리했습니다. 이 방법들은 모두 사람이 미리 정한 규칙으로 다이어그램을 벡터로 바꿉니다. 14장에서는 이 변환 자체를 데이터로부터 학습하는 뉴럴 네트워크 층\cite{hofer2017deep,carriere2020perslay}과, 그래프 뉴럴 네트워크 안에서 필트레이션을 학습하는 방법\cite{hofer2020graph,horn2022topological}을 다룹니다. 또한 시계열 신호를 일정한 길이의 창으로 잘라 점 구름으로 바꾸면, 신호의 주기성이 $1$차 바코드의 긴 막대로 나타난다는 것도 알려져 있습니다\cite{perea2015sliding}. 15장에서는 이런 위상적 특징을 실제 데이터에 적용한 사례를 살펴봅니다.
+
+\clearpage
+\setlength{\emergencystretch}{\prismOldEmergency}

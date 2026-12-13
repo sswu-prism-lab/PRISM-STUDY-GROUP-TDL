@@ -1,20 +1,263 @@
+% =====================================================================
+% CH16_software_open_problems.tex  (본문 초안, 2026-12-13)
+% 기준: 저장소 main의 chapters/CH16_software_open_problems.tex (16장 구조의 뼈대)
+% - 뼈대의 절·소절 제목과 순서는 그대로 두고 본문을 채웠습니다.
+% - 두 리스팅의 출력은 GUDHI 3.13.0, TopoNetX 0.4.0으로 실행해 확인했습니다.
+% - 도구의 버전과 날짜는 2026년 12월에 PyPI와 각 저장소에서 확인한 것입니다.
+% - [검토 메모] 원 위의 점 30개는 14장 원 예제와 같은 점 구름입니다(넘파이 default_rng(0)).
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
+\setchapterstyle{kao}
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{1.5em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{소프트웨어, 벤치마크, 열린 문제}
 \labch{software}
 
-% TODO(본문): GUDHI·giotto-tda, TopoX(TopoNetX, TopoModelX, TopoEmbedX), TopoBench, 열린 문제
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}마}{지막} 장에서는 지금까지 배운 것을 직접 돌려 볼 수 있는 도구와, 이 분야가 아직 풀지 못한 문제를 살펴봅니다. 9장과 14장의 지속 호몰로지는 위상 데이터 분석 라이브러리로, 11장과 12장의 고차 도메인과 위상 뉴럴 네트워크는 TopoX라는 패키지 모음으로 계산할 수 있습니다. 여러 모델을 같은 조건에서 비교하는 벤치마크로는 TopoBench가 있습니다. 마지막 절에서는 파파마르쿠\mycmt{Theodore Papamarkou} 등이 정리한 열린 문제\cite{papamarkou2024position}를 따라, 확장성, 고차 데이터셋, 트랜스포머, 이론이라는 네 가지 문제를 봅니다.
+
+이 장에 적은 버전과 기능은 2026년 12월 기준입니다. 이 분야의 소프트웨어는 빠르게 바뀌므로, 실제로 쓸 때에는 각 패키지의 문서를 먼저 확인하는 것이 좋습니다.
 
 \section{위상 데이터 분석 도구}
+\labsec{tda-tools}
+지속 호몰로지를 계산하는 라이브러리는 여럿이지만, 이 책의 예제는 모두 GUDHI\cite{maria2014gudhi}로 계산했습니다. GUDHI는 C++로 쓰인 라이브러리에 파이썬 인터페이스를 붙인 것으로, 2026년 7월에 나온 3.13.0이 최신 정식판이며 파이썬 3.10 이상에서 돌아갑니다. 크게 세 부분으로 나누어 볼 수 있습니다.
+\par\begingroup\raggedright
+\begin{itemize}
+	\item \textbf{복합체와 지속 호몰로지:} 단체 복합체를 담는 \texttt{SimplexTree}와, 점 구름이나 이미지에서 필트레이션을 만드는 \texttt{RipsComplex}, \texttt{AlphaComplex}, \texttt{CubicalComplex}, \texttt{WitnessComplex} 등이 있습니다. 9장 리스팅 \ref{lst:gudhi-rips}와 14장 리스팅 \ref{lst:gather-1d}가 이 부분을 썼습니다.
+	\item \textbf{벡터화와 커널:} \texttt{gudhi.representations} 모듈에는 9장의 벡터화(\texttt{BettiCurve}, \texttt{Landscape}, \texttt{Silhouette}, \texttt{PersistenceImage})와 14장의 커널이 scikit-learn의 변환기 형태로 들어 있습니다. 14장의 PSS 커널은 \texttt{PersistenceScaleSpaceKernel}, 슬라이스 바서슈타인 커널은 \texttt{SlicedWassersteinKernel}, 지속성 가중 가우스 커널은 \texttt{PersistenceWeightedGaussianKernel}이라는 이름입니다.
+	\item \textbf{미분 가능한 층:} \texttt{gudhi.tensorflow}의 \texttt{RipsLayer}, \texttt{CubicalLayer}, \texttt{LowerStarSimplexTreeLayer}는 14장 \ref{sec:pd-gradient}절의 기울기를 텐서플로에서 계산해 줍니다. 3.8판부터는 14장의 PersLay도 \texttt{Perslay}라는 이름으로 들어 있습니다.
+\end{itemize}
+\par\endgroup
+\index{GUDHI}
+
+리스팅 \ref{lst:gudhi-circle}은 14장에서 위상 손실의 기울기를 셀 때 쓴 원 위의 점 $30$개로 지속성 다이어그램을 구하고, 가장 긴 $1$차 막대를 찾은 뒤, 다이어그램을 지속성 랜드스케이프로 바꾸는 코드입니다. 랜드스케이프 $3$개를 각각 $50$개 점에서 읽으므로 다이어그램 하나가 길이 $150$의 벡터가 됩니다. 이 벡터는 14장 \ref{sec:vectorization-input}절처럼 어떤 분류기에도 넣을 수 있습니다.
+
+\begin{lstlisting}[language=Python, caption={GUDHI로 원 위의 점 구름의 다이어그램과 랜드스케이프 구하기}, label={lst:gudhi-circle}, basicstyle=\ttfamily\small, columns=fullflexible]
+import numpy as np
+import gudhi
+from gudhi.representations import Landscape
+
+# 30 noisy points on the unit circle
+rng = np.random.default_rng(0)
+t = rng.uniform(0, 2 * np.pi, 30)
+X = np.c_[np.cos(t), np.sin(t)]
+X += 0.05 * rng.standard_normal(X.shape)
+
+# Vietoris-Rips filtration up to 2-simplices
+rips = gudhi.RipsComplex(points=X,
+                         max_edge_length=2.0)
+st = rips.create_simplex_tree(max_dimension=2)
+st.compute_persistence()
+
+# H1 bars: array of (birth, death)
+H1 = st.persistence_intervals_in_dimension(1)
+b, d = H1[np.argmax(H1[:, 1] - H1[:, 0])]
+print(f"#H1 bars = {len(H1)}; top: "
+      f"[{b:.3f}, {d:.3f}) life {d - b:.3f}")
+
+# Persistence landscape vectorization
+LS = Landscape(num_landscapes=3,
+               resolution=50)
+v = LS.fit_transform([H1])
+print(v.shape)  # (1 diagram, 3 * 50)
+\end{lstlisting}
+
+\begin{lstlisting}[caption={리스팅 \ref{lst:gudhi-circle}의 출력}, label={lst:gudhi-circle-out}, basicstyle=\ttfamily\small, columns=fullflexible]
+#H1 bars = 1; top: [0.635, 1.659) life 1.024
+(1, 150)
+\end{lstlisting}
+
+$1$차 막대가 하나뿐이고 그 길이가 $1.024$로 길다는 것은, 잡음이 있어도 점 구름이 원 하나의 모양을 하고 있다는 뜻입니다. 9장 \ref{sec:stability}절의 안정성 정리에 따르면 잡음이 작을 때 다이어그램의 점은 잡음의 크기 이상 움직이지 않으므로, 이렇게 긴 막대는 잡음이 아니라 원의 고리를 나타낸다고 믿을 수 있습니다.
+
+\begin{sloppypar}
+GUDHI 말고도 자주 쓰이는 도구가 몇 가지 있습니다(\reftab{tda-tools}). giotto-tda\cite{tauzin2021giotto}는 기능을 대부분 scikit-learn의 \texttt{fit}과 \texttt{transform} 방식으로 감싼 라이브러리입니다. 비에토리스-립스 지속성(\texttt{VietorisRipsPersistence})에서 지속성 엔트로피와 랜드스케이프 같은 특징까지를 하나의 파이프라인으로 이을 수 있고, 시계열을 점 구름으로 바꾸는 타켄스 임베딩(\texttt{TakensEmbedding})과 슬라이딩 윈도(\texttt{SlidingWindow}), 매퍼 파이프라인(\texttt{make\_mapper\_pipeline})도 들어 있습니다. 다만 마지막 판은 2024년 5월의 0.6.2이고 미리 빌드된 패키지가 파이썬 3.12까지만 있으므로, 쓰기 전에 파이썬 버전을 맞추어야 합니다. 비에토리스-립스 바코드만 빠르게 필요하다면 바우어\mycmt{Ulrich Bauer}의 Ripser\cite{bauer2021ripser}와 그 파이썬 래퍼인 ripser.py\cite{tralie2018ripser}가 좋은 선택입니다. 파이토치에서 지속 호몰로지를 다루고 싶다면 리크\mycmt{Bastian Rieck}가 만든 torch-topological도 있지만, 스스로 아직 개발 중이라고 밝히고 있습니다.
+\end{sloppypar}
+
+\begin{table}[htb]
+	\centering
+	\small
+	\begin{tabular}{@{}p{2.4cm}p{3.1cm}p{3.6cm}@{}}
+		\toprule
+		\raggedright 도구 & \raggedright 바탕 & \raggedright 주로 쓰는 곳 \tabularnewline
+		\midrule
+		\raggedright GUDHI & \raggedright C++, 파이썬 인터페이스 & \raggedright 복합체 구성, 지속 호몰로지, 벡터화와 커널, 미분 가능한 층 \tabularnewline[3pt]
+		\raggedright giotto-tda & \raggedright 파이썬, scikit-learn 방식 & \raggedright 시계열 임베딩, 매퍼, 특징 추출 파이프라인 \tabularnewline[3pt]
+		\raggedright Ripser, ripser.py & \raggedright C++, 파이썬 래퍼 & \raggedright 빠른 비에토리스-립스 바코드 \tabularnewline[3pt]
+		\raggedright torch-topological & \raggedright 파이토치 & \raggedright 파이토치 안의 위상 특징과 손실(개발 중) \tabularnewline
+		\bottomrule
+	\end{tabular}
+	\caption[위상 데이터 분석 도구]{이 절에서 소개한 위상 데이터 분석 도구. 버전과 상태는 2026년 12월 기준입니다.}
+	\labtab{tda-tools}
+\end{table}
 
 \section{위상 신경망 도구: TopoX}
+\labsec{topox}
+위상 데이터 분석 도구가 지속 호몰로지를 계산한다면, 11장과 12장의 고차 도메인과 위상 뉴럴 네트워크를 위한 도구로는 TopoX\cite{hajij2024topox}가 있습니다. TopoX는 세 개의 파이썬 패키지로 이루어져 있습니다. 도메인을 만들고 다루는 TopoNetX, 도메인의 셀을 벡터로 바꾸는 TopoEmbedX, 그리고 위상 뉴럴 네트워크를 모아 둔 TopoModelX입니다. 그래프 쪽 도구에 빗대어 보면 각각 NetworkX, 노드 임베딩 라이브러리, PyTorch Geometric과 비슷한 자리에 있습니다.
+\index{TopoX}
+
 \subsection{TopoNetX}
+\labsec{toponetx}
+TopoNetX는 11장의 도메인을 모두 클래스로 갖추고 있습니다. 단체 복합체(\texttt{SimplicialComplex}), 셀 복합체(\texttt{CellComplex}), 조합 복합체(\texttt{CombinatorialComplex}), 하이퍼그래프에 셀의 랭크를 붙인 \texttt{ColoredHyperGraph}, 그리고 경로 복합체(\texttt{PathComplex})입니다. 모든 도메인에서 경계 행렬(\texttt{incidence\_matrix})과 인접 행렬을 바로 얻을 수 있고, 단체·셀·경로 복합체에서는 호지 라플라시안(\texttt{hodge\_laplacian\_matrix})과 그 위·아래 라플라시안도 얻을 수 있습니다. 또 \texttt{toponetx.transform} 모듈에는 그래프를 클리크 복합체로 바꾸는 \texttt{graph\_to\_clique\_complex} 같은 리프팅이 들어 있습니다. 최신판은 2026년 1월의 0.4.0이며 파이썬 3.12 이상이 필요합니다.
+
+리스팅 \ref{lst:toponetx}는 10장 \reffig{hodge-toy}의 예제 복합체를 TopoNetX로 만들어 본 것입니다. 호지 라플라시안의 영공간의 차원으로 베티 수를 세고(10장 정리 \ref{thm:hodge-homology}), 경계의 경계가 $0$인지 확인하고, $\mathbf{L}_1$의 고윳값을 구합니다. 마지막으로 같은 그래프를 클리크 리프팅하여, 삼각형 $\{2,3,4\}$까지 채워진 복합체와 비교합니다.
+
+\begin{lstlisting}[language=Python, caption={TopoNetX로 10장의 예제 복합체 다루기}, label={lst:toponetx}, basicstyle=\ttfamily\small, columns=fullflexible]
+import numpy as np
+import networkx as nx
+import toponetx as tnx
+from toponetx.transform import graph_to_clique_complex
+
+def betti(sc, k):
+    L = sc.hodge_laplacian_matrix(k).toarray()
+    ev = np.linalg.eigvalsh(L)
+    return int(np.isclose(ev, 0).sum())
+
+# the example complex of chapter 10
+sc = tnx.SimplicialComplex(
+    [[1, 2, 3], [2, 4], [3, 4], [4, 5]])
+print(sc.shape, [betti(sc, k) for k in range(3)])
+
+B1 = sc.incidence_matrix(1).toarray()
+B2 = sc.incidence_matrix(2).toarray()
+print(np.abs(B1 @ B2).sum())
+
+L1 = sc.hodge_laplacian_matrix(1).toarray()
+print(np.round(np.linalg.eigvalsh(L1), 3))
+
+# clique lifting fills the triangle (2,3,4) too
+G = nx.Graph(sc.skeleton(1))
+cc = graph_to_clique_complex(G)
+print(cc.shape, [betti(cc, k) for k in range(3)])
+\end{lstlisting}
+
+\begin{lstlisting}[caption={리스팅 \ref{lst:toponetx}의 출력}, label={lst:toponetx-out}, basicstyle=\ttfamily\small, columns=fullflexible]
+(5, 6, 1) [1, 1, 0]
+0.0
+[0.    0.83  2.689 3.    4.    4.481]
+(5, 6, 2) [1, 0, 0]
+\end{lstlisting}
+
+첫 줄의 \texttt{shape}는 차원마다 단체가 몇 개인지를 나타내며, 노드 $5$개, 엣지 $6$개, 삼각형 $1$개입니다. 베티 수 $(1,1,0)$과 $\mathbf{L}_1$의 고윳값은 10장에서 손으로 구한 값, 즉 \reftab{hodge-spectrum}의 고윳값과 같습니다. 둘째 줄의 $0.0$은 $\mathbf{B}_1\mathbf{B}_2=\mathbf{0}$을 확인한 것입니다. 클리크 리프팅을 하면 삼각형이 $2$개가 되고 구멍이 메워져 $\beta_1=0$이 됩니다. 11장 \ref{sec:lifting}절에서 본 것처럼, 리프팅을 어떻게 하느냐가 도메인의 위상을 바꾸는 것입니다.
+
 \subsection{TopoModelX}
+\labsec{topomodelx}
+TopoModelX는 파이토치로 구현한 위상 뉴럴 네트워크 모음입니다. 모델은 도메인별로 나뉘어 있습니다. 단체 복합체에는 \texttt{SCNN}, \texttt{SCCNN}, \texttt{SAN}, \texttt{SCoNe}, \texttt{HSN} 등 $10$개, 셀 복합체에는 \texttt{CAN}, \texttt{CCXN}, \texttt{CWN}, 하이퍼그래프에는 \texttt{AllSet}, \texttt{AllSetTransformer}, \texttt{HyperGAT}, \texttt{UniGCNII} 등 $11$개의 모델이 있고, 조합 복합체에는 \texttt{HMC}가 있습니다. 12장에서 본 \texttt{SCNN}, \texttt{SAN}, \texttt{SCoNe}, \texttt{CWN}을 직접 돌려 볼 수 있는 셈입니다. 반면 12장과 13장에서 여러 번 나온 \texttt{MPSN}은 별도의 모델로 들어 있지 않습니다.
+
+모델들은 공통의 기본 모듈 위에 쌓여 있습니다. \texttt{MessagePassing}은 메시지를 만들고 모으는 틀을 정한 기본 클래스이고, \texttt{Conv}는 그 위에서 이웃 행렬 하나를 따라 메시지를 만들고 모으는 층이며, \texttt{Aggregation}은 여러 이웃에서 모인 메시지를 합치고 갱신합니다. 12장 \ref{sec:homp}절의 고차 메시지 패싱 네 단계, 즉 이웃마다 메시지를 만들고, 이웃 안에서 모으고, 이웃 사이에서 합치고, 갱신하는 단계가 이 모듈들에 거의 그대로 대응합니다. 그래서 새 모델을 만들 때에도 12장의 텐서 다이어그램을 보며 이 모듈들을 조립하면 됩니다.
+
+다만 TopoModelX는 아직 개발 중이라고 스스로 밝히고 있습니다. PyPI에 올라온 판은 2024년 10월의 0.0.1이므로, 쓰기 전에 저장소의 설치 안내와 바뀐 내용을 확인하는 것이 좋습니다.
+\index{TopoModelX}
+
 \subsection{TopoEmbedX}
+\labsec{topoembedx}
+TopoEmbedX는 레이블 없이 도메인의 구조만으로 셀을 유클리드 공간의 벡터로 보내는 임베딩 패키지입니다. 그래프에서 노드 임베딩을 학습한 뒤 분류나 군집에 쓰듯, 고차 도메인의 셀에 같은 일을 합니다. \texttt{Cell2Vec}, \texttt{CellDiff2Vec}, \texttt{DeepCell}, \texttt{HigherOrderLaplacianEigenmaps}, \texttt{HOGLEE}, \texttt{HOPE} 같은 방법이 들어 있으며, \texttt{HigherOrderLaplacianEigenmaps}라는 이름이 말해 주듯 그래프의 라플라시안 고유맵처럼 잘 알려진 그래프 임베딩을 고차 도메인으로 넓힌 것들입니다. 최신판은 2026년 5월의 0.3.0이고 파이썬 3.12 이상이 필요합니다. 10장에서 호지 라플라시안의 고유벡터를 셀 신호의 주파수로 읽었던 것을 떠올리면, 이런 임베딩이 어떤 구조를 담는지 짐작할 수 있습니다.
 
 \section{벤치마크: TopoBench}
+\labsec{topobench}
+새 모델이 나올 때마다 데이터셋, 리프팅, 분할, 하이퍼파라미터가 제각각이라면 어떤 모델이 정말 나은지 알기 어렵습니다. 파파마르쿠 등도 객관적인 비교를 위한 벤치마크가 필요하다는 것을 열린 문제로 꼽았습니다\cite{papamarkou2024position}. 텔랴트니코프\mycmt{Lev Telyatnikov} 등의 TopoBench\cite{telyatnikov2025topobench}는 이 문제를 위해 만든 오픈 소스 프레임워크입니다.
+\index{TopoBench}
+
+TopoBench는 실험의 각 단계를 모듈로 나눕니다(\reffig{topobench}). 데이터 쪽에서는 데이터셋을 읽은 뒤 변환을 거치는데, 변환에는 데이터 조작, 위상 리프팅, 특징 리프팅의 세 종류가 있습니다. 11장의 구조 리프팅과 특징 리프팅이 바로 여기에 들어갑니다. 모델 쪽은 특징을 처음 표현으로 바꾸는 인코더, 위상 뉴럴 네트워크인 백본, 백본의 출력을 과제에 맞게 모으는 리드아웃으로 나뉘고, 학습 쪽에는 손실, 최적화기, 평가기가 있습니다. 이 모든 선택은 Hydra 설정 파일로 정하므로, 설정 한 줄을 바꾸어 같은 데이터셋을 다른 도메인이나 다른 모델로 실험할 수 있습니다.
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[>=latex, font=\footnotesize,
+		box/.style={draw, rounded corners=2pt, minimum width=1.4cm, minimum height=0.85cm, align=center, fill=white}]
+		\node[box] (D) at (0,0) {데이터셋};
+		\node[box] (T) at (1.75,0) {변환\\(리프팅)};
+		\node[box] (E) at (3.5,0) {인코더};
+		\node[box] (B) at (5.25,0) {백본\\(TNN)};
+		\node[box] (R) at (7.0,0) {리드아웃};
+		\node[box] (L) at (8.75,0) {손실,\\평가};
+		\draw[->] (D)--(T);
+		\draw[->] (T)--(E);
+		\draw[->] (E)--(B);
+		\draw[->] (B)--(R);
+		\draw[->] (R)--(L);
+		\draw[prismB, rounded corners=2pt, dashed] (-0.8,0.75) rectangle (9.55,1.3);
+		\node[prismB, font=\scriptsize] at (4.375,1.025) {Hydra 설정: 데이터셋, 리프팅, 모델, 학습을 한곳에서 고름};
+		\node[prismP, font=\scriptsize, align=center] at (1.75,-0.8) {위상 리프팅\\특징 리프팅};
+		\node[prismR, font=\scriptsize, align=center] at (5.25,-0.8) {GNN, 하이퍼그래프,\\단체, 셀, 조합 복합체};
+	\end{tikzpicture}
+	\caption[TopoBench의 구성]{TopoBench의 실험 흐름. 각 상자가 독립된 모듈이고, 어떤 모듈을 쓸지는 설정 파일로 정합니다.}
+	\labfig{topobench}
+\end{figure}
+
+논문의 실험은 $22$개 데이터셋(노드 분류 $7$개, 노드 회귀 $7$개, 그래프 분류 $7$개, 그래프 회귀 $1$개)과 $26$가지 구조 리프팅(단체 복합체로 $11$가지, 셀 복합체로 $2$가지, 하이퍼그래프로 $10$가지, 조합 복합체로 $3$가지) 위에서, 그래프 뉴럴 네트워크 $3$개(\texttt{GCN}, \texttt{GIN}, \texttt{GAT})와 하이퍼그래프, 단체, 셀 모델 $9$개를 비교했습니다. 결과에서 눈여겨볼 점은 다음과 같습니다\cite{telyatnikov2025topobench}.
+\begin{itemize}
+	\item 하이퍼그래프, 단체 복합체, 셀 복합체 위의 고차 모델이 $22$개 데이터셋 중 $15$개에서 가장 좋은 성능을 냈습니다. 그래프 모델이 이긴 데이터셋도 $6$개 있었고, 나머지 하나에서는 비겼습니다.
+	\item 고차 모델은 메모리와 계산 시간 면에서 그래프 모델보다 대체로 덜 효율적이었습니다. 크고 빽빽한 그래프를 클리크 리프팅이나 순환 리프팅으로 올리면 메모리가 모자라 실험 자체를 못 하는 경우도 있었습니다.
+	\item 가장 좋은 리드아웃은 모델이 신호를 안에서 어떻게 전하는지에 따라 달랐습니다. 예를 들어 Cora에서 \texttt{CWN}은 리드아웃만 바꾸어도 정확도가 $74.95$에서 $86.32$로 달라졌습니다.
+	\item 실험에서는 도메인마다 고정된 리프팅 하나만 썼고, 프레임워크가 지원하는 학습되는 리프팅을 실제로 구현해 보는 일은 앞으로의 과제로 남겼습니다.
+\end{itemize}
+첫 번째 결과는 고차 도메인이 쓸모 있다는 증거이지만, 나머지 셋은 그 이득이 공짜가 아니며 리프팅과 리드아웃 같은 `주변' 선택에 크게 좌우된다는 것을 보여 줍니다. 이 문제들은 아래 열린 문제 절에서 다시 만납니다. 2026년 12월 현재 저장소에는 데이터셋 $24$개와 모델 $23$개가 들어 있어, 논문보다 많이 늘었습니다.
+
+TopoBench 위에서 나온 흥미로운 결과로 파피용\mycmt{Mathilde Papillon} 등의 \texttt{TopoTune}이 있습니다\cite{papillon2025topotune}. 13장 \ref{sec:hasse}절에서 조합 복합체의 고차 메시지 패싱을 하세 그래프 위의 메시지 패싱으로 옮길 수 있다는 것을 보았습니다. \texttt{TopoTune}은 이 생각을 밀고 나가, 이웃의 종류마다 증강된 하세 그래프를 하나씩 만들고 각 그래프에 아무 그래프 뉴럴 네트워크나 하나씩 배정하는 일반화된 조합 복합체 뉴럴 네트워크(GCCN)를 제안했습니다. 이렇게 하면 어떤 그래프 뉴럴 네트워크든 그 위상적 짝을 만들 수 있습니다. $16$가지 도메인과 데이터셋의 조합 중 $11$가지에서 GCCN이 가장 좋은 기존 조합 복합체 뉴럴 네트워크보다 표준편차 이상 높은 성능을 냈고, 기존 모델의 절반 정도의 매개변수만 쓰는 경우도 있었습니다. \texttt{TopoTune}은 TopoBench에 통합되어 있습니다.
 
 \section{열린 문제}
+\labsec{open-problems}
+파파마르쿠 등은 위상적 딥러닝이 관계 학습의 새로운 개척지라고 주장하면서, 동시에 이 분야가 풀어야 할 열한 가지 문제를 정리했습니다(\reftab{open-problems})\cite{papamarkou2024position}. 실제 응용, 데이터와 벤치마크, 소프트웨어, 계산 비용, 설명 가능성과 공정성, 이론에 걸친 목록입니다. 이 가운데 소프트웨어와 벤치마크는 앞의 두 절에서 보았으므로, 여기서는 이 책의 내용과 가장 가까운 네 가지를 차례로 봅니다.
+
+\begin{table}[htb]
+	\centering
+	\small
+	\begin{tabular}{@{}p{1.1cm}p{6.2cm}p{1.8cm}@{}}
+		\toprule
+		\raggedright 번호 & \raggedright 내용 & \raggedright 이 책 \tabularnewline
+		\midrule
+		\raggedright 1 & \raggedright 실제 응용으로 아직 넓게 퍼지지 않았다 & \raggedright 15장 \tabularnewline[2pt]
+		\raggedright 2 & \raggedright 고차 데이터가 부족하다 & \raggedright \ref{sec:higher-order-data}절 \tabularnewline[2pt]
+		\raggedright 3 & \raggedright 객관적인 평가를 위한 벤치마크가 필요하다 & \raggedright \ref{sec:topobench}절 \tabularnewline[2pt]
+		\raggedright 4 & \raggedright 소프트웨어 개발이 시급하다 & \raggedright \ref{sec:topox}절 \tabularnewline[2pt]
+		\raggedright 5 & \raggedright 비용과 이득을 따지는 틀이 없다 & \raggedright \ref{sec:scalability}절 \tabularnewline[2pt]
+		\raggedright 6 & \raggedright 여러 도메인에서 쓸 수 있는 확장 가능한 모델이 필요하다 & \raggedright \ref{sec:scalability}절 \tabularnewline[2pt]
+		\raggedright 7 & \raggedright 위상으로 딥러닝의 설명 가능성과 일반화 이해하기 & \raggedright \ref{sec:tdl-theory}절 \tabularnewline[2pt]
+		\raggedright 8 & \raggedright 공정성이 충분히 연구되지 않았다 & \raggedright \ref{sec:tdl-theory}절 \tabularnewline[2pt]
+		\raggedright 9 & \raggedright 위상적 딥러닝의 상대적 장점을 뒷받침할 이론이 부족하다 & \raggedright \ref{sec:tdl-theory}절 \tabularnewline[2pt]
+		\raggedright 10 & \raggedright 위상적 표현을 학습하는 과정을 자동화해야 한다 & \raggedright \ref{sec:tdl-theory}절 \tabularnewline[2pt]
+		\raggedright 11 & \raggedright 도메인을 아우르는 트랜스포머 구조가 필요하다 & \raggedright \ref{sec:tdl-transformers}절 \tabularnewline
+		\bottomrule
+	\end{tabular}
+	\caption[위상적 딥러닝의 열린 문제]{파파마르쿠 등이 정리한 열한 가지 열린 문제\cite{papamarkou2024position}. 내용은 원문을 우리말로 줄인 것입니다.}
+	\labtab{open-problems}
+\end{table}
+
 \subsection{확장성}
+\labsec{scalability}
+13장의 끝에서 보았듯이 위상 뉴럴 네트워크의 구별 능력은 대부분 리프팅에서 오고, 그 대가는 셀의 수입니다. 노드가 $n$개인 그래프의 $k$-클리크는 많아야 $O(n^k)$개입니다\cite{bodnar2021weisfeiler}. 극단적인 예로 완전 그래프 $K_n$의 클리크 복합체에는 노드 $k+1$개의 부분집합마다 $k$-단체가 하나씩 있으므로 단체가 모두 $\sum_{k\ge0}\binom{n}{k+1}=2^n-1$개입니다. 노드 $30$개, 엣지 $435$개의 완전 그래프가 단체 약 $10.7$억 개의 복합체가 되는 것입니다. 순환 리프팅도 사정이 비슷해서, 일반 그래프에서 고리, 더 일반적으로 단순 순환의 수는 노드 수에 대해 지수적으로 늘 수 있습니다\cite{bodnar2021cellular}.
+
+다행히 실제 데이터가 늘 이렇게 나쁘지는 않습니다. 분자 그래프처럼 엣지가 성긴 그래프에서는 클리크를 나열하는 비용이 크지 않으며, 예를 들어 평면 그래프에서는 엣지 수에 선형인 시간이면 됩니다\cite{bodnar2021weisfeiler}. 문제는 소셜 네트워크처럼 빽빽한 그래프이며, TopoBench에서 메모리가 모자랐던 경우도 크고 빽빽한 그래프를 클리크 리프팅이나 순환 리프팅으로 올린 경우였습니다\cite{telyatnikov2025topobench}. 파파마르쿠 등이 비용과 이득을 따지는 틀이 없다는 것과, 여러 도메인에서 쓸 수 있는 확장 가능한 모델이 필요하다는 것을 따로 열린 문제로 꼽은 이유입니다\cite{papamarkou2024position}.
+
+한 가지 방향은 학습되는 메시지 패싱 자체를 줄이는 것입니다. 베르나르데스\mycmt{Guillermo Bernárdez} 등의 \texttt{HOPSE}는 조합 복합체를 여러 하세 그래프로 나누고, 각 그래프에서 위치와 구조를 나타내는 인코딩을 미리 계산한 뒤, 이것을 다층 퍼셉트론에 넣습니다\cite{bernardez2026hopse}. 학습되는 메시지 패싱이 없으므로 학습과 추론의 비용이 조합 복합체의 크기에 선형으로 늘며, 고차 메시지 패싱 모델보다 꾸준히 빨랐다고 보고했습니다. 위치 인코딩을 미리 계산해 두는 이 방식은 14장에서 지속성 다이어그램을 미리 계산해 두고 학습은 그 뒤에서만 하던 것과 닮았습니다.
+
 \subsection{고차 데이터셋}
+\labsec{higher-order-data}
+위상적 딥러닝의 벤치마크는 대부분 그래프 데이터셋을 리프팅해서 만든 것입니다. TopoBench의 $22$개 데이터셋도 마찬가지입니다. 그런데 처음부터 그래프였던 데이터를 고차 도메인으로 올려서 얻은 이득은, 고차 정보가 정말 중요해서인지 아니면 리프팅이라는 특징 공학 덕분인지 가리기 어렵습니다. 리크는 이런 벤치마크가 고차 정보의 쓸모를 가릴 수 있으며, 리프팅 전략을 모델의 일부로 다루어야 한다고 지적했습니다\cite{rieck2026have}. 그리고 데이터를 모으고, 다듬고, 관리하는 일을 모델 개발의 일부로 보고 처음부터 고차 구조를 가진 데이터셋을 새로 만들어야 한다고 주장했습니다. 파파마르쿠 등이 고차 데이터의 부족을 열린 문제로 꼽은 것도 같은 맥락입니다\cite{papamarkou2024position}.
+\index{고차 데이터셋}
+
+처음부터 고차 구조를 가진 데이터는 생각보다 많습니다. 11장에서 본 공저자 데이터처럼 여러 사람이 함께 하는 일은 자연스럽게 하이퍼엣지가 되고, 벤슨\mycmt{Austin R. Benson} 등은 시간 정보가 있는 이런 데이터 $19$개를 모아, 쌍으로만 이어져 있던 세 노드가 언제 한 묶음으로 함께 나타나는지, 즉 단체적 닫힘\mycmt{simplicial closure}을 연구했습니다\cite{benson2018simplicial}. 하이퍼그래프 뉴럴 네트워크 연구에서도 이런 데이터셋이 꾸준히 쓰입니다\cite{chien2022allset}. 최근에는 프란첸\mycmt{Florian Frantzen}과 샤우브\mycmt{Michael T. Schaub}가 고차 네트워크 데이터셋을 찾고 다시 쓸 수 있도록 AHORN이라는 저장소를 만들었는데, 논문을 쓸 때 $83$개 데이터셋이 들어 있었고 판마다 고정된 파일을 내려받을 수 있습니다\cite{frantzen2026repository}.
+
+조금 다른 방향으로, 위상 자체를 맞히는 데이터셋도 나왔습니다. 바예스테르 등의 MANTRA는 노드가 $10$개 이하인 곡면의 삼각분할 $43{,}138$개와 $3$차원 다양체의 삼각분할 $250{,}359$개를 모은 것으로, 베티 수, 위상동형 유형, 방향 가능성을 맞히는 과제를 줍니다\cite{ballester2025mantra}. 베티 수와 위상동형은 8장과 9장에서 다룬 개념입니다. 결과는 반반이었습니다. 단체 복합체 기반 모델이 그래프 기반 모델보다 대체로 나았지만 여전히 어려워했고, 그래프 모델은 $\beta_0$을 잘 맞힌 반면 단체 모델 대부분은 그러지 못했습니다. 또 시험 데이터를 무게중심 세분\mycmt{barycentric subdivision}해서 같은 공간을 더 잘게 나누기만 해도 모든 모델의 성능이 떨어졌습니다. 위상 불변량은 세분에 대해 변하지 않으므로, 지금의 모델들이 위상보다 삼각분할의 세부에 기대고 있다고 볼 수 있습니다.
+
 \subsection{위상적 딥러닝을 위한 트랜스포머}
+\labsec{tdl-transformers}
+그래프 학습에서는 메시지 패싱의 한계를 넘기 위해 그래프 트랜스포머가 활발히 연구되어 왔습니다. 파파마르쿠 등은 여러 고차 도메인을 하나로 아우르는 트랜스포머 구조를 만드는 것을 열린 문제로 꼽았습니다\cite{papamarkou2024position}. 12장 \ref{sec:tnn-attention}절의 어텐션은 이웃 안에서만 가중치를 학습했지만, 트랜스포머는 모든 셀 쌍 사이의 관계를 보려 합니다. 이때 두 가지가 문제입니다. 계산량이 셀 수의 제곱으로 늘어난다는 것, 그리고 모든 셀이 서로를 본다면 도메인의 위상을 어떻게 알려 줄 것인가 하는 것입니다.
+
+첫 번째 문제는 고차 트랜스포머의 이론에서 잘 드러납니다. 김진우 등은 집합을 다루는 트랜스포머가 1장의 딥 세트를 일반화한다는 것을 보이고, 이를 노드 $k$개의 묶음, 즉 순서 $k$ 텐서를 다루는 트랜스포머로 넓혔습니다\cite{kim2021transformers}. 그대로 계산하면 비용이 $O(n^{2k})$로 감당할 수 없으므로, 실제로 있는 하이퍼엣지만 보는 희소 버전으로 하이퍼엣지 수 $m$에 대해 $O(m^2)$, 커널 어텐션을 쓰면 $O(m)$까지 줄였습니다. 저우\mycmt{Cai Zhou} 등은 이런 고차 그래프 트랜스포머의 표현력을 6장의 $k$-WL과 비교했습니다\cite{zhou2024theoretical}. 묶음의 노드 번호를 입력으로 주지 않으면 순서 $k$ 트랜스포머는 $k$-WL보다 엄밀하게 약하고, 이웃한 묶음끼리만 어텐션하게 만들면 $O(n^{k+1})$ 정도의 비용으로 $k$-WL만큼 강해집니다. 표현력과 비용의 균형이 트랜스포머에서도 그대로 나타나는 것입니다.
+
+두 번째 문제에 대한 한 가지 답은 바예스테르 등의 셀 트랜스포머\mycmt{cellular transformer}입니다\cite{ballester2024attending}. 그래프 트랜스포머를 셀 복합체로 넓히면서, 어텐션을 셀 사이의 근접 관계 위에 정의하고, 셀 복합체를 무게중심 세분해 얻은 그래프의 라플라시안과 랜덤 워크, 위상적 슬레피안\mycmt{topological Slepian} 등에서 얻은 위치 인코딩을 셀에 붙였습니다. 아직 학술지나 학회에 실리지 않은 프리프린트이지만, 위상을 위치 인코딩으로 알려 주는 방향을 잘 보여 줍니다. 앞 절의 \texttt{HOPSE}가 위치와 구조 인코딩만으로 메시지 패싱을 대신하려 한 것과 같은 흐름에 있다고 볼 수 있습니다.
+
 \subsection{이론적 기초}
+\labsec{tdl-theory}
+마지막 열린 문제는 위상적 딥러닝이 언제, 왜 그래프 학습보다 나은지에 대한 이론입니다\cite{papamarkou2024position}. 지금까지 이 책에서 본 결과를 모으면 다음과 같습니다. 단체와 셀의 WL 테스트는 적절한 리프팅과 함께라면 1-WL보다 엄밀하게 강하고(13장 \ref{sec:swl}절)\cite{bodnar2021weisfeiler,bodnar2021cellular}, 지속 호몰로지도 1-WL이 구별하지 못하는 그래프를 구별합니다(14장 정리 \ref{thm:ph-wl}). 반면 고차 메시지 패싱에도 구별하지 못하는 복합체 쌍이 있고\cite{eitan2025topological}, 과잉 압축 같은 그래프 뉴럴 네트워크의 문제가 고차 도메인에서도 사라지지 않습니다\cite{taha2025demystifying}. 그리고 13장에서 보았듯이 구별 능력의 대부분은 리프팅에서 옵니다.
+
+이 결과들은 주로 `무엇을 구별할 수 있는가'에 관한 것입니다. 그러나 실제 과제에서는 구별 능력이 높다고 꼭 성능이 좋은 것은 아닙니다. TopoBench에서 그래프 모델이 이긴 데이터셋이 있었고, MANTRA에서 단체 모델이 가장 단순한 불변량인 $\beta_0$을 놓친 것도 같은 이야기입니다. 어떤 데이터와 과제에서 고차 구조가 도움이 되는지, 그 이득이 늘어난 비용을 감당할 만한지를 미리 말해 주는 이론은 아직 없습니다. 파파마르쿠 등은 이 밖에도 위상을 이용해 딥러닝 전반의 설명 가능성과 일반화를 이해하는 문제, 위상적 딥러닝 모델의 공정성, 그리고 위상적 표현을 학습하는 과정의 자동화를 열린 문제로 꼽았습니다\cite{papamarkou2024position}. 마지막 문제는 TopoBench가 학습되는 리프팅의 구현을 앞으로의 과제로 남긴 것과도 이어집니다. 리프팅을 사람이 고르는 대신 데이터로부터 학습할 수 있다면, 14장에서 필트레이션을 학습했던 것처럼 도메인의 위상 자체를 과제에 맞게 고를 수 있을 것입니다.
+
+\section*{마치며}
+이 책은 그래프 뉴럴 네트워크에서 출발해, 그 한계를 넘기 위해 필요한 위상수학을 차근차근 쌓고, 그 위에서 위상적 딥러닝의 두 갈래를 살펴보았습니다. 한 갈래는 단체 복합체, 셀 복합체, 조합 복합체를 데이터가 놓이는 도메인으로 쓰고, 다른 갈래는 지속 호몰로지로 데이터의 모양을 요약해 모델에 보탭니다. 이 장에서 보았듯이 두 갈래 모두 도구는 이미 손에 잡히는 곳에 있지만, 무엇이 언제 왜 도움이 되는지는 아직 열려 있는 질문입니다. 리스팅 \ref{lst:gudhi-circle}과 리스팅 \ref{lst:toponetx}를 출발점으로 삼아, 각자의 데이터에서 직접 그 답을 찾아보기를 바랍니다.
+\clearpage
+\setlength{\emergencystretch}{\prismOldEmergency}

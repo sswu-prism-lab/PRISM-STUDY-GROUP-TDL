@@ -1,23 +1,318 @@
+% =====================================================================
+% CH12_topological_neural_networks.tex  (본문 초안, 2026-12-13)
+% 기준: 저장소 main의 chapters/CH12_topological_neural_networks.tex (16장 구조의 뼈대)
+% - 뼈대의 절·소절 제목과 순서는 그대로 두고 본문을 채웠습니다.
+% - 11장의 예제 조합 복합체(예제 \ref{example:toy-cc})를 이 장에서도 씁니다.
+%   엣지 갱신과 풀링의 숫자는 이 장의 코드로 계산해 확인했습니다.
+% - 모델의 식은 원 논문의 기호 대신 11장과 이 장의 기호로 통일했습니다.
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
+\setchapterstyle{kao}
+% 긴 영어 병기와 수식 때문에 줄이 넘치지 않도록 이 장에서만 줄 간격 여유를 조금 둡니다.
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{1.5em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{위상 신경망과 고차 메시지 패싱}
 \labch{tnn}
 
-% TODO(본문): 4단계 고차 메시지 패싱과 텐서 다이어그램, 도메인별 모델(SCNN, MPSN, CWN, HGNN, CCNN), 어텐션(SAN, CCANN), 고차 풀링
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}메}{시지} 패싱 뉴럴 네트워크를 다룬 5장에서 우리는 겉보기에 서로 다른 많은 모델이 메시지 패싱이라는 하나의 틀로 설명된다는 것을 보았습니다. 각 노드가 이웃에게서 메시지를 받아 모으고(식 \eqref{eq:mpnn-message}), 그 결과로 자기 표현을 고치는(식 \eqref{eq:mpnn-update}) 일을 층마다 되풀이하는 것이었습니다. 11장에서는 그래프보다 풍부한 도메인과, 그 위에서 셀의 이웃을 정하는 네 가지 방법을 준비했습니다. 이 장에서는 둘을 합칩니다. 노드 대신 모든 랭크의 셀이 메시지를 주고받고, 이웃이 한 종류가 아니라 여러 종류라는 점만 달라질 뿐, 5장의 틀은 거의 그대로 고차 도메인으로 옮겨 갑니다.
+
+2019년 무렵부터 하이퍼그래프, 단체 복합체, 셀 복합체 위의 뉴럴 네트워크가 저마다 다른 이름과 기호로 제안되었습니다. 하이지 등은 조합 복합체 위에서 고차 메시지 패싱을 네 단계로 정식화했고, 파피용\mycmt{Mathilde Papillon} 등은 이 틀을 받아 여러 모델을 같은 기호의 네 단계로 나누어 정리했습니다\cite{hajij2022topological,papillon2023architectures}. 이 장에서는 먼저 그 네 단계를 정의하고(\ref{sec:homp}절), 모델을 그림으로 나타내는 텐서 다이어그램을 소개한 뒤(\ref{sec:tensor-diagram}절), 대표적인 모델들을 도메인별로 이 틀에 맞추어 읽습니다(\ref{sec:tnn-domains}절). 마지막으로 어텐션과 풀링이 고차 도메인에서 어떤 모습이 되는지 봅니다. 이 책에서는 고차 도메인 위에서 정의된 뉴럴 네트워크를 통틀어 위상 뉴럴 네트워크\mycmt{topological neural network}라고 부릅니다.
+\index{위상 뉴럴 네트워크}
 
 \section{고차 메시지 패싱의 네 단계}
+\labsec{homp}
+조합 복합체 $\mathcal{X}$의 각 셀 $x$가 $l$번째 층에서 표현 $\mathbf{h}_x^{(l)}$을 가진다고 합시다. 랭크가 $k$인 셀들의 표현을 모으면 11장의 $k$-코체인 $\mathbf{X}_k^{(l)}$이 됩니다. 처음 표현 $\mathbf{h}_x^{(0)}$은 데이터로 주어진 특징이거나, 11장의 특징 리프팅으로 만든 특징입니다. 여기에 이웃 함수\mycmt{neighborhood function}의 모임 $\mathcal{N}=\{\mathcal{N}_1,\ldots,\mathcal{N}_n\}$을 정합니다. 각 $\mathcal{N}_j$는 셀 $x$에 이웃 셀들의 집합 $\mathcal{N}_j(x)\subseteq\mathcal{X}$를 대응시키며, 11장의 경계, 공경계, 상향 인접, 하향 인접이 대표적인 예입니다. 행렬로 말하면 근접 행렬 $\mathbf{B}_{r,k}$, 인접 행렬 $\mathbf{A}_{r,k}$, 공인접 행렬 $\mathrm{co}\mathbf{A}_{r,k}$에서 $0$이 아닌 자리가 이웃을 정합니다.
+\index{이웃 함수}
+
+\begin{definition}[고차 메시지 패싱\mycmt{higher-order message passing}]
+	셀 $x\in\mathcal{X}$의 표현을 다음 네 단계로 갱신하는 층을 고차 메시지 패싱 층이라 한다.
+	\begin{align}
+		\mathbf{m}_{y\to x}^{j}&=M_j\bigl(\mathbf{h}_x^{(l)},\mathbf{h}_y^{(l)}\bigr),\qquad y\in\mathcal{N}_j(x)\labeq{homp-message}\\
+		\mathbf{m}_x^{j}&=\operatorname*{AGG}_{y\in\mathcal{N}_j(x)}\mathbf{m}_{y\to x}^{j}\labeq{homp-within}\\
+		\mathbf{m}_x&=\operatorname*{AGG'}_{\mathcal{N}_j\in\mathcal{N}}\mathbf{m}_x^{j}\labeq{homp-between}\\
+		\mathbf{h}_x^{(l+1)}&=U\bigl(\mathbf{h}_x^{(l)},\mathbf{m}_x\bigr)\labeq{homp-update}
+	\end{align}
+	$M_j$를 이웃 $\mathcal{N}_j$의 메시지 함수, $\operatorname{AGG}$를 이웃 안 집계, $\operatorname{AGG'}$을 이웃 간 집계, $U$를 갱신 함수라 한다. 고차 메시지 패싱 층을 쌓아 만든 뉴럴 네트워크를 고차 메시지 패싱 뉴럴 네트워크라 한다.
+\end{definition}
+\index{고차 메시지 패싱}\index{이웃 안 집계}\index{이웃 간 집계}
+
+이웃이 노드의 이웃 한 가지뿐이고 이웃 간 집계가 아무 일도 하지 않으면, 이 정의는 5장의 메시지 패싱 뉴럴 네트워크(식 \eqref{eq:mpnn-message}, \eqref{eq:mpnn-update})가 됩니다. 고차 메시지 패싱이 새로 더한 것은 두 가지입니다. 하나는 노드뿐 아니라 모든 랭크의 셀이 표현을 가지고 갱신된다는 것이고, 다른 하나는 이웃이 여러 종류이므로 집계가 두 번, 즉 같은 이웃 안에서 한 번, 이웃들 사이에서 한 번 일어난다는 것입니다\cite{hajij2022topological,papillon2023architectures}. 이제 네 단계를 하나씩 봅시다.
+
 \subsection{메시지}
+메시지 함수 $M_j$는 받는 셀 $x$와 보내는 셀 $y$의 표현으로 메시지를 만듭니다. 5장과 다른 점은 이웃의 종류마다 메시지 함수를 따로 둔다는 것입니다. 노드가 엣지에게 보내는 메시지와 $2$-셀이 엣지에게 보내는 메시지는 성격이 다르므로, 같은 가중치를 쓸 이유가 없습니다. 가장 단순한 선택은 보내는 셀의 표현에 이웃마다 다른 가중치 행렬을 곱하는 $M_j(\mathbf{h}_x,\mathbf{h}_y)=\mathbf{W}_j^\top\mathbf{h}_y$입니다. 경계 행렬의 부호나 정규화 상수처럼 이웃 관계에 붙은 수 $g_{xy}$가 있으면 $g_{xy}\mathbf{W}_j^\top\mathbf{h}_y$로 쓰기도 합니다.
+
+메시지에 두 셀 말고 제3의 셀이 끼어들 수도 있습니다. 두 엣지가 상향 인접하다는 것은 둘을 함께 포함하는 $2$-셀이 있다는 뜻이고, 하향 인접하다는 것은 둘이 함께 포함하는 노드가 있다는 뜻입니다. 그 사이의 셀은 두 엣지가 어떤 관계로 이웃인지를 알려 줍니다. 5장에서 길머 등이 엣지 특징 $\mathbf{e}_{vw}$를 메시지에 넣었듯이, 이 사이의 셀의 표현을 메시지 함수의 셋째 입력으로 넣을 수 있습니다. 뒤에서 볼 \texttt{MPSN}과 \texttt{CWN}이 이렇게 합니다\cite{bodnar2021weisfeiler,bodnar2021cellular}.
+
 \subsection{이웃 안 집계}
+이웃 안 집계\mycmt{intra-neighborhood aggregation}는 같은 종류의 이웃에게서 온 메시지들을 하나로 모읍니다. 이웃을 나열하는 순서에는 의미가 없으므로, 5장과 똑같이 이 집계는 순열 불변이어야 하고 합, 평균, 최댓값이 흔히 쓰입니다. 집계가 순열 불변이면, 같은 랭크의 셀들에 번호를 다시 붙였을 때 출력도 그 번호대로 자리만 바뀝니다. 이 순열 등변성은 5장의 명제 \ref{prop:mpnn-symmetry}를 랭크마다 적용한 것입니다. 이 성질이 위상 뉴럴 네트워크에서 어떤 모습이 되는지는 13장에서 방향 등변성과 함께 다룹니다.
+
+메시지의 크기를 맞추는 일도 5장과 같습니다. 11장의 예제에서 엣지 $e_5$의 하향 이웃은 넷이지만 상향 이웃은 하나뿐입니다(\reftab{neighborhoods}). 합으로 모으면 이웃이 많은 쪽의 메시지가 커지므로, \texttt{GCN}이 차수로 정규화했던 것처럼 이웃의 수나 근접 행렬의 차수로 나누어 크기를 맞추기도 합니다.
+
 \subsection{이웃 간 집계}
+이웃 간 집계\mycmt{inter-neighborhood aggregation}는 이웃마다 하나씩 얻은 메시지 $\mathbf{m}_x^{1},\ldots,\mathbf{m}_x^{n}$을 다시 하나로 모읍니다. 그래프에는 없던 단계입니다. 이웃 안 집계와 달리 여기서 모으는 대상은 무엇이 무엇인지 정해져 있습니다. `경계에서 온 메시지'와 `상향 이웃에게서 온 메시지'는 서로 바꿀 수 있는 대상이 아니므로, 합이나 평균 같은 대칭 함수뿐 아니라 이어붙이기\mycmt{concatenation}도 쓸 수 있습니다. 이어붙이면 갱신 함수가 메시지의 출처를 구별할 수 있습니다. 뒤에서 볼 \texttt{CWN}은 경계와 상향 이웃에게서 온 두 메시지를 갱신 함수에 따로 넣는데\cite{bodnar2021cellular}, 이것도 이어붙이기의 한 가지입니다.
+
+경계와 공경계 이웃에서는 보내는 셀과 받는 셀의 랭크가 다릅니다. 랭크마다 표현의 차원이 다를 수 있으므로, 메시지 함수가 각 이웃의 표현을 같은 차원의 메시지로 옮겨 주어야 합니다. 이웃 간 집계는 이렇게 맞춘 메시지들이 만나는 자리입니다.
+
 \subsection{갱신}
+마지막으로 갱신 함수 $U$가 셀의 이전 표현과 모은 메시지로 새 표현을 만듭니다. 5장의 \Class{GraphSAGE}처럼 둘을 이어붙여 선형 변환과 활성화 함수를 거치거나, 6장의 \texttt{GIN}처럼 더한 뒤 다층 퍼셉트론에 넣는 등 그래프에서 쓰던 방법이 그대로 쓰입니다. 갱신은 랭크마다 일어나므로, 한 층을 지나면 모든 랭크의 코체인 $\mathbf{X}_0,\mathbf{X}_1,\ldots$이 함께 새로워집니다. 물론 모든 랭크를 갱신해야 하는 것은 아니어서, 노드의 출력만 필요한 문제라면 마지막 층에서는 노드만 갱신해도 됩니다. 그래프 전체에 대한 답이 필요하면 5장의 읽기 함수처럼 랭크마다 표현을 모은 뒤 합칩니다.
+
+\begin{example}[엣지 하나의 갱신]
+	\labexample{homp-edge}
+	11장의 예제 \ref{example:toy-cc}에서 셀마다 실수 하나를 특징으로 준다. 노드 $1,\ldots,5$에는 $\mathbf{X}_0=(1,2,3,4,5)^\top$, 엣지 $e_1,\ldots,e_6$에는 $\mathbf{X}_1=(3,0,0,5,-2,1)^\top$, $2$-셀 $x_1,x_2$에는 $\mathbf{X}_2=(1,-1)^\top$을 둔다. 엣지 $e_5=\{3,4\}$를 \reftab{neighborhoods}의 네 이웃으로 갱신하되, 메시지 함수는 보내는 셀의 값을 그대로 보내고($M_j(h_x,h_y)=h_y$), 두 집계는 모두 합으로, 갱신 함수는 $U(h,m)=\mathrm{ReLU}(h+m)$으로 정한다. 이웃 안 집계의 결과는
+	\begin{align*}
+		m^{\text{경계}}&=3+4=7, & m^{\text{공경계}}&=-1,\\
+		m^{\text{상향}}&=1, & m^{\text{하향}}&=0+0+5+1=6
+	\end{align*}
+	이고, 이웃 간 집계로 $m=13$, 갱신으로 $h_{e_5}^{(1)}=\mathrm{ReLU}(-2+13)=11$을 얻는다.
+\end{example}
+
+메시지 함수가 선형이고 두 집계가 모두 합이면, 랭크 $r$의 셀들을 한꺼번에 갱신하는 식을 행렬로 쓸 수 있습니다. 이웃 $\mathcal{N}_j$가 랭크 $s_j$의 셀에서 랭크 $r$의 셀로 메시지를 보낸다고 하고, 그 이웃을 나타내는 $n_r\times n_{s_j}$ 행렬을 $\mathbf{G}_j$라 하면
+\begin{equation}
+	\mathbf{X}_r^{(l+1)}=\sigma\Bigl(\mathbf{X}_r^{(l)}\mathbf{W}_r+\sum_{j}\mathbf{G}_j\mathbf{X}_{s_j}^{(l)}\mathbf{W}_j\Bigr)
+	\labeq{homp-matrix}
+\end{equation}
+입니다. $\mathbf{G}_j$의 자리에는 11장의 $\mathbf{B}_{s,r}^\top$(경계), $\mathbf{B}_{r,s}$(공경계), $\mathbf{A}_{r,k}$, $\mathrm{co}\mathbf{A}_{r,k}$나 이들을 정규화한 행렬, 그리고 10장의 호지 라플라시안이 들어갑니다. $\mathbf{G}_j$는 메시지를 받는 랭크 $r$의 셀을 행으로 두므로, 경계와 공경계 자리에는 \reftab{neighborhoods}에 적은 근접 행렬의 전치가 들어갑니다. 4장의 \texttt{GCN}(식 \eqref{eq:gcn})은 $r=0$이고 $\mathbf{G}$가 자기 연결을 더해 정규화한 인접 행렬 하나뿐인 경우이며, 자기 자신의 항은 그 자기 연결에 들어 있습니다. 대부분의 위상 뉴럴 네트워크는 이 식에서 어떤 $\mathbf{G}_j$를 고르고, 선형 메시지를 어떤 비선형 함수로 바꾸느냐로 구별됩니다.
+
+리스팅 \ref{lst:homp}는 예제 \ref{example:homp-edge}의 계산을 모든 엣지에 대해 행렬로 한 것입니다. 근접 행렬은 셀 사이의 포함 관계로 만들고, 인접 행렬과 공인접 행렬은 11장에서 본 대로 $\mathbf{B}_{1,2}\mathbf{B}_{1,2}^\top$과 $\mathbf{B}_{0,1}^\top\mathbf{B}_{0,1}$에서 대각을 지우고 $0$이 아닌 자리를 $1$로 바꾸어 얻습니다.
+
+\begin{lstlisting}[language=Python, caption={예제 조합 복합체에서 엣지들의 고차 메시지 패싱}, label={lst:homp}, basicstyle=\ttfamily\small, columns=fullflexible]
+import numpy as np
+E = [{1, 2}, {1, 3}, {2, 3}, {2, 4}, {3, 4}, {4, 5}]
+F = [{1, 2, 3}, {3, 4, 5}]
+inc = lambda L, U: np.array(
+    [[float(a <= b) for b in U] for a in L])
+B01 = inc([{v} for v in range(1, 6)], E)
+B12 = inc(E, F)
+A12 = B12 @ B12.T
+coA10 = B01.T @ B01
+for M in (A12, coA10):  # drop self, binarize
+    np.fill_diagonal(M, 0)
+    M[M > 0] = 1
+X0 = np.array([1., 2, 3, 4, 5])
+X1 = np.array([3., 0, 0, 5, -2, 1])
+X2 = np.array([1., -1])
+m = B01.T @ X0 + B12 @ X2 + A12 @ X1 + coA10 @ X1
+print(np.maximum(X1 + m, 0))
+\end{lstlisting}
+
+\begin{lstlisting}[caption={리스팅 \ref{lst:homp}의 출력}, label={lst:homp-out}, basicstyle=\ttfamily\small, columns=fullflexible]
+[12.  9. 15. 13. 11. 10.]
+\end{lstlisting}
+
+다섯째 값 $11$이 예제의 답과 같습니다. 실제 모델에서는 여기에 학습되는 가중치와 정규화가 더해지고, 노드와 $2$-셀도 같은 방식으로 함께 갱신됩니다.
 
 \section{텐서 다이어그램}
+\labsec{tensor-diagram}
+이웃이 여러 종류가 되면 모델을 식으로만 적어서는 한눈에 들어오지 않습니다. 하이지 등은 위상 뉴럴 네트워크의 층을 그림으로 나타내는 텐서 다이어그램\mycmt{tensor diagram}을 제안했습니다\cite{hajij2022topological}. 이름은 낯설지만, 코체인이 어느 랭크에서 어느 랭크로, 어떤 행렬을 거쳐 흘러가는지를 화살표로 그린 그림입니다. 먼저 그림의 두 재료를 정의합니다. 하이지 등은 더 일반적인 꼴로 정의하지만, 여기서는 행렬로 쓰는 경우만 봅니다.
+
+\begin{definition}[밀어내기와 병합]
+	$n_j\times n_i$ 이웃 행렬 $\mathbf{G}$와 가중치 행렬 $\mathbf{W}$에 대해, 랭크 $i$의 코체인을 랭크 $j$의 코체인으로 보내는 사상 $\mathcal{F}_{\mathbf{G}}(\mathbf{X}_i)=\mathbf{G}\mathbf{X}_i\mathbf{W}$를 $\mathbf{G}$를 따른 밀어내기\mycmt{push-forward}라 한다. 같은 랭크 $j$로 가는 밀어내기 여러 개의 결과를 모아
+	\begin{equation*}
+		\beta\bigl(\mathcal{F}_{\mathbf{G}_1}(\mathbf{X}_{i_1})+\cdots+\mathcal{F}_{\mathbf{G}_m}(\mathbf{X}_{i_m})\bigr)
+	\end{equation*}
+	를 만드는 연산을 병합\mycmt{merge}이라 한다. 여기서 $\beta$는 활성화 함수이다.
+\end{definition}
+\index{밀어내기}\index{병합}\index{텐서 다이어그램}
+
+텐서 다이어그램은 코체인을 꼭짓점으로, 밀어내기를 화살표로 그린 유향 그래프입니다. 화살표에는 그 밀어내기의 이웃 행렬을 적고, 화살표가 여럿 모이는 꼭짓점에서 병합이 일어납니다. 식 \eqref{eq:homp-matrix}의 층은 랭크 $r$의 꼭짓점 하나에 화살표들이 모이는 그림이 됩니다. 화살표 하나하나가 이웃 하나의 메시지와 이웃 안 집계를 맡고, 화살표가 모이는 꼭짓점이 이웃 간 집계와 갱신을 맡는 셈입니다.
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[>=latex, scale=0.95, c/.style={circle, draw=prismB, fill=prismB!12, minimum size=7mm, inner sep=0pt, font=\scriptsize}, lab/.style={font=\tiny, fill=white, inner sep=1pt}, arr/.style={->, thick, prismP}]
+		% (a) GCN
+		\node[c] (a0) at (0,0) {$\mathbf{X}_0$};
+		\node[c] (a1) at (0,2.4) {$\mathbf{X}_0'$};
+		\draw[arr] (a0) -- node[lab]{$\hat{\mathbf{A}}$} (a1);
+		\node[font=\scriptsize] at (0,-0.85) {(a)};
+		% (b) simplicial filter layer
+		\node[c] (b0) at (2.5,0) {$\mathbf{X}_1$};
+		\node[c] (b1) at (2.5,2.4) {$\mathbf{X}_1'$};
+		\draw[arr] (b0) to[bend left=50] node[lab]{$\mathbf{L}_1^{\downarrow}$} (b1);
+		\draw[arr] (b0) -- node[lab]{$\mathbf{I}$} (b1);
+		\draw[arr] (b0) to[bend right=50] node[lab]{$\mathbf{L}_1^{\uparrow}$} (b1);
+		\node[font=\scriptsize] at (2.5,-0.85) {(b)};
+		% (c) edge update on the toy CC
+		\node[c] (c0) at (4.6,0) {$\mathbf{X}_0$};
+		\node[c] (c1) at (6.5,0) {$\mathbf{X}_1$};
+		\node[c] (c2) at (8.4,0) {$\mathbf{X}_2$};
+		\node[c] (c1p) at (6.5,2.4) {$\mathbf{X}_1'$};
+		\draw[arr] (c0) |- node[lab, pos=0.25]{$\mathbf{B}_{0,1}^\top$} (c1p.west);
+		\draw[arr] (c2) |- node[lab, pos=0.25]{$\mathbf{B}_{1,2}$} (c1p.east);
+		\draw[arr] (c1) to[bend left=45] node[lab]{$\mathbf{A}_{1,2}$} (c1p);
+		\draw[arr] (c1) -- node[lab]{$\mathbf{I}$} (c1p);
+		\draw[arr] (c1) to[bend right=45] node[lab]{$\mathrm{co}\mathbf{A}_{1,0}$} (c1p);
+		\node[font=\scriptsize] at (6.5,-0.85) {(c)};
+	\end{tikzpicture}
+	\caption[텐서 다이어그램]{세 가지 층의 텐서 다이어그램. 아래의 코체인에서 위의 코체인으로 화살표를 따라 밀어내기가 일어나고, 화살표가 모이는 곳에서 병합됩니다. (a) 4장의 \texttt{GCN}. $\hat{\mathbf{A}}$는 자기 연결을 더해 정규화한 인접 행렬입니다. (b) 10장의 단체 필터를 차수 $1$까지만 써서 층으로 만든 것. (c) 예제 \ref{example:homp-edge}의 엣지 갱신.}
+	\labfig{tensor-diagram}
+\end{figure}
+
+\reffig{tensor-diagram}은 세 가지 층을 텐서 다이어그램으로 그린 것입니다. (a)의 \texttt{GCN}은 화살표가 하나뿐입니다. (b)는 10장의 단체 필터(식 \eqref{eq:simplicial-filter})를 층으로 쓴 것으로, 엣지의 코체인이 아래 라플라시안과 위 라플라시안이라는 두 길을 따로 지나 다시 엣지로 모입니다. (c)는 예제 \ref{example:homp-edge}의 엣지 갱신으로, 네 이웃과 자기 자신에게서 온 화살표 다섯 개가 한 곳에 모입니다. 화살표가 어느 랭크에서 출발하는지만 보아도 모델이 어떤 이웃을 쓰는지, 랭크 사이를 어떻게 오가는지가 드러납니다.
+
+텐서 다이어그램은 모델을 비교하는 언어이기도 합니다. 하이지 등은 고차 메시지 패싱으로 정의되는 뉴럴 네트워크가 모두 그들이 조합 복합체 뉴럴 네트워크\mycmt{combinatorial complex neural network}, 줄여서 \texttt{CCNN}이라고 부른 모델의 틀 안에 들어간다는 것을 보였습니다\cite{hajij2022topological}. 메시지 함수가 비선형이거나 어텐션처럼 무게가 표현에 따라 바뀌는 경우에는 화살표 하나가 행렬 곱보다 일반적인 사상을 나타낼 뿐, 그림의 모양은 같습니다. 층을 여러 개 쌓은 모델은 이런 그림을 위로 이어 붙인 것입니다.
 
 \section{도메인별 위상 신경망}
+\labsec{tnn-domains}
+이제 대표적인 모델들을 도메인별로 살펴보면서, 각 모델이 고차 메시지 패싱의 어떤 선택에 해당하는지 읽어 봅시다. 모델마다 원 논문의 기호가 다르지만 여기서는 11장과 이 장의 기호로 통일합니다.
+
 \subsection{단체 복합체 신경망}
+단체 복합체 위의 초기 컨볼루션 모델로는 에블리\mycmt{Stefania Ebli} 등이 제안한 단체 뉴럴 네트워크\mycmt{simplicial neural network}, 줄여서 \texttt{SNN}이 있습니다\cite{ebli2020simplicial}. 4장의 다항식 필터에서 그래프 라플라시안 자리에 10장의 호지 라플라시안 $\mathbf{L}_k$를 넣어, $k$-코체인 $\mathbf{X}_k$에
+\begin{equation*}
+	\mathbf{X}_k'=\sigma\Bigl(\sum_{i=0}^{K}\mathbf{L}_k^{i}\mathbf{X}_k\mathbf{W}_i\Bigr)
+\end{equation*}
+를 적용합니다. 에블리 등은 공동 저자 데이터로 만든 단체 복합체에서 지워진 값을 채우는 문제에 이 모델을 썼습니다. 그런데 10장에서 보았듯이 $\mathbf{L}_k=\mathbf{L}_k^{\downarrow}+\mathbf{L}_k^{\uparrow}$이고 두 항의 곱이 $\mathbf{0}$이므로, $i\geq1$이면 $\mathbf{L}_k^i=(\mathbf{L}_k^{\downarrow})^i+(\mathbf{L}_k^{\uparrow})^i$입니다. 즉 이 모델은 아래 이웃과 위 이웃에 언제나 같은 계수를 줍니다.
+\index{단체 뉴럴 네트워크}
+
+\begin{sloppypar}
+양\mycmt{Maosheng Yang} 등은 두 이웃에 서로 다른 가중치를 주어 이 제약을 푼 모델을 제안했습니다\cite{yang2022simplicial}. 단체 컨볼루션 뉴럴 네트워크\mycmt{simplicial convolutional neural network}, 줄여서 \texttt{SCNN}이라 부르는 이 모델은 10장의 단체 필터(식 \eqref{eq:simplicial-filter})를 여러 채널로 넓혀
+\begin{equation}
+	\mathbf{X}_k'=\sigma\Bigl(\mathbf{X}_k\mathbf{W}_0+\sum_{i=1}^{K_1}\bigl(\mathbf{L}_k^{\downarrow}\bigr)^i\mathbf{X}_k\mathbf{W}_i^{\downarrow}+\sum_{j=1}^{K_2}\bigl(\mathbf{L}_k^{\uparrow}\bigr)^j\mathbf{X}_k\mathbf{W}_j^{\uparrow}\Bigr)
+	\labeq{scnn}
+\end{equation}
+\end{sloppypar}
+\noindent 로 쓴 것입니다. 10장에서 본 것처럼 이렇게 하면 기울기 성분과 회전 성분에 서로 다른 주파수 응답을 줄 수 있습니다. 고차 메시지 패싱으로 읽으면 이웃은 하향 인접과 상향 인접 두 가지이고, $i$제곱 항은 그 이웃을 $i$번 거친 셀에게서 메시지를 받는 것이며, 메시지에 붙는 수 $g_{xy}$는 방향의 부호를 품은 라플라시안의 성분입니다. \reffig{tensor-diagram}(b)가 $K_1=K_2=1$인 경우입니다.
+\index{단체 컨볼루션 뉴럴 네트워크}
+
+단체 복합체에서 경계 행렬을 쓰려면 엣지와 삼각형에 방향을 정해야 하는데, 그 방향은 임의로 정한 것입니다. 엣지 $[1,2]$를 $[2,1]$로 뒤집으면 그 엣지의 흐름 값은 부호만 바뀌어야 하고, 모델의 출력도 그 엣지에서 부호만 바뀌어야 합니다. 로든베리\mycmt{T. Mitchell Roddenberry} 등은 이 성질을 방향 등변성\mycmt{orientation equivariance}이라 부르고, 노드 번호에 대한 순열 등변성, 모든 차원의 구조를 반영하는 단체 인식\mycmt{simplicial awareness}과 함께 단체 뉴럴 네트워크가 갖추어야 할 원칙으로 제시했습니다\cite{roddenberry2021principled}. 라플라시안을 곱하는 연산은 부호의 뒤집힘과 잘 맞지만, ReLU처럼 $\phi(-x)\neq-\phi(x)$인 활성화 함수는 방향 등변성을 깨뜨립니다. 이들은 $\tanh$처럼 홀함수인 활성화 함수를 쓰면 세 원칙을 모두 만족하는 간단한 컨볼루션 구조를 만들 수 있음을 보이고, 이 모델에 \texttt{SCoNe}\mycmt{Simplicial Complex Net}이라는 이름을 붙이고, 지나온 경로로 다음에 도착할 노드를 맞히는 궤적 예측에 적용했습니다. 방향 등변성은 13장에서 다시 다룹니다.
+\index{방향 등변성}
+
+지금까지의 모델은 한 차원의 코체인만 갱신하고, 라플라시안을 통해 같은 차원의 이웃만 봅니다. 보드나르\mycmt{Cristian Bodnar} 등의 메시지 패싱 단체 네트워크\mycmt{message passing simplicial network}, 줄여서 \texttt{MPSN}은 11장의 네 이웃을 모두 써서 모든 차원의 단체를 함께 갱신합니다\cite{bodnar2021weisfeiler}. 단체 $\sigma$는 경계 이웃 $\mathcal{B}(\sigma)$, 공경계 이웃 $\mathcal{C}(\sigma)$, 하향 이웃 $\mathcal{N}_{\downarrow}(\sigma)$, 상향 이웃 $\mathcal{N}_{\uparrow}(\sigma)$에게서 메시지를 받습니다. 이때 하향 메시지에는 두 단체가 공유하는 면 $\sigma\cap\tau$의 표현을, 상향 메시지에는 둘을 함께 포함하는 단체 $\sigma\cup\tau$의 표현을 셋째 입력으로 넣습니다. 예를 들어 상향 메시지는
+\begin{equation*}
+	\mathbf{m}_{\uparrow}(\sigma)=\operatorname*{AGG}_{\tau\in\mathcal{N}_{\uparrow}(\sigma)}M_{\uparrow}\bigl(\mathbf{h}_\sigma,\mathbf{h}_\tau,\mathbf{h}_{\sigma\cup\tau}\bigr)
+\end{equation*}
+이고, 갱신은 네 메시지를 모두 받는
+\begin{equation*}
+	\mathbf{h}_\sigma'=U\bigl(\mathbf{h}_\sigma,\mathbf{m}_{\mathcal{B}}(\sigma),\mathbf{m}_{\mathcal{C}}(\sigma),\mathbf{m}_{\downarrow}(\sigma),\mathbf{m}_{\uparrow}(\sigma)\bigr)
+\end{equation*}
+입니다. 흥미롭게도 보드나르 등은 표현력의 관점에서는 네 이웃이 모두 필요하지 않다는 것을 보였습니다. 6장의 WL 테스트를 단체 복합체로 넓힌 단체 WL 테스트에서는 경계와 상향 이웃만으로도 네 이웃을 모두 쓸 때와 같은 구별력을 얻습니다. 또 그래프를 클리크 복합체로 리프팅한 뒤 이 테스트를 돌리면 WL 테스트보다 엄격하게 강해집니다. 이 결과들은 13장에서 자세히 다룹니다.
+\index{메시지 패싱 단체 네트워크}
+
 \subsection{셀 복합체 신경망}
+셀 복합체 위의 메시지 패싱을 다룬 초기 연구로 하이지 등의 셀 복합체 뉴럴 네트워크\mycmt{cell complex neural network}, 줄여서 \texttt{CXN}이 있습니다\cite{hajij2020cell}. 이들은 셀들 사이에 메시지를 주고받는 일반적인 틀을 제시하고, 셀을 벡터로 바꾸는 인코더-디코더 방식의 표현 학습도 함께 제안했습니다.
+
+보드나르 등은 \texttt{MPSN}을 셀 복합체로 넓힌 CW 네트워크\mycmt{CW network}, 줄여서 \texttt{CWN}을 제안했습니다\cite{bodnar2021cellular}. 앞 소절의 표현력 결과에 따라 \texttt{CWN}은 경계와 상향 이웃 두 가지만 씁니다. 셀 $\sigma$의 상향 메시지는 이웃 셀 $\tau$와, 둘을 함께 경계로 갖는 셀 $\delta$의 표현을 함께 씁니다.
+\begin{gather*}
+	\mathbf{m}_{\uparrow}(\sigma)=\operatorname*{AGG}_{\substack{\tau\in\mathcal{N}_{\uparrow}(\sigma)\\ \delta\in\mathcal{C}(\sigma)\cap\mathcal{C}(\tau)}}M_{\uparrow}\bigl(\mathbf{h}_\sigma,\mathbf{h}_\tau,\mathbf{h}_\delta\bigr)\\
+	\mathbf{h}_\sigma'=U\bigl(\mathbf{h}_\sigma,\mathbf{m}_{\mathcal{B}}(\sigma),\mathbf{m}_{\uparrow}(\sigma)\bigr)
+\end{gather*}
+셀 복합체에서는 11장에서 보았듯이 두 엣지가 $2$-셀을 둘 이상 함께 가질 수 있으므로, 단체 복합체와 달리 $\delta$에 대해서도 모아야 합니다.
+\index{CW 네트워크}
+
+\texttt{CWN}의 힘은 리프팅에서 나옵니다. 11장의 순환 리프팅으로 분자 그래프의 고리를 $2$-셀로 붙이면, 고리 하나가 메시지를 주고받는 하나의 대상이 됩니다. 6장에서 본 것처럼 메시지 패싱 뉴럴 네트워크는 순환을 제대로 세지 못하는데, 고리를 셀로 만들면 이 약점을 정면으로 보완할 수 있습니다. 보드나르 등은 길이 $k$ 이하의 코드 없는 순환을 모두 $2$-셀로 붙인 셀 복합체에서 셀 WL 테스트가, $k\geq3$이면 WL 테스트보다 엄격하게 강하다는 것을 보였습니다. 이 역시 13장에서 다룹니다.
+
 \subsection{하이퍼그래프 신경망}
+하이퍼그래프의 랭크는 노드와 하이퍼엣지 둘뿐이어서, 대부분의 모델에서 메시지는 이 두 랭크 사이를 오갑니다. 펑\mycmt{Yifan Feng} 등의 하이퍼그래프 뉴럴 네트워크\mycmt{hypergraph neural network}, 줄여서 \texttt{HGNN}은 11장의 하이퍼그래프 라플라시안(식 \eqref{eq:hypergraph-laplacian})을 써서 노드 특징을
+\begin{equation}
+	\mathbf{X}'=\sigma\bigl(\mathbf{D}_v^{-1/2}\mathbf{H}\mathbf{W}\mathbf{D}_e^{-1}\mathbf{H}^\top\mathbf{D}_v^{-1/2}\mathbf{X}\boldsymbol{\Theta}\bigr)
+	\labeq{hgnn}
+\end{equation}
+로 갱신합니다\cite{feng2019hypergraph}. 여기서 $\mathbf{W}$는 11장과 같이 하이퍼엣지 가중치를 담은 대각 행렬이고, 학습되는 가중치는 $\boldsymbol{\Theta}$입니다. 4장의 \texttt{GCN}과 같은 꼴이지만, 정규화 $\mathbf{D}_v^{-1/2}$를 빼고 오른쪽부터 읽으면 두 단계의 메시지 패싱이 보입니다. 먼저 $\mathbf{D}_e^{-1}\mathbf{H}^\top$이 각 하이퍼엣지에 그 안의 노드들의 특징을 평균하여 모으고, 다음으로 $\mathbf{H}$가 각 노드에 그 노드가 속한 하이퍼엣지들의 값을 다시 모읍니다. 펑 등은 이를 노드-엣지-노드 변환이라고 불렀습니다.
+\index{하이퍼그래프 뉴럴 네트워크}
+
+하이퍼그래프를 랭크가 $1$까지인 조합 복합체로 보면(명제 \ref{prop:cc-generalizes}), 첫 단계는 $\mathbf{B}_{0,1}^\top$을 따른 밀어내기, 둘째 단계는 $\mathbf{B}_{0,1}$을 따른 밀어내기입니다. 텐서 다이어그램으로는 $\mathbf{X}_0\to\mathbf{X}_1\to\mathbf{X}_0$의 화살표 두 개이고, 하이퍼엣지 위의 중간 값에 활성화 함수를 거치지 않으므로 두 화살표가 하나의 층을 이룹니다. 이 두 단계 구조는 이후의 하이퍼그래프 모델들에서도 기본 골격으로 쓰이며, 평균 대신 학습되는 집합 함수나 어텐션으로 모으는 모델들도 제안되었습니다\cite{papillon2023architectures}.
+
 \subsection{조합 복합체 신경망}
+조합 복합체 뉴럴 네트워크는 이 모든 모델을 품는 틀입니다\cite{hajij2022topological}. 조합 복합체 위에서는 11장의 근접 행렬과 인접 행렬 가운데 무엇이든 이웃으로 고를 수 있고, 하이퍼그래프에서 온 집합형 셀과 셀 복합체에서 온 계층 구조를 함께 다룰 수 있습니다. 특히 $\mathbf{B}_{0,2}$처럼 랭크를 건너뛰는 이웃을 쓸 수 있다는 점이 다른 도메인과 다릅니다. 11장에서 말했듯이 집합형 셀은 자기의 어느 $1$-셀에도 속하지 않는 노드를 가질 수 있어서, 한 층 아래만 거쳐서는 자기 노드를 다 보지 못할 수 있기 때문입니다.
+
+명제 \ref{prop:cc-generalizes}와 11장에서 본 것처럼 그래프, 하이퍼그래프, 단체 복합체, 그리고 몇 가지 예외를 빼면 셀 복합체도 조합 복합체로 볼 수 있으므로, 앞의 모델들은 대개 조합 복합체 뉴럴 네트워크의 특수한 경우로 읽을 수 있습니다. \reftab{tnn-models}에 이 장에서 다룬 모델들이 쓰는 이웃을 정리했습니다. 이렇게 같은 틀에 놓고 보면, 새로운 위상 뉴럴 네트워크를 설계한다는 것은 대개 어떤 도메인 위에서 어떤 이웃을 고르고, 메시지와 집계에 어떤 함수를 쓰느냐를 정하는 일입니다.
+\index{조합 복합체 뉴럴 네트워크}
+
+\begin{table}[htb]
+	\centering
+	\small
+	\begin{tabular}{@{}llll@{}}
+		\toprule
+		모델 & 도메인 & 쓰는 이웃 & 특징 \\
+		\midrule
+		\texttt{GCN} & 그래프 & 인접 & 정규화한 인접 행렬 \\
+		\texttt{SNN} & 단체 & 상향·하향 & 두 이웃에 같은 계수 \\
+		\texttt{SCNN} & 단체 & 상향·하향 & 두 이웃에 다른 계수 \\
+		\texttt{SCoNe} & 단체 & 상향·하향 & 홀함수로 방향 등변 \\
+		\texttt{MPSN} & 단체 & 네 가지 & 공유하는 단체를 사용 \\
+		\texttt{CWN} & 셀 & 경계·상향 & 고리를 셀로 리프팅 \\
+		\texttt{HGNN} & 하이퍼그래프 & 경계·공경계 & 노드-엣지-노드 \\
+		\texttt{SAN} & 단체 & 상향·하향 & 어텐션과 조화 성분 \\
+		\texttt{CCNN} & 조합 & 무엇이든 & 랭크를 건너뛰는 이웃 \\
+		\bottomrule
+	\end{tabular}
+	\caption[위상 뉴럴 네트워크의 비교]{이 장에서 다룬 모델들과 각 모델이 쓰는 이웃. 이웃의 이름은 \reftab{neighborhoods}를 따릅니다. \texttt{SAN}은 \ref{sec:tnn-attention}절에서 다룹니다.}
+	\labtab{tnn-models}
+\end{table}
 
 \section{어텐션 기반 위상 신경망}
+\labsec{tnn-attention}
+앞의 모델들에서 이웃이 보내는 메시지의 무게는 구조가 정했습니다. 근접 행렬의 성분이나 정규화 상수가 그 무게였습니다. 5장의 그래프 어텐션 네트워크는 이 무게를 이웃의 표현에 따라 학습했습니다(식 \eqref{eq:gat-score}, \eqref{eq:gat-weight}). 같은 생각을 고차 도메인으로 옮기려면, 식 \eqref{eq:homp-matrix}의 이웃 행렬 $\mathbf{G}$에서 $0$이 아닌 자리는 그대로 두고 그 값을 학습되는 어텐션 계수로 바꾸면 됩니다.
+
+랭크 $s$의 셀이 랭크 $r$의 셀에게 이웃 행렬 $\mathbf{G}$를 따라 메시지를 보낸다고 합시다. 받는 셀과 보내는 셀의 표현을 $\mathbf{z}_x=\mathbf{W}_r^\top\mathbf{h}_x$, $\mathbf{z}_y=\mathbf{W}_s^\top\mathbf{h}_y$로 옮기고(같은 랭크 사이에서는 $\mathbf{W}_r=\mathbf{W}_s$로 둡니다), 어텐션 계수를
+\begin{equation}
+	e_{xy}=\phi\bigl(\mathbf{a}^\top[\,\mathbf{z}_x\,\|\,\mathbf{z}_y\,]\bigr),\qquad
+	\alpha_{xy}=\frac{\exp(e_{xy})}{\sum_{y'\in\mathcal{N}(x)}\exp(e_{xy'})}
+	\labeq{ho-attention}
+\end{equation}
+로 정합니다. $\mathcal{N}(x)$는 $\mathbf{G}$의 $x$행에서 $0$이 아닌 자리의 셀들이고, $\phi$는 LeakyReLU 같은 활성화 함수입니다. 계수를 모은 행렬을 $\boldsymbol{\alpha}$라 하면 층은 $\mathbf{X}_r'=\sigma\bigl((\mathbf{G}\odot\boldsymbol{\alpha})\mathbf{X}_s\mathbf{W}_s\bigr)$입니다. 여기서 $\odot$은 성분별 곱입니다. $r=s=0$이고 $\mathbf{G}$가 자기 연결을 더한 인접 행렬이면 5장의 그래프 어텐션 층(식 \eqref{eq:gat})과 같습니다.
+\index{고차 어텐션}
+
+랭크가 다른 두 셀 사이에서는 한 가지를 더 생각해야 합니다. 노드가 엣지에게 보내는 메시지의 계수는 엣지 하나에 모이는 노드들 사이에서 정규화되고, 엣지가 노드에게 보내는 메시지의 계수는 노드 하나에 모이는 엣지들 사이에서 정규화됩니다. 정규화하는 집합이 다르므로 두 방향의 어텐션 행렬은 일반적으로 서로의 전치가 아니고, 따로 계산합니다. 하이지 등은 같은 벡터 $\mathbf{a}$의 앞뒤 절반을 바꾸어 반대 방향의 점수를 만듭니다. 하이지 등은 같은 랭크 사이의 어텐션과 다른 랭크 사이의 어텐션을 이렇게 나누어 정의하고, 어텐션을 쓰는 조합 복합체 뉴럴 네트워크를 중점적으로 다루었습니다\cite{hajij2022topological}. 이를 조합 복합체 어텐션 뉴럴 네트워크\mycmt{combinatorial complex attention neural network}, 줄여서 \texttt{CCANN}이라고 부릅니다.
+\index{조합 복합체 어텐션 뉴럴 네트워크}
+
+5장의 명제 \ref{prop:static-attention}에서 본 \texttt{GAT}의 한계, 즉 점수 함수의 꼴 때문에 모든 노드가 이웃의 순위를 똑같이 매기는 정적 어텐션의 한계는 고차 어텐션에도 그대로 남습니다. 식 \eqref{eq:ho-attention}처럼 같은 꼴의 점수를 쓰고 $\phi$가 LeakyReLU처럼 강한 증가 함수이면, 이웃의 순위가 받는 셀과 상관없이 $\mathbf{z}_y$ 쪽 항만으로 정해지기 때문입니다. 셀마다 이웃의 순위를 다르게 매기게 하려면 \Class{GATv2}처럼 점수 함수를 바꾸어야 합니다\cite{brody2022attentive}.
+
+단체 복합체에서는 주스티\mycmt{Lorenzo Giusti} 등의 단체 어텐션 뉴럴 네트워크\mycmt{simplicial attention neural network}, 줄여서 \texttt{SAN}이 단체 컨볼루션에 어텐션을 넣었습니다\cite{giusti2022simplicial}. 식 \eqref{eq:scnn}에서 아래 라플라시안과 위 라플라시안 자리에, 각각 하향 인접과 상향 인접의 자리를 어텐션 계수로 채운 행렬 $\mathbf{L}_k^{\downarrow,\mathrm{att}}$, $\mathbf{L}_k^{\uparrow,\mathrm{att}}$을 넣고, 두 이웃의 어텐션을 따로 학습하며, 식 \eqref{eq:scnn}의 항등 항 $\mathbf{X}_k\mathbf{W}_0$ 대신 조화 성분을 위한 항을 둡니다.
+\begin{equation*}
+	\mathbf{X}_k'=\sigma\Bigl(\sum_{p=1}^{P_1}\bigl(\mathbf{L}_k^{\downarrow,\mathrm{att}}\bigr)^p\mathbf{X}_k\mathbf{W}_p^{\downarrow}+\sum_{p=1}^{P_2}\bigl(\mathbf{L}_k^{\uparrow,\mathrm{att}}\bigr)^p\mathbf{X}_k\mathbf{W}_p^{\uparrow}+\hat{\mathbf{P}}\mathbf{X}_k\mathbf{W}^{h}\Bigr)
+\end{equation*}
+마지막 항의 $\hat{\mathbf{P}}=(\mathbf{I}-\varepsilon\mathbf{L}_k)^J$는 10장 끝에서 본 흐름의 확산과 같은 역할을 합니다. $\mathbf{L}_k$의 고윳값 $\lambda$에 대해 $\hat{\mathbf{P}}$의 고윳값은 $(1-\varepsilon\lambda)^J$이므로, $0<\varepsilon<2/\lambda_{\max}$이면 $\lambda>0$인 성분은 $J$가 커질수록 사라지고 $\lambda=0$인 조화 성분만 남습니다. 즉 $\hat{\mathbf{P}}$는 조화 성분으로의 사영을 근사합니다. 어텐션이 붙은 두 항이 기울기 성분과 회전 성분을 다루는 동안, 이 항은 구멍을 따라 도는 조화 성분을 따로 전달하는 것입니다.
+\index{단체 어텐션 뉴럴 네트워크}
 
 \section{고차 풀링과 언풀링}
+\labsec{tnn-pooling}
+합성곱 뉴럴 네트워크는 $2\times2$ 영역을 하나로 모으는 풀링으로 해상도를 줄이고, 그 덕분에 층이 깊어질수록 점점 넓은 영역을 보게 됩니다. 그래프에서도 노드 묶음을 하나의 노드로 합쳐 그래프를 작게 만드는 그래프 풀링이 쓰입니다. 조합 복합체에서는 이 일이 특별한 장치 없이 밀어내기 하나로 표현됩니다. 낮은 랭크의 코체인을 높은 랭크의 코체인으로 보내는 밀어내기가 풀링이고, 반대 방향의 밀어내기가 언풀링입니다\cite{hajij2022topological}.
+\index{풀링}\index{언풀링}
+
+예를 들어 노드 값을 $2$-셀로 모으는 평균 풀링은
+\begin{equation}
+	\mathbf{X}_2=\mathbf{D}_{0,2}^{-1}\mathbf{B}_{0,2}^\top\mathbf{X}_0
+	\labeq{cc-pooling}
+\end{equation}
+입니다. 여기서 $\mathbf{D}_{0,2}$는 각 $2$-셀에 속한 노드의 수를 담은 대각 행렬입니다. 평균 대신 셀 안에서 최댓값을 고르면 최댓값 풀링이 됩니다. 최댓값은 행렬 곱으로 쓸 수 없지만, 하이지 등의 일반적인 밀어내기는 합 대신 최댓값 같은 순열 불변 집계를 허용하므로 이것도 밀어내기입니다. 11장의 예제에서 노드 값이 $\mathbf{X}_0=(1,2,3,4,5)^\top$이면 $x_1=\{1,2,3\}$에는 $2$가, $x_2=\{3,4,5\}$에는 $4$가 모입니다. 노드 다섯 개의 신호가 $2$-셀 두 개의 신호로 줄어든 것입니다. 거꾸로 $\mathbf{B}_{0,2}$를 곱하는 언풀링은 각 노드에 그 노드를 포함하는 셀들의 값을 돌려줍니다. 노드 $1$, $2$는 $2$를, 노드 $4$, $5$는 $4$를 받고, 두 셀에 모두 속한 노드 $3$은 합으로는 $6$을, 평균으로는 $3$을 받습니다. 셀들이 서로 겹칠 수 있다는 점이 노드를 나누어 묶는 보통의 그래프 풀링과 다릅니다.
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}[scale=0.62]
+		\fill[prismB!25, rounded corners=2pt] (-0.25,-0.25) rectangle (1.25,1.25);
+		\fill[prismG!35, rounded corners=2pt] (1.75,-0.25) rectangle (3.25,1.25);
+		\fill[prismY!60, rounded corners=2pt] (-0.25,1.75) rectangle (1.25,3.25);
+		\fill[prismR!30, rounded corners=2pt] (1.75,1.75) rectangle (3.25,3.25);
+		\foreach \i in {0,1,2,3} {
+			\draw[gray] (\i,0) -- (\i,3);
+			\draw[gray] (0,\i) -- (3,\i);
+		}
+		\foreach \i in {0,1,2,3} {
+			\foreach \j in {0,1,2,3} {
+				\fill (\i,\j) circle (2pt);
+			}
+		}
+	\end{tikzpicture}
+	\caption[이미지 풀링과 조합 복합체]{$4\times4$ 이미지를 픽셀 $16$개의 격자로 보고, 겹치지 않는 $2\times2$ 블록 네 개를 $2$-셀로 붙인 조합 복합체. 블록마다 픽셀 값을 모으는 밀어내기가 $2\times2$ 풀링입니다.}
+	\labfig{image-pooling}
+\end{marginfigure}
+
+이 관점에서는 이미지의 풀링도 특수한 경우입니다. 픽셀을 노드로, 이웃한 픽셀 쌍을 엣지로 둔 격자에 겹치지 않는 $2\times2$ 블록 하나하나를 $2$-셀로 붙인 조합 복합체를 생각해 봅시다(\reffig{image-pooling}). 그러면 식 \eqref{eq:cc-pooling}이 바로 $2\times2$ 평균 풀링이고, 블록 안의 최댓값을 고르면 최댓값 풀링입니다. 하이지 등은 풀링 창 하나하나를 $2$-셀로 삼으면 이미지 풀링이 조합 복합체 위의 밀어내기로 실현된다는 것을 보였습니다. 원 논문의 예는 $2\times2$ 창을 보폭 $1$로 움직여 창이 겹치는 경우이고, \reffig{image-pooling}은 보폭 $2$로 겹치지 않는 경우입니다. 그래프 풀링도 마찬가지로, 합칠 노드 묶음을 높은 랭크의 셀로 삼으면 같은 식으로 쓸 수 있습니다\cite{hajij2022topological}.
+
+남은 문제는 어떤 노드 묶음을 셀로 삼을지입니다. 이미지에서는 격자가 블록을 정해 주지만, 일반 그래프에서는 그렇지 않습니다. 하이지 등은 위상 데이터 분석의 매퍼 알고리즘을 그래프에 적용한 그래프 위의 매퍼\mycmt{mapper on graphs}로 이 묶음을 만들었습니다. 그래프 위의 매퍼는 원래 큰 그래프의 뼈대를 간추려 보여 주려고 고안된 방법입니다\cite{rosen2018homology}. 노드 위의 함수 $g$를 하나 정하고, $g$의 값의 범위를 서로 겹치는 구간들 $U_1,\ldots,U_m$으로 덮은 뒤, 각 구간의 역상 $g^{-1}(U_i)$가 이루는 부분그래프의 연결 성분을 하나하나 $2$-셀로 삼는 것입니다. 함수 $g$로는 예를 들어 노드의 차수나 라플라시안의 고유벡터처럼 그래프에서 계산한 값을 쓸 수 있습니다. 구간이 겹치므로 셀들도 노드를 공유하며 겹칩니다. 이렇게 만든 셀로 식 \eqref{eq:cc-pooling}의 풀링을 하고, 노드를 공유하는 셀끼리 이웃으로 삼으면(11장의 $\mathrm{co}\mathbf{A}_{2,0}$), 풀링된 신호는 셀을 꼭짓점으로 하는 작은 그래프 위에 놓입니다. 이 작은 그래프가 바로 매퍼가 만드는 그래프입니다.
+\index{매퍼}
+
+\begin{kaobox}[title=매퍼 알고리즘]
+	매퍼\mycmt{Mapper}는 고차원 데이터의 모양을 작은 그래프나 단체 복합체로 요약하기 위해 2007년에 싱\mycmt{Gurjeet Singh}, 메몰리\mycmt{Facundo M\'emoli}, 칼슨이 제안한 방법입니다\cite{singh2007topological}. 데이터 위에 필터라는 함수(흔히 렌즈라고도 부릅니다)를 하나 정하고, 그 값의 범위를 겹치는 구간들로 덮은 뒤, 각 구간의 역상에 속한 점들을 군집으로 나눕니다. 군집 하나하나를 꼭짓점으로 두고, 공통된 점을 가진 군집들을 단체로 이은 것이 매퍼의 결과입니다. 원 논문은 결과를 이렇게 단체 복합체로 정의하며, 실숫값 필터 하나를 쓰고 이웃한 구간끼리만 겹치게 덮으면 결과는 그래프가 됩니다. 매퍼는 유방암 환자들의 유전자 발현 데이터에서 예후가 매우 좋은 새로운 하위 집단을 찾아낸 연구로 널리 알려졌습니다\cite{nicolau2011topology}.
+\end{kaobox}
+
+이 장에서 본 위상 뉴럴 네트워크는 모두 네 단계의 고차 메시지 패싱으로 쓸 수 있고, 어떤 도메인에서 어떤 이웃을 고르느냐로 성격이 정해졌습니다. 그렇다면 고차 이웃을 쓰는 것이 실제로 무엇을 더 할 수 있게 해 줄까요? 13장에서는 6장에서 던진 질문들, 즉 WL 테스트로 구별되지 않는 그래프, 순환, 오버스쿼싱으로 돌아가 위상 뉴럴 네트워크가 이 한계를 어디까지 넘는지 살펴봅니다. 이 장의 모델들을 직접 돌려 보는 방법은 16장에서 TopoModelX와 함께 다룹니다\cite{hajij2024topox}.
+
+% 그림이 다음 장 시작 전에 모두 출력되도록 장 끝에서 페이지를 비웁니다.
+\clearpage
+\setlength{\emergencystretch}{\prismOldEmergency}

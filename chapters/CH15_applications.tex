@@ -1,14 +1,304 @@
+% =====================================================================
+% CH15_applications.tex  (본문 초안, 2026-12-13)
+% 기준: 저장소 main의 chapters/CH15_applications.tex (16장 구조의 뼈대)
+% - 뼈대의 절 제목과 순서는 그대로 두고 본문을 채웠습니다.
+% - 공개 범위: 저자의 결정에 따라 공개된 문헌만으로 썼습니다.
+%   연구실의 ADHD 연구는 투고 중이라는 사실만 적었고,
+%   그 연구의 방법, 숫자, 데이터, 그림은 넣지 않았습니다.
+% - 각 논문의 숫자는 그 논문이 보고한 값이며, 실험 설정이 달라 서로 비교할 수 없습니다.
+% - 두 리스팅의 출력은 넘파이와 GUDHI 3.13.0으로 실행해 확인했습니다.
+%   리스팅의 신호는 모두 난수로 만든 가상의 신호입니다.
+% =====================================================================
+\providecolor{prismR}{RGB}{188,90,93}
+\providecolor{prismY}{RGB}{242,221,134}
+\providecolor{prismG}{RGB}{111,142,114}
+\providecolor{prismB}{RGB}{75,85,210}
+\providecolor{prismP}{RGB}{119,94,145}
+
+\setchapterstyle{kao}
+\edef\prismOldEmergency{\the\emergencystretch}\setlength{\emergencystretch}{2.5em}
 \setchapterpreamble[u]{\margintoc}
 \chapter{응용: 분자\texorpdfstring{·}{\textperiodcentered}형상에서 뇌 신호까지}
 \labch{applications}
 
-% TODO(본문): 분자·단백질, 메시 형상 분석을 짧게 보고, EEG 기반 뇌질환 진단을 중심 사례로 다룸
+\lettrine[lraise=0.1, nindent=0em, slope=-.5em]{\color{Maroon}이}{번} 장에서는 지금까지 만든 도구가 실제 데이터에서 어떻게 쓰이는지 살펴봅니다. 먼저 분자와 단백질, 그리고 3차원 형상을 짧게 보고, 이 장의 중심 사례인 뇌파 기반 뇌질환 진단을 자세히 다룹니다. 마지막 절에서는 이런 응용에서 드러난 과제를 정리합니다.
+
+이 장에 나오는 숫자는 모두 각 논문이 보고한 값입니다. 데이터를 나누는 방법과 평가 방식이 논문마다 다르므로, 서로 다른 논문의 숫자를 나란히 놓고 비교해서는 안 됩니다. \ref{sec:app-meshes}절에서 그런 예를 하나 봅니다.
 
 \section{분자와 단백질 구조}
+\labsec{app-molecules}
+분자는 원자를 노드로, 결합을 엣지로 하는 그래프로 나타낼 수 있어서, 5장의 메시지 패싱 뉴럴 네트워크도 분자의 성질을 예측하는 문제에서 출발했습니다\cite{gilmer2017neural}. 위상적 방법은 이 그림에 두 가지를 더합니다. 하나는 지속 호몰로지로 분자의 모양을 요약한 특징이고, 다른 하나는 고리처럼 그래프에 드러나지 않는 구조를 도메인에 직접 넣는 것입니다.
+
+\paragraph{지속 호몰로지 특징}
+캉\mycmt{Zixuan Cang}과 웨이\mycmt{Guo-Wei Wei}의 TopologyNet은 단백질과 리간드\mycmt{ligand}가 얼마나 강하게 결합하는지, 즉 결합 친화도를 예측하는 데 지속 호몰로지를 썼습니다\cite{cang2017topologynet}. 원자 전체를 한 점 구름으로 보는 대신, 단백질의 탄소와 리간드의 질소처럼 원소의 조합마다 점 구름을 따로 만들어 각각 지속 호몰로지를 계산합니다. 이를 원소별 지속 호몰로지\mycmt{element-specific persistent homology}라고 부릅니다. 얻은 바코드는 거리 축을 $0.25$\,Å 간격의 칸으로 나누어 칸마다 막대를 세는 방식으로 다채널 $1$차원 신호로 바꾸고, 이를 $1$차원 합성곱 신경망에 넣습니다. 9장의 베티 곡선처럼 바코드를 거리 축 위의 신호로 바꾸는 셈이고, 14장 \ref{sec:vectorization-input}절의 `위상 특징을 입력으로' 쓰는 방법에 해당합니다. PDBbind v2016에서 복합체 $3{,}767$개로 학습하고 $290$개로 시험했을 때, 예측값과 실험값의 피어슨 상관계수는 중앙값이 $0.81$이었습니다.
+\index{원소별 지속 호몰로지}
+
+이보다 앞서 샤\mycmt{Kelin Xia}와 웨이는 단백질의 지속 호몰로지를 `분자 위상 지문'\mycmt{molecular topological fingerprint}으로 쓰자고 제안하고, 막대 길이를 모은 양으로 단백질의 유연성과 접힘 안정성을 모형화했습니다\cite{xia2014persistent}.
+
+\paragraph{고리를 셀로 채우기}
+6장 \ref{sec:cycles}절에서 예고한 대로, 보드나르 등의 CWN(12장)은 분자의 고리를 $2$차원 셀로 채웁니다\cite{bodnar2021cellular}. 원자, 결합, 고리가 각각 $0$-셀, $1$-셀, $2$-셀이 되고(\reffig{molecule-cell}), 고리로는 현이 없는 순환\mycmt{induced cycle}을 씁니다. 분자의 성질을 회귀하는 ZINC 데이터에서, 엣지 특징 없이 비교하면 평균 절대 오차가 GIN의 $0.408$에서 $0.115$로 줄었고, 결합의 종류를 엣지 특징으로 넣으면 $0.079$까지 내려갔습니다. 논문에서는 이 모델을 CIN이라고 부릅니다. 13장에서 보았듯이 이런 모델의 구별 능력은 대부분 고리를 셀로 올리는 리프팅에서 옵니다.
+
+\begin{marginfigure}
+	\centering
+	\begin{tikzpicture}[scale=0.62]
+		\foreach \i in {0,...,5} {\coordinate (a\i) at ({30+60*\i}:1);}
+		\foreach \i in {0,...,5} {\coordinate (b\i) at ({sqrt(3)+cos(30+60*\i)},{sin(30+60*\i)});}
+		\fill[prismY!70] (a0)--(a1)--(a2)--(a3)--(a4)--(a5)--cycle;
+		\fill[prismY!70] (b0)--(b1)--(b2)--(b3)--(b4)--(b5)--cycle;
+		\draw[thick, prismB] (a0)--(a1)--(a2)--(a3)--(a4)--(a5)--cycle;
+		\draw[thick, prismB] (b1)--(b2);
+		\draw[thick, prismB] (b4)--(b5)--(b0)--(b1);
+		\draw[thick, prismB] (b2)--(b3)--(b4);
+		\foreach \i in {0,...,5} {\fill[prismR] (a\i) circle (2.4pt);}
+		\foreach \i in {0,1,3,4,5} {\fill[prismR] (b\i) circle (2.4pt);}
+	\end{tikzpicture}
+	\caption[나프탈렌의 뼈대를 셀 복합체로 본 모습]{나프탈렌의 탄소 뼈대를 셀 복합체로 본 모습. 원자 $10$개, 결합 $11$개, 고리 $2$개가 각각 $0$-셀, $1$-셀, $2$-셀입니다. 그래프로는 $\beta_1=2$이지만 고리를 채우면 $\beta_1=0$이 됩니다.}
+	\labfig{molecule-cell}
+\end{marginfigure}
+
+\paragraph{3차원 좌표를 쓰는 단체 모델}
+분자에 원자의 3차원 좌표가 있으면 9장의 비에토리스-립스 복합체를 바로 만들 수 있습니다. 에이컬봄\mycmt{Floor Eijkelboom} 등의 EMPSN은 원자 좌표로 립스 복합체를 만들고, 그 위에서 거리, 이면각, 부피처럼 회전과 이동에 바뀌지 않는 양을 메시지에 담는 단체 메시지 패싱을 했습니다\cite{eijkelboom2023equivariant}. 1장의 표에 나온 등변 그래프 뉴럴 네트워크 EGNN\cite{satorras2021en}을 단체 복합체로 넓힌 것으로, 13장 \ref{sec:equivariance}절의 대칭성 논의가 3차원 공간의 회전과 이동으로 이어지는 예입니다. 분자 데이터 QM9의 $12$개 성질 모두에서 이 모델의 불변 버전이 EGNN보다 오차가 작았습니다.
 
 \section{메시와 형상 분석}
+\labsec{app-meshes}
+삼각형 메시는 정점, 엣지, 면으로 이루어진 단체 복합체 그 자체입니다(8장, 11장). 그래서 3차원 형상은 위상적 방법이 일찍부터 쓰인 분야이고, 12장에서 본 매퍼도 처음 발표될 때 3차원 물체 인식을 예로 들었습니다\cite{singh2007topological}.
+
+\paragraph{다이어그램과 커널}
+14장의 PSS 커널은 라이닝하우스\mycmt{Jan Reininghaus} 등이 제안했고, 이들은 이 커널을 3차원 형상의 분류·검색과 텍스처 분류에 시험했습니다\cite{reininghaus2015stable}. 형상에서는 14장에서 그래프에 썼던 열 커널 서명을 메시 위에서 열 개의 시간 척도로 계산하고, 그 값을 필트레이션으로 삼은 $1$차 다이어그램을 썼습니다. SHREC 2014 데이터(합성 메시 $300$개, 실제 메시 $400$개)에서 같은 다이어그램을 지속성 랜드스케이프로 바꿔 분류한 경우보다 정확도가 최대 $30$점 넘게 높았습니다. 반면 텍스처 분류에서는 랜드스케이프보다는 나았지만, 위상 특징을 쓰지 않는 표준 텍스처 분류기에는 미치지 못했습니다. 위상 특징끼리만 비교해서는 그 특징이 정말 쓸모 있는지 알 수 없다는 점을 보여 주는 결과입니다.
+
+\paragraph{엣지와 면 위의 신경망}
+하노카\mycmt{Rana Hanocka} 등의 MeshCNN은 엣지를 기본 단위로 삼는 합성곱입니다\cite{hanocka2019meshcnn}. 엣지마다 이면각 하나, 안쪽 각 두 개, 길이 비 두 개라는 다섯 가지 특징을 두고, 그 엣지를 품은 두 삼각형의 나머지 네 엣지를 이웃으로 씁니다. 11장 \ref{sec:up-down-adjacency}절의 말로 하면 같은 $2$-단체를 공유하는 위 이웃입니다. 네 이웃을 어떤 순서로 읽을지는 두 가지로 모호하므로, 마주 보는 엣지 쌍마다 합이나 차의 절댓값 같은 대칭 함수를 써서 이 모호성을 없앱니다. 풀링은 엣지를 하나로 접는 연산이며, 어느 엣지를 접을지를 학습합니다. SHREC 형상 분류에서 학습 데이터를 많이 준 설정으로 $98.6\%$, 적게 준 설정으로 $91.0\%$의 정확도를 냈습니다.
+
+스미르노프\mycmt{Dmitriy Smirnov}와 솔로몬\mycmt{Justin Solomon}의 HodgeNet은 10장의 라플라시안 자체를 학습합니다\cite{smirnov2021hodgenet}. 메시의 라플라시안을
+\begin{equation*}
+	\mathbf{L}=\star_0^{-1}\,\mathbf{d}^\top\star_1\,\mathbf{d}
+\end{equation*}
+로 쓰면, $\mathbf{d}$는 정점에서 엣지로 가는 공경계 행렬, 즉 10장의 $\mathbf{B}_1^\top$이고, $\star_0$과 $\star_1$은 정점과 엣지에 붙는 대각 가중치 행렬입니다. 이 행렬을 호지 별\mycmt{Hodge star}이라고 부르며, 모두 단위 행렬로 두면 10장의 $\mathbf{L}_0=\mathbf{B}_1\mathbf{B}_1^\top$이 됩니다. HodgeNet은 이 대각 가중치를 학습하고, 고윳값이 작은 몇 개의 고유쌍을 특징으로 쓰면서 고유 분해를 거쳐 역전파합니다. 사람 몸 메시를 부위별로 나누는 분할\mycmt{segmentation}에서 $85.03\%$로 MeshCNN의 $85.39\%$와 비슷했지만, 매개변수는 $31{,}720$개로 MeshCNN의 $2{,}279{,}720$개보다 훨씬 적었습니다. 그런데 MeshCNN 논문 자체는 같은 과제에서 $92.30\%$를 보고했습니다. HodgeNet 논문이 든 MeshCNN의 점수는 면 단위의 딱 떨어진 정답으로 잰 값이고, MeshCNN 논문의 점수는 엣지 단위의 부드러운 정답으로 잰 값이기 때문입니다. 이 장의 처음에 서로 다른 논문의 숫자를 비교하지 말자고 한 이유가 이것입니다.
+
+하지\mycmt{Mustafa Hajij} 등도 메시의 정점, 엣지, 면을 $0$-, $1$-, $2$-셀로 보고, 12장 \ref{sec:tnn-attention}절의 고차 어텐션 신경망으로 메시 분할과 분류를 했습니다\cite{hajij2022topological}.
+
+\reftab{app-shapes}에 두 절에서 본 연구를 정리했습니다.
+
+\begin{table}[htb]
+	\centering
+	\small
+	\begin{tabular}{@{}p{2.0cm}p{2.1cm}p{3.6cm}p{1.4cm}@{}}
+		\toprule
+		\raggedright 연구 & \raggedright 데이터 & \raggedright 쓰인 위상 도구 & \raggedright 이 책 \tabularnewline
+		\midrule
+		\raggedright TopologyNet & \raggedright 단백질-리간드 & \raggedright 원소별 지속 호몰로지, $1$차원 CNN & \raggedright 9장, 14장 \tabularnewline[3pt]
+		\raggedright CWN & \raggedright 분자 그래프 & \raggedright 고리를 셀로 채운 셀 복합체 & \raggedright 11--13장 \tabularnewline[3pt]
+		\raggedright EMPSN & \raggedright 3차원 분자 & \raggedright 립스 복합체 위의 불변 단체 메시지 패싱 & \raggedright 9장, 12장 \tabularnewline[3pt]
+		\raggedright PSS 커널 & \raggedright 3차원 형상 & \raggedright 열 커널 서명 필트레이션, 커널 & \raggedright 14장 \tabularnewline[3pt]
+		\raggedright MeshCNN & \raggedright 메시 & \raggedright 엣지의 위 이웃 위 합성곱 & \raggedright 11장 \tabularnewline[3pt]
+		\raggedright HodgeNet & \raggedright 메시 & \raggedright 학습되는 라플라시안 & \raggedright 10장 \tabularnewline
+		\bottomrule
+	\end{tabular}
+	\caption[분자와 형상에 쓰인 위상적 방법]{\ref{sec:app-molecules}절과 \ref{sec:app-meshes}절에서 본 연구}
+	\labtab{app-shapes}
+\end{table}
 
 \section{사례 연구: EEG 기반 뇌질환 진단}
-% 소절 구성은 공개 범위를 정한 뒤에 채움
+\labsec{app-eeg}
+뇌파\mycmt{electroencephalography, EEG}는 두피에 붙인 전극으로 뇌의 전기 활동을 재는 방법입니다. 장비가 비교적 싸고 시간 해상도가 높아서 뇌질환의 진단 보조 도구로 많이 연구됩니다. 전극 $C$개에서 $T$개의 시점을 재면 기록 하나는 $C\times T$ 행렬 $\mathbf{X}$가 되고, 진단은 이런 기록으로부터 환자와 대조군을 가르는 분류 문제가 됩니다.
+
+저자의 연구실도 뇌파의 표현 학습을 연구해 왔습니다\cite{ko2024eeg}. 연구실의 ADHD 진단 연구는 현재 투고 중이어서, 이 판에서는 공개된 연구만으로 이 절을 구성했습니다.
+
+\subsection{데이터와 네 가지 관점}
+\labsec{eeg-data}
+공개 데이터의 예로, 모티에 나스라바디\mycmt{Ali Motie Nasrabadi} 등이 2020년에 IEEE DataPort에 공개한 ADHD 아동 뇌파 데이터가 있습니다\cite{motienasrabadi2020eeg}. 7--12세의 ADHD 아동 $61$명과 대조군 아동 $60$명이 그림 속 만화 캐릭터의 수를 세는 시각 주의 과제를 하는 동안, 국제 10--20 배치의 전극 $19$개로 $128$\,Hz에서 기록했습니다. CC BY 4.0 라이선스로 공개되어 있고, 내려받으려면 IEEE DataPort 계정이 필요합니다.
+
+이런 기록 $\mathbf{X}$를 모델에 넣는 방법은 크게 네 가지로 볼 수 있습니다(\reffig{eeg-views}). 채널을 노드로 하는 연결 그래프를 만들 수도 있고, 채널 사이의 공분산 행렬을 하나의 점으로 볼 수도 있고, 지속 호몰로지로 연결 구조나 신호의 모양을 요약할 수도 있고, 셋 이상의 채널이 함께 움직이는 고차 상호작용을 단체 복합체로 나타낼 수도 있습니다.
+
+\begin{figure}[htb]
+	\centering
+	\begin{tikzpicture}[>=latex, font=\footnotesize,
+		box/.style={draw, rounded corners=2pt, minimum width=2.1cm, minimum height=0.8cm, align=center, fill=white}]
+		\node[box] (X) at (0,0) {뇌파 기록\\$\mathbf{X}\in\mathbb{R}^{C\times T}$};
+		\node[box] (G) at (3.25,1.5) {연결 그래프};
+		\node[box] (S) at (3.25,0.5) {공분산 행렬\\(SPD)};
+		\node[box] (P) at (3.25,-0.5) {필트레이션};
+		\node[box] (H) at (3.25,-1.5) {단체 복합체,\\하이퍼그래프};
+		\node[box] (G2) at (6.5,1.5) {그래프 신경망};
+		\node[box] (S2) at (6.5,0.5) {리만 기하};
+		\node[box] (P2) at (6.5,-0.5) {지속 호몰로지};
+		\node[box] (H2) at (6.5,-1.5) {고차 신경망};
+		\foreach \a in {G,S,P,H} {\draw[->] (X.east)--(\a.west); \draw[->] (\a)--(\a2);}
+		\node[font=\scriptsize] at (8.35,1.5) {\ref{sec:eeg-data}절};
+		\node[font=\scriptsize] at (8.35,0.5) {\ref{sec:eeg-spd}절};
+		\node[font=\scriptsize] at (8.35,-0.5) {\ref{sec:eeg-ph}절};
+		\node[font=\scriptsize] at (8.35,-1.5) {\ref{sec:eeg-higher-order}절};
+	\end{tikzpicture}
+	\caption[뇌파 기록을 보는 네 가지 관점]{뇌파 기록을 보는 네 가지 관점. 오른쪽 숫자는 이 장에서 다루는 절입니다.}
+	\labfig{eeg-views}
+\end{figure}
+
+첫 번째 관점은 4장과 5장의 그래프 뉴럴 네트워크를 그대로 쓰는 것입니다. 송\mycmt{Tengfei Song} 등의 DGCNN은 채널 사이의 인접 행렬을 미리 정하지 않고 학습 중에 함께 배우는 그래프 합성곱 모델로, 감정 인식 데이터 SEED에서 피험자마다 따로 학습하는 설정으로 $90.4\%$의 정확도를 냈습니다\cite{song2020eeg}. 6장에서 본 그래프의 한계가 여기에도 그대로 있으므로, 나머지 세 관점은 그래프가 놓치는 구조를 다른 방식으로 잡으려는 시도라고 볼 수 있습니다.
+
+\subsection{공분산 행렬과 리만 기하}
+\labsec{eeg-spd}
+기록 $\mathbf{X}$의 각 행에서 평균을 뺀 행렬을 $\tilde{\mathbf{X}}$라 하면, 채널 사이의 공분산 행렬은
+\begin{equation*}
+	\mathbf{P}=\frac{1}{T-1}\,\tilde{\mathbf{X}}\tilde{\mathbf{X}}^\top\in\mathbb{R}^{C\times C}
+\end{equation*}
+입니다. $\mathbf{P}$는 대칭이고, 평균을 뺀 신호들 가운데 어느 것도 나머지의 일차 결합이 아니면(그러려면 적어도 $T>C$여야 합니다) 모든 고윳값이 양수인 대칭 양의 정부호\mycmt{symmetric positive definite, SPD} 행렬이 됩니다. 크기 $C\times C$인 SPD 행렬 전체의 집합을 $\mathcal{S}_C^+$라고 쓰겠습니다.
+\index{대칭 양의 정부호 행렬}
+
+$\mathcal{S}_C^+$는 대칭 행렬 공간 안의 열린 부분집합이므로, 8장 \ref{sec:manifold}절의 의미에서 차원이 $C(C+1)/2$인 다양체입니다. 하지만 벡터 공간은 아닙니다. 두 SPD 행렬을 잇는 선분은 $\mathcal{S}_C^+$ 안에 있지만, 그 선분을 충분히 늘이면 적어도 한쪽에서는 고윳값이 음수가 되어 집합을 벗어납니다. 또 유클리드 평균 $(\mathbf{P}+\mathbf{Q})/2$의 행렬식은 $\mathbf{P}$와 $\mathbf{Q}$의 행렬식보다 클 수 있습니다. 행렬식은 공분산 타원체 부피의 제곱에 비례하므로, 평균을 냈을 뿐인데 퍼짐이 커지는 셈입니다. 이를 부풀림 효과\mycmt{swelling effect}라고 합니다\cite{arsigny2007geometric}.
+\index{부풀림 효과}
+
+그래서 $\mathcal{S}_C^+$에는 다양체의 모양을 존중하는 리만 거리를 씁니다. 널리 쓰이는 세 가지는 다음과 같습니다.
+\begin{itemize}
+	\item \textbf{아핀 불변 거리}\cite{pennec2006riemannian}: $d(\mathbf{P},\mathbf{Q})=\bigl\|\log\bigl(\mathbf{P}^{-1/2}\mathbf{Q}\,\mathbf{P}^{-1/2}\bigr)\bigr\|_F$. 채널을 어떤 가역 행렬로 섞어도 거리가 바뀌지 않습니다.
+	\item \textbf{로그-유클리드 거리}\cite{arsigny2007geometric}: $d(\mathbf{P},\mathbf{Q})=\|\log\mathbf{P}-\log\mathbf{Q}\|_F$. 행렬 로그로 $\mathcal{S}_C^+$를 대칭 행렬의 벡터 공간으로 편 뒤 유클리드 거리를 잽니다. 계산이 훨씬 가볍습니다.
+	\item \textbf{로그-숄레스키 거리}\cite{lin2019riemannian}: SPD 행렬을 대각 성분이 양수인 하삼각 행렬 $\mathbf{L}$로 $\mathbf{P}=\mathbf{L}\mathbf{L}^\top$처럼 숄레스키 분해하고, $\mathbf{Q}=\mathbf{K}\mathbf{K}^\top$일 때
+	\begin{equation*}
+		d(\mathbf{P},\mathbf{Q})=\Bigl(\bigl\|\lfloor\mathbf{L}\rfloor-\lfloor\mathbf{K}\rfloor\bigr\|_F^2+\bigl\|\log\mathbb{D}(\mathbf{L})-\log\mathbb{D}(\mathbf{K})\bigr\|_F^2\Bigr)^{1/2}
+	\end{equation*}
+	로 잽니다. $\lfloor\cdot\rfloor$는 대각선 아래 부분, $\mathbb{D}(\cdot)$는 대각 부분입니다. 대각선 아래는 그대로, 대각은 로그를 취해 비교하는 셈이며, 린\mycmt{Zhenhua Lin}은 이 거리가 부풀림 효과를 피하면서 앞의 두 거리보다 단순하고 빠르고 수치적으로 안정적이라고 보였습니다.
+\end{itemize}
+\index{아핀 불변 거리}\index{로그-유클리드 거리}\index{로그-숄레스키 거리}
+
+리스팅 \ref{lst:spd}는 공분산 행렬 하나와, 그것을 직교 행렬로 돌린 사본 사이에서 유클리드, 로그-유클리드, 로그-숄레스키 거리와 두 가지 평균을 비교합니다. 돌린 사본은 같은 고윳값을 가지므로, 신호의 세기는 같고 그 방향만 다른 경우입니다.
+
+\begin{lstlisting}[language=Python, caption={SPD 행렬의 거리와 평균}, label={lst:spd}, basicstyle=\ttfamily\small, columns=fullflexible]
+import numpy as np
+
+rng = np.random.default_rng(0)
+C, T = 4, 512  # channels, samples
+
+def cov(X):
+    X = X - X.mean(axis=1, keepdims=True)
+    return X @ X.T / (X.shape[1] - 1)
+
+def logm(S):
+    w, V = np.linalg.eigh(S)
+    return V @ np.diag(np.log(w)) @ V.T
+
+def expm(S):
+    w, V = np.linalg.eigh(S)
+    return V @ np.diag(np.exp(w)) @ V.T
+
+def d_logeuc(P, Q):
+    return np.linalg.norm(logm(P) - logm(Q))
+
+def d_logchol(P, Q):
+    L, K = np.linalg.cholesky(P), np.linalg.cholesky(Q)
+    off = np.tril(L, -1) - np.tril(K, -1)
+    dia = np.log(np.diag(L)) - np.log(np.diag(K))
+    return np.sqrt((off**2).sum() + (dia**2).sum())
+
+# a mixed-signal covariance and a rotated copy
+A = rng.standard_normal((C, C))
+P = cov(A @ rng.standard_normal((C, T)))
+R, _ = np.linalg.qr(rng.standard_normal((C, C)))
+Q = R @ P @ R.T
+print(np.linalg.eigvalsh(P).min() > 0)
+
+print(round(np.linalg.norm(P - Q), 3),
+      round(d_logeuc(P, Q), 3),
+      round(d_logchol(P, Q), 3))
+
+# determinants of P, Q and of two means
+E = (P + Q) / 2
+G = expm((logm(P) + logm(Q)) / 2)
+print([float(round(np.linalg.det(M), 3))
+       for M in (P, Q, E, G)])
+\end{lstlisting}
+
+\begin{lstlisting}[caption={리스팅 \ref{lst:spd}의 출력}, label={lst:spd-out}, basicstyle=\ttfamily\small, columns=fullflexible]
+True
+11.335 5.421 4.332
+[3.401, 3.401, 53.28, 3.401]
+\end{lstlisting}
+
+첫 줄은 $\mathbf{P}$가 SPD임을 확인한 것입니다. 둘째 줄은 같은 두 행렬 사이의 유클리드 거리, 로그-유클리드 거리, 로그-숄레스키 거리입니다. 첫째 값은 앞의 목록에 없는 보통의 유클리드 거리로 비교를 위해 넣었고, 어떤 거리를 고르느냐에 따라 값이 달라집니다. 셋째 줄이 부풀림 효과입니다. $\mathbf{P}$와 $\mathbf{Q}$의 행렬식은 모두 $3.401$인데, 유클리드 평균의 행렬식은 $53.28$로 열 배 넘게 커졌습니다. 반면 로그-유클리드 평균 $\exp\bigl((\log\mathbf{P}+\log\mathbf{Q})/2\bigr)$의 행렬식은 $3.401$ 그대로입니다. $\det\exp(\mathbf{S})=e^{\operatorname{tr}\mathbf{S}}$이고 $\operatorname{tr}\log\mathbf{P}=\log\det\mathbf{P}$이므로, 이 평균의 행렬식은 언제나 두 행렬식의 기하 평균이기 때문입니다.
+
+바라샹\mycmt{Alexandre Barachant} 등은 이 가운데 아핀 불변 거리로 운동 상상 뇌파를 분류하는 두 가지 방법을 제안했습니다\cite{barachant2012multiclass}. 하나는 클래스마다 리만 평균을 구하고 새 시행을 가장 가까운 평균의 클래스로 보내는 MDRM이고, 다른 하나는 전체 리만 평균에서의 접공간으로 행렬을 펴서 $C(C+1)/2$차원 벡터로 만들고, 그 가운데 쓸 변수를 골라 선형 판별 분석을 하는 TSLDA입니다. 채널 $22$개, 피험자 $9$명, $4$개 클래스의 BCI Competition IV 2a에서 평균 정확도는 공통 공간 패턴\mycmt{common spatial patterns, CSP} 공간 필터\cite{blankertz2007optimizing}와 선형 판별 분석을 쓴 기존 방법이 $64.6\%$, MDRM이 $63.2\%$, TSLDA가 $70.2\%$였습니다. 콘제도\mycmt{Marco Congedo} 등은 개관 논문에서 이런 리만 기하 방법이 단순하고 정확하며 잡음에 강하고 전이 학습에 유리하다고 정리하고, 최근 다섯 차례의 국제 BCI 데이터 경연에서 1위를 한 점을 들었습니다\cite{congedo2017riemannian}.
+
+\subsection{뇌 신호의 지속 호몰로지}
+\labsec{eeg-ph}
+지속 호몰로지를 뇌 신호에 쓰는 방법은 크게 두 가지입니다. 채널이나 뇌 영역을 점으로 보고 그 사이의 거리로 필트레이션을 만드는 방법과, 채널 하나의 신호를 함수나 점 구름으로 보고 그 모양을 요약하는 방법입니다.
+
+\paragraph{연결 구조의 필트레이션}
+이\mycmt{Hyekyoung Lee} 등은 뇌 영역 사이의 상관계수 $r$로 거리 $1-r$을 정하고, 모든 문턱값에 걸친 그래프의 열을 하나의 필트레이션으로 보았습니다\cite{lee2012persistent}. 문턱값 하나를 고르는 대신 모든 문턱값을 한꺼번에 보는 것입니다. $0$차 호몰로지만 보면 이는 9장의 비에토리스-립스 필트레이션을 거리 행렬에 바로 적용한 것과 같고, $0$차 바코드는 계층적 군집에서 단일 연결 덴드로그램의 병합 높이와 같고, 어느 노드끼리 합쳐지는지까지 기록하면 덴드로그램 자체가 됩니다. 뇌파가 아니라 PET 영상이지만, ADHD 아동 $24$명, 자폐 스펙트럼 장애 아동 $26$명, 대조군 아동 $11$명의 뇌 연결망을 이 방법으로 비교했습니다.
+
+그라시아-타부엔카\mycmt{Zeus Gracia-Tabuenca} 등은 공개 데이터 ADHD-200 가운데 한 기관의 휴지기 fMRI에서, ADHD 아동 $81$명과 정상 발달 아동 $96$명을 같은 방식의 립스 필트레이션으로 비교했습니다\cite{graciatabuenca2020topological}. $0$차 베티 곡선 아래 넓이가 뇌 영역을 나누는 네 가지 방식(아틀라스) 모두에서 ADHD 집단 쪽이 작았습니다. 다만 한 기관의 데이터만 썼습니다.
+
+리스팅 \ref{lst:eeg-ph}는 이 방법을 가상의 $19$채널 신호에 적용합니다. 모든 채널이 신호원 하나를 따르는 경우와, 채널들이 신호원 세 개로 나뉘어 따르는 경우를 만들고, 거리 $1-|r|$의 립스 필트레이션에서 $0$차 바코드를 구합니다. $0$차 막대는 모두 $0$에서 태어나므로, $[0,1]$에서 베티 곡선 아래 넓이는 막대의 죽는 값을 $1$에서 자른 것의 합 $\int_0^1\beta_0(t)\,dt=\sum_i\min(d_i,1)$이 됩니다.
+
+\begin{lstlisting}[language=Python, caption={가상의 다채널 신호에서 상관 거리의 $0$차 바코드 구하기}, label={lst:eeg-ph}, basicstyle=\ttfamily\small, columns=fullflexible]
+import numpy as np
+import gudhi
+
+rng = np.random.default_rng(1)
+C, T = 19, 1280  # 19 channels, 10 s at 128 Hz
+
+def signals(n_src):
+    # each channel follows one of n_src sources
+    S = rng.standard_normal((n_src, T))
+    lab = np.arange(C) % n_src
+    return S[lab] + 0.8 * rng.standard_normal((C, T))
+
+def h0_bars(X):
+    D = 1 - np.abs(np.corrcoef(X))
+    rips = gudhi.RipsComplex(distance_matrix=D,
+                             max_edge_length=1.0)
+    st = rips.create_simplex_tree(max_dimension=1)
+    st.compute_persistence()
+    return st.persistence_intervals_in_dimension(0)
+
+def betti0_area(bars, t_max=1.0):
+    # area under the Betti-0 curve on [0, t_max]
+    d = np.minimum(bars[:, 1], t_max)
+    return float(np.round(d.sum(), 3))
+
+for n_src in (1, 3):
+    bars = h0_bars(signals(n_src))
+    long = int((bars[:, 1] > 0.5).sum())
+    print(n_src, len(bars), long, betti0_area(bars))
+\end{lstlisting}
+
+\begin{lstlisting}[caption={리스팅 \ref{lst:eeg-ph}의 출력}, label={lst:eeg-ph-out}, basicstyle=\ttfamily\small, columns=fullflexible]
+1 19 1 7.624
+3 19 3 8.98
+\end{lstlisting}
+
+출력의 열은 차례로 신호원의 수, $0$차 막대의 수, $0.5$보다 오래 사는 막대의 수, 베티 곡선 아래 넓이입니다. 같은 신호원을 따르는 채널끼리는 상관계수가 약 $0.6$이라 거리 $0.4$ 근처에서 모두 이어집니다. 신호원이 하나면 그 거리에서 $19$개 채널이 한 덩어리가 되므로 오래 사는 막대는 끝까지 남는 하나뿐입니다. 신호원이 셋이면 서로 다른 신호원의 채널끼리는 상관이 거의 없어 세 덩어리가 거리 $0.93$과 $0.95$ 근처까지 따로 남고, 그만큼 넓이도 커집니다. 실제 뇌파는 이렇게 깔끔하게 나뉘지 않지만, 바코드가 `몇 개의 덩어리가 어느 거리까지 따로 있는가'를 문턱값 없이 요약한다는 점은 같습니다.
+
+\paragraph{신호 하나의 모양}
+왕\mycmt{Yuan Wang}, 옴바오\mycmt{Hernando Ombao}, 정\mycmt{Moo K. Chung}은 채널 하나의 신호를 시간의 함수로 보고, 9장의 아래 수준 집합 필트레이션을 적용했습니다\cite{wang2018topological}. 뇌전증 환자 한 명의 $8$채널 뇌파($100$\,Hz)에서 발작 전과 발작 중의 지속성 랜드스케이프를 순열 검정으로 비교해, 채널마다 위상 구조가 달라지는지를 검정했습니다.
+
+지속 호몰로지는 뇌전증 발작을 검출하는 데에도 쓰였습니다. 피안제렐리\mycmt{Marco Piangerelli} 등은 채널마다 신호를 조각별 선형 함수로 보고 그 바코드의 지속 엔트로피\mycmt{persistent entropy}를 구한 뒤, $23$개 채널의 값을 평균해 발작을 검출했습니다\cite{piangerelli2018topological}. 지속 엔트로피는 막대 길이 $\ell_i$를 정규화한 분포의 섀넌 엔트로피
+\begin{equation*}
+	E=-\sum_i p_i\log p_i,\qquad p_i=\frac{\ell_i}{\sum_j\ell_j}
+\end{equation*}
+입니다. 공개 데이터 CHB-MIT의 기록 $66$개에서 AUC가 $97.2\%$로 표본 엔트로피를 쓴 경우의 $62\%$보다 높았지만, 저자들도 표본이 작다는 점을 밝혔습니다. 왕\mycmt{Ziyu Wang} 등은 $2$초 길이의 다채널 구간마다 비에토리스-립스 바코드를 구해 GoogLeNet 분류기에 넣었고, CHB-MIT에서 구간 단위 정확도 $97.05\%$를 보고했습니다\cite{wang2023automatic}.
+\index{지속 엔트로피}
+
+\ref{sec:eeg-data}절의 공개 ADHD 데이터에 위상적 방법을 쓴 연구도 있습니다. 차이\mycmt{Tianming Cai} 등은 신호를 위상 공간 재구성\mycmt{phase-space reconstruction}으로 점 구름으로 바꾼 뒤, 그 다이어그램을 9장의 지속성 이미지로 바꿔 ADHD를 분류했습니다\cite{cai2025topological}. 신호를 지연 좌표로 펴서 점 구름을 만드는 것은 9장 끝에서 본 슬라이딩 창 방법\cite{perea2015sliding}과 같은 생각입니다.
+
+\subsection{고차 상호작용으로 보기}
+\labsec{eeg-higher-order}
+주스티\mycmt{Chad Giusti}, 그리스트\mycmt{Robert Ghrist}, 바셋\mycmt{Danielle S. Bassett}은 뇌를 그래프로 나타내는 것이 `뇌에서 관심을 둘 기본 단위는 둘 사이의 관계'라는 가정을 깔고 있다고 지적하고, 단체 복합체와 지속 호몰로지로 여럿이 함께 맺는 상호작용을 나타내자고 제안했습니다\cite{giusti2016twos}. 6장 \ref{sec:higher-order}절에서 본 연구들\cite{petri2014homological,giusti2015clique,sizemore2018cliques}도 이 흐름에 있습니다.
+
+산토로\mycmt{Andrea Santoro} 등은 다변량 시계열에서 고차 상호작용을 직접 읽어 내는 방법을 제안했습니다\cite{santoro2023higher}. 표준화한 신호들을 곱해 $k$개 영역이 함께 요동치는 정도를 재고, 시점마다 그 값으로 가중 단체 복합체를 만듭니다. 가중치가 큰 것부터 넣는 필트레이션에서 어떤 삼각형의 가중치가 자기 엣지 가운데 하나보다라도 크면, 그 삼각형은 그 엣지보다 먼저 들어오려 하므로 단체 복합체의 조건을 어깁니다. 이런 삼각형을 위반\mycmt{violating} 삼각형이라 부르며, 셋이 함께 요동치는 정도가 그 안의 적어도 한 쌍보다 강하다는 뜻입니다. 저자들은 휴먼 커넥톰 프로젝트의 피험자 $100$명의 휴지기 fMRI에 이 방법을 적용했습니다.
+
+모델 쪽에서는 지\mycmt{Junzhong Ji} 등의 FC-HAT이 기능적 뇌 연결망 위에서 하이퍼그래프 어텐션 신경망(12장)을 학습했습니다\cite{ji2022fchat}. 하이퍼엣지는 $k$-최근접 이웃과 $k$-평균 군집으로 만들고 학습 중에 다시 만들며, ABIDE-I와 ADHD-200의 fMRI 데이터로 평가했습니다. 가까운 예로 레차\mycmt{Manuel Lecha} 등은 방향이 있는 고차 관계를 다루는 반단체 신경망\mycmt{semi-simplicial neural network}을 제안하고, 쥐의 체성감각 피질 미세 회로를 디지털로 재구성한 모형에서 뉴런들의 활동을 보고 어떤 자극이 주어졌는지를 분류했습니다\cite{lecha2026directed}. 다만 이 데이터는 뇌파가 아니라 시뮬레이션으로 얻은 뉴런 수준의 활동입니다. 우리가 찾아본 범위에서는 단체 복합체나 셀 복합체 위의 위상 신경망을 뇌파에 적용해 동료 심사를 거친 연구는 아직 찾지 못했습니다. 11--13장의 도구를 뇌파에 쓰는 일은 아직 열려 있는 셈입니다.
 
 \section{남은 과제와 연구 방향}
+\labsec{app-challenges}
+위상적 방법이 뇌 데이터에서 늘 좋은 결과를 내는 것은 아닙니다. 카푸티\mycmt{Luigi Caputi} 등은 조현병의 fMRI와 뇌전증의 뇌파(두피 뇌파와 두개내 뇌파)에서 지속 호몰로지 특징을 서포트 벡터 머신으로 분류해 보고, 그 가능성과 함정을 정리했습니다\cite{caputi2021promises}. 조현병에서는 위상 특징의 정확도가 우연 수준에 가까워 원래의 연결 행렬을 쓴 것보다 못했습니다. 두피 뇌파의 발작 검출에서도 기본 전처리만 했을 때는 우연 수준에 가까웠고, 잡음을 제거한 뒤에야 연결 행렬과 비슷한 정확도를 냈습니다. 이 결과와 이 장의 다른 연구를 모으면 다음과 같은 과제가 보입니다.
+
+\begin{itemize}
+	\item \textbf{작은 표본과 한 기관의 데이터:} 피험자가 수십에서 수백 명이고 한 기관에서 모은 경우가 많습니다\cite{piangerelli2018topological,graciatabuenca2020topological}. 카푸티 등은 그 정도의 데이터 크기에서는 높은 차원의 베티 수가 대부분 $0$이었다고 보고했습니다. 여러 기관의 공개 데이터로 검증하는 일이 필요합니다.
+	\item \textbf{필트레이션과 거리의 선택:} 어떤 필트레이션과 거리를 쓰느냐에 따라 위상 특징이 달라집니다\cite{caputi2021promises,singh2023topological}. 14장 \ref{sec:learned-filtrations}절처럼 필트레이션을 학습하는 것이 한 가지 답이 될 수 있습니다.
+	\item \textbf{공간 정보와 해석:} 바코드는 구멍이 몇 개인지는 알려 주지만 어디에 있는지는 버립니다. 그래서 작은 국소 변화에 둔감할 수 있습니다\cite{caputi2021promises}. 셀마다 위치가 남는 11--12장의 고차 도메인 모델은 이 점에서 다른 가능성을 줍니다.
+	\item \textbf{평가 방법:} 카푸티 등은 집단마다 따로 정규화하면 정확도가 부풀려진다는 점을 짚었습니다. 위상 특징은 위상을 쓰지 않는 방법과도 비교해야 하고\cite{singh2023topological}, \ref{sec:app-meshes}절의 텍스처 분류와 MeshCNN의 예처럼 같은 설정에서 비교해야 합니다.
+	\item \textbf{계산 비용:} 가중 클리크 필트레이션은 계산이 무거워, 카푸티 등도 비에토리스-립스 필트레이션을 대신 썼습니다\cite{caputi2021promises}. 16장 \ref{sec:scalability}절의 확장성 문제와 같은 이야기입니다.
+\end{itemize}
+
+이 분야를 더 알고 싶다면, 생물의학 전반의 위상 데이터 분석을 개관하고 임상에 쓰기까지의 한계를 정리한 스카프\mycmt{Yara Skaf}와 라우벤바허\mycmt{Reinhard Laubenbacher}의 개관\cite{skaf2022topological}, 의료 영상에서의 현황을 정리한 싱\mycmt{Yashbir Singh} 등의 개관\cite{singh2023topological}, 그리고 뇌 연결망 연구자를 위한 지속 호몰로지 입문인 사이즈모어\mycmt{Ann E. Sizemore} 등의 글\cite{sizemore2019importance}을 권합니다. 16장에서는 이 장의 계산을 직접 해 볼 수 있는 소프트웨어와, 위상적 딥러닝 전체에 남은 열린 문제를 살펴봅니다.
+
+\clearpage
+\setlength{\emergencystretch}{\prismOldEmergency}
