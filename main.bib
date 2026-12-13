@@ -1,38 +1,1151 @@
-@article{ko2024eeg,
-	title={{EEG-oriented self-supervised learning with triple information pathways network}},
-	author={Ko, Wonjun and Jeong, Seungwoo and Song, Sa-Kwang and Suk, Heung-Il},
-	journal={IEEE Transactions on Cybernetics},
-	volume={54},
-	number={11},
-	pages={6495--6508},
-	year={2024},
-	publisher={IEEE}
-}
+% =====================================================================
+% main.bib  --  위상적 딥러닝 스터디 교재 참고문헌 (초안)
+% 작성: 2026-12-13
+%
+% - 원고 Ver.0.1.3과 확정된 16장 목차(drafts/outline.md) 기준으로 장별 정리.
+% - 템플릿 유전체 문헌 14편(KOMAScriptDoc, James2013, Ardlie2015 등)은 모두 뺐음.
+% - 원고가 이미 인용하는 4개 키(ko2024eeg, goodfellow2016deep,
+%   blankertz2007optimizing, ito1993encyclopedic)는 키를 그대로 두고 내용만 고침.
+%   * goodfellow2016deep: 중복 저자(Bengio)와 잘못된 volume/number 제거
+%   * blankertz2007optimizing: 출판 연도 2008로 수정, M{\"u}ller 표기, DOI 추가
+%     (키 이름은 본문 인용이 깨지지 않도록 그대로 둠)
+%   * ko2024eeg: DOI 추가
+%   * ito1993encyclopedic: author -> editor, 영문 2판(1987) 반양장 재간(1993)
+% - 키 형식: 소문자 "저자연도첫단어" (원고의 기존 키와 같은 방식).
+% - 114편. 현재 원고(src, Ver.0.1.3)와 새 1장 초안(drafts/chapters/CH01)이
+%   인용하는 키는 모두 들어 있음 (2026-12-13 기준).
+% - 확인한 출처: 출판사 페이지, Crossref(DOI), arXiv, PMLR, NeurIPS 논문집
+%   메타데이터, JMLR, AAAI, MIT Press, Wiley, Pearson, OAPEN.
+% - 원 출처로 끝까지 확인하지 못하고 2차 자료로만 확인한 항목:
+%   * freeman1977set: 끝 페이지(41)
+%   * weisfeiler1968reduction: 학술지 권호 (2018년 영어 번역본 기준)
+%   * hajij2020cell: 워크숍 이름 (Zenodo/ML Anthology 기준)
+%   * ito1993encyclopedic: 판·연도·ISBN (Wikipedia 기준), volume={1}은 원고 값 유지
+%   * maria2014gudhi: LNCS 권 번호는 확인 못 해 넣지 않음
+%   * papillon2023architectures, rusch2023survey, giusti2022simplicial,
+%     telyatnikov2024topobench: 학술지 게재는 확인 못 해 arXiv로만 적음
+% =====================================================================
 
+
+% ---------------------------------------------------------------------
+% 1장 서론: 딥러닝의 역사, 기하적 딥러닝, 고차 관계와 위상적 딥러닝
+% ---------------------------------------------------------------------
+@article{rosenblatt1958perceptron,
+  author  = {Rosenblatt, Frank},
+  title   = {The perceptron: A probabilistic model for information storage and organization in the brain},
+  journal = {Psychological Review},
+  volume  = {65},
+  number  = {6},
+  pages   = {386--408},
+  year    = {1958},
+  doi     = {10.1037/h0042519}
+}
+@book{minsky1969perceptrons,
+  author    = {Minsky, Marvin and Papert, Seymour},
+  title     = {Perceptrons: An Introduction to Computational Geometry},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {1969}
+}
+@article{rumelhart1986learning,
+  author  = {Rumelhart, David E. and Hinton, Geoffrey E. and Williams, Ronald J.},
+  title   = {Learning representations by back-propagating errors},
+  journal = {Nature},
+  volume  = {323},
+  number  = {6088},
+  pages   = {533--536},
+  year    = {1986},
+  doi     = {10.1038/323533a0}
+}
+@article{cybenko1989approximation,
+  author  = {Cybenko, George},
+  title   = {Approximation by superpositions of a sigmoidal function},
+  journal = {Mathematics of Control, Signals and Systems},
+  volume  = {2},
+  number  = {4},
+  pages   = {303--314},
+  year    = {1989},
+  doi     = {10.1007/BF02551274}
+}
+@article{hornik1989multilayer,
+  author  = {Hornik, Kurt and Stinchcombe, Maxwell and White, Halbert},
+  title   = {Multilayer feedforward networks are universal approximators},
+  journal = {Neural Networks},
+  volume  = {2},
+  number  = {5},
+  pages   = {359--366},
+  year    = {1989},
+  doi     = {10.1016/0893-6080(89)90020-8}
+}
+@article{leshno1993multilayer,
+  author  = {Leshno, Moshe and Lin, Vladimir Ya. and Pinkus, Allan and Schocken, Shimon},
+  title   = {Multilayer feedforward networks with a nonpolynomial activation function can approximate any function},
+  journal = {Neural Networks},
+  volume  = {6},
+  number  = {6},
+  pages   = {861--867},
+  year    = {1993},
+  doi     = {10.1016/S0893-6080(05)80131-5}
+}
+@article{lecun1998gradient,
+  author  = {LeCun, Yann and Bottou, L{\'e}on and Bengio, Yoshua and Haffner, Patrick},
+  title   = {Gradient-based learning applied to document recognition},
+  journal = {Proceedings of the IEEE},
+  volume  = {86},
+  number  = {11},
+  pages   = {2278--2324},
+  year    = {1998},
+  doi     = {10.1109/5.726791}
+}
+@inproceedings{krizhevsky2012imagenet,
+  author    = {Krizhevsky, Alex and Sutskever, Ilya and Hinton, Geoffrey E.},
+  title     = {{ImageNet} classification with deep convolutional neural networks},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {25},
+  pages     = {1097--1105},
+  year      = {2012}
+}
+@article{lecun2015deep,
+  author  = {LeCun, Yann and Bengio, Yoshua and Hinton, Geoffrey},
+  title   = {Deep learning},
+  journal = {Nature},
+  volume  = {521},
+  number  = {7553},
+  pages   = {436--444},
+  year    = {2015},
+  doi     = {10.1038/nature14539}
+}
 @book{goodfellow2016deep,
-	title={Deep learning},
-	author={Goodfellow, Ian and Bengio, Yoshua and Courville, Aaron and Bengio, Yoshua},
-	volume={1},
-	number={2},
-	year={2016},
-	publisher={MIT Press Cambridge}
+  author    = {Goodfellow, Ian and Bengio, Yoshua and Courville, Aaron},
+  title     = {Deep Learning},
+  series    = {Adaptive Computation and Machine Learning},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {2016},
+  isbn      = {9780262035613}
 }
-
 @article{blankertz2007optimizing,
-	title={Optimizing spatial filters for robust {EEG} single-trial analysis},
-	author={Blankertz, Benjamin and Tomioka, Ryota and Lemm, Steven and Kawanabe, Motoaki and Muller, Klaus-Robert},
-	journal={IEEE Signal Processing Magazine},
-	volume={25},
-	number={1},
-	pages={41--56},
-	year={2007},
-	publisher={IEEE}
+  author    = {Blankertz, Benjamin and Tomioka, Ryota and Lemm, Steven and Kawanabe, Motoaki and M{\"u}ller, Klaus-Robert},
+  title     = {Optimizing spatial filters for robust {EEG} single-trial analysis},
+  journal   = {IEEE Signal Processing Magazine},
+  volume    = {25},
+  number    = {1},
+  pages     = {41--56},
+  year      = {2008},
+  publisher = {IEEE},
+  doi       = {10.1109/MSP.2008.4408441}
+}
+@article{ko2024eeg,
+  author    = {Ko, Wonjun and Jeong, Seungwoo and Song, Sa-Kwang and Suk, Heung-Il},
+  title     = {{EEG}-oriented self-supervised learning with triple information pathways network},
+  journal   = {IEEE Transactions on Cybernetics},
+  volume    = {54},
+  number    = {11},
+  pages     = {6495--6508},
+  year      = {2024},
+  publisher = {IEEE},
+  doi       = {10.1109/TCYB.2024.3410844}
+}
+@article{bronstein2017geometric,
+  author  = {Bronstein, Michael M. and Bruna, Joan and LeCun, Yann and Szlam, Arthur and Vandergheynst, Pierre},
+  title   = {Geometric deep learning: Going beyond {Euclidean} data},
+  journal = {IEEE Signal Processing Magazine},
+  volume  = {34},
+  number  = {4},
+  pages   = {18--42},
+  year    = {2017},
+  doi     = {10.1109/MSP.2017.2693418}
+}
+@misc{bronstein2021geometric,
+  author      = {Bronstein, Michael M. and Bruna, Joan and Cohen, Taco and Veli{\v{c}}kovi{\'c}, Petar},
+  title       = {Geometric Deep Learning: Grids, Groups, Graphs, Geodesics, and Gauges},
+  year        = {2021},
+  eprint      = {2104.13478},
+  eprinttype  = {arxiv},
+  eprintclass = {cs.LG}
+}
+@book{klein1872vergleichende,
+  author    = {Klein, Felix},
+  title     = {Vergleichende Betrachtungen {\"u}ber neuere geometrische Forschungen},
+  subtitle  = {Programm zum Eintritt in die philosophische Facult{\"a}t und den Senat der k. Friedrich-Alexanders-Universit{\"a}t zu Erlangen},
+  publisher = {A. Deichert},
+  address   = {Erlangen},
+  year      = {1872},
+  pagetotal = {48},
+  note      = {Reprinted in Mathematische Annalen 43 (1893), 63--100, doi:10.1007/BF01446615}
+}
+@inproceedings{zaheer2017deep,
+  author    = {Zaheer, Manzil and Kottur, Satwik and Ravanbakhsh, Siamak and P{\'o}czos, Barnab{\'a}s and Salakhutdinov, Ruslan and Smola, Alexander J.},
+  title     = {Deep sets},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  pages     = {3391--3401},
+  year      = {2017}
+}
+@inproceedings{satorras2021en,
+  author    = {Satorras, V{\'i}ctor Garcia and Hoogeboom, Emiel and Welling, Max},
+  title     = {E(n) equivariant graph neural networks},
+  booktitle = {Proceedings of the 38th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {139},
+  pages     = {9323--9332},
+  year      = {2021}
+}
+@inproceedings{cohen2016group,
+  author    = {Cohen, Taco and Welling, Max},
+  title     = {Group equivariant convolutional networks},
+  booktitle = {Proceedings of the 33rd International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {48},
+  pages     = {2990--2999},
+  year      = {2016}
+}
+@misc{battaglia2018relational,
+  author     = {Battaglia, Peter W. and Hamrick, Jessica B. and Bapst, Victor and Sanchez-Gonzalez, Alvaro and Zambaldi, Vinicius and Malinowski, Mateusz and Tacchetti, Andrea and Raposo, David and Santoro, Adam and Faulkner, Ryan and Gulcehre, Caglar and Song, Francis and Ballard, Andrew and Gilmer, Justin and Dahl, George and Vaswani, Ashish and Allen, Kelsey and Nash, Charles and Langston, Victoria and Dyer, Chris and Heess, Nicolas and Wierstra, Daan and Kohli, Pushmeet and Botvinick, Matt and Vinyals, Oriol and Li, Yujia and Pascanu, Razvan},
+  title      = {Relational inductive biases, deep learning, and graph networks},
+  year       = {2018},
+  eprint     = {1806.01261},
+  eprinttype = {arxiv}
+}
+@article{battiston2020networks,
+  author  = {Battiston, Federico and Cencetti, Giulia and Iacopini, Iacopo and Latora, Vito and Lucas, Maxime and Patania, Alice and Young, Jean-Gabriel and Petri, Giovanni},
+  title   = {Networks beyond pairwise interactions: Structure and dynamics},
+  journal = {Physics Reports},
+  volume  = {874},
+  pages   = {1--92},
+  year    = {2020},
+  doi     = {10.1016/j.physrep.2020.05.004}
+}
+@article{jumper2021highly,
+  author  = {Jumper, John and Evans, Richard and Pritzel, Alexander and Green, Tim and Figurnov, Michael and Ronneberger, Olaf and Tunyasuvunakool, Kathryn and Bates, Russ and {\v{Z}}{\'i}dek, Augustin and Potapenko, Anna and Bridgland, Alex and Meyer, Clemens and Kohl, Simon A. A. and Ballard, Andrew J. and Cowie, Andrew and Romera-Paredes, Bernardino and Nikolov, Stanislav and Jain, Rishub and Adler, Jonas and Back, Trevor and Petersen, Stig and Reiman, David and Clancy, Ellen and Zielinski, Michal and Steinegger, Martin and Pacholska, Michalina and Berghammer, Tamas and Bodenstein, Sebastian and Silver, David and Vinyals, Oriol and Senior, Andrew W. and Kavukcuoglu, Koray and Kohli, Pushmeet and Hassabis, Demis},
+  title   = {Highly accurate protein structure prediction with {AlphaFold}},
+  journal = {Nature},
+  volume  = {596},
+  number  = {7873},
+  pages   = {583--589},
+  year    = {2021},
+  doi     = {10.1038/s41586-021-03819-2}
+}
+@misc{hajij2022topological,
+  author     = {Hajij, Mustafa and Zamzmi, Ghada and Papamarkou, Theodore and Miolane, Nina and Guzm{\'a}n-S{\'a}enz, Aldo and Natesan Ramamurthy, Karthikeyan and Birdal, Tolga and Dey, Tamal K. and Mukherjee, Soham and Samaga, Shreyas N. and Livesay, Neal and Walters, Robin and Rosen, Paul and Schaub, Michael T.},
+  title      = {Topological Deep Learning: Going Beyond Graph Data},
+  year       = {2022},
+  eprint     = {2206.00606},
+  eprinttype = {arxiv}
+}
+@inproceedings{papamarkou2024position,
+  author     = {Papamarkou, Theodore and Birdal, Tolga and Bronstein, Michael M. and Carlsson, Gunnar E. and Curry, Justin and Gao, Yue and Hajij, Mustafa and Kwitt, Roland and Lio, Pietro and Di Lorenzo, Paolo and Maroulas, Vasileios and Miolane, Nina and Nasrin, Farzana and Natesan Ramamurthy, Karthikeyan and Rieck, Bastian and Scardapane, Simone and Schaub, Michael T. and Veli{\v{c}}kovi{\'c}, Petar and Wang, Bei and Wang, Yusu and Wei, Guowei and Zamzmi, Ghada},
+  title      = {Position: Topological Deep Learning is the New Frontier for Relational Learning},
+  booktitle  = {Proceedings of the 41st International Conference on Machine Learning},
+  series     = {Proceedings of Machine Learning Research},
+  volume     = {235},
+  pages      = {39529--39555},
+  year       = {2024},
+  eprint     = {2402.08871},
+  eprinttype = {arxiv}
 }
 
+
+% ---------------------------------------------------------------------
+% 2장 선형대수: 벡터 공간, 스펙트럼 정리, SVD, 푸리에 변환(그래프 신호)
+% ---------------------------------------------------------------------
+@book{friedberg2018linear,
+  author    = {Friedberg, Stephen H. and Insel, Arnold J. and Spence, Lawrence E.},
+  title     = {Linear Algebra},
+  edition   = {5},
+  publisher = {Pearson},
+  year      = {2018},
+  isbn      = {9780134860244}
+}
+@book{axler2024linear,
+  author    = {Axler, Sheldon},
+  title     = {Linear Algebra Done Right},
+  edition   = {4},
+  series    = {Undergraduate Texts in Mathematics},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2024},
+  isbn      = {9783031410253},
+  doi       = {10.1007/978-3-031-41026-0}
+}
+@book{strang2023introduction,
+  author    = {Strang, Gilbert},
+  title     = {Introduction to Linear Algebra},
+  edition   = {6},
+  publisher = {Wellesley-Cambridge Press},
+  year      = {2023},
+  isbn      = {9781733146678}
+}
+@book{horn2012matrix,
+  author    = {Horn, Roger A. and Johnson, Charles R.},
+  title     = {Matrix Analysis},
+  edition   = {2},
+  publisher = {Cambridge University Press},
+  year      = {2012},
+  doi       = {10.1017/CBO9781139020411}
+}
+@article{shuman2013emerging,
+  author  = {Shuman, David I. and Narang, Sunil K. and Frossard, Pascal and Ortega, Antonio and Vandergheynst, Pierre},
+  title   = {The emerging field of signal processing on graphs: Extending high-dimensional data analysis to networks and other irregular domains},
+  journal = {IEEE Signal Processing Magazine},
+  volume  = {30},
+  number  = {3},
+  pages   = {83--98},
+  year    = {2013},
+  doi     = {10.1109/MSP.2012.2235192}
+}
+@article{ortega2018graph,
+  author  = {Ortega, Antonio and Frossard, Pascal and Kova{\v{c}}evi{\'c}, Jelena and Moura, Jos{\'e} M. F. and Vandergheynst, Pierre},
+  title   = {Graph signal processing: Overview, challenges, and applications},
+  journal = {Proceedings of the IEEE},
+  volume  = {106},
+  number  = {5},
+  pages   = {808--828},
+  year    = {2018},
+  doi     = {10.1109/JPROC.2018.2820126}
+}
+
+
+% ---------------------------------------------------------------------
+% 3장 그래프 이론: 정의, 연결성·중심성, 그래프 라플라시안
+% ---------------------------------------------------------------------
+@book{diestel2025graph,
+  author    = {Diestel, Reinhard},
+  title     = {Graph Theory},
+  edition   = {6},
+  series    = {Graduate Texts in Mathematics},
+  volume    = {173},
+  publisher = {Springer},
+  address   = {Berlin, Heidelberg},
+  year      = {2025},
+  doi       = {10.1007/978-3-662-70107-2}
+}
+@book{chung1997spectral,
+  author    = {Chung, Fan R. K.},
+  title     = {Spectral Graph Theory},
+  series    = {CBMS Regional Conference Series in Mathematics},
+  volume    = {92},
+  publisher = {American Mathematical Society},
+  year      = {1997},
+  doi       = {10.1090/cbms/092}
+}
+@book{newman2018networks,
+  author    = {Newman, Mark},
+  title     = {Networks},
+  edition   = {2},
+  publisher = {Oxford University Press},
+  year      = {2018},
+  doi       = {10.1093/oso/9780198805090.001.0001}
+}
+@article{freeman1977set,
+  author  = {Freeman, Linton C.},
+  title   = {A set of measures of centrality based on betweenness},
+  journal = {Sociometry},
+  volume  = {40},
+  number  = {1},
+  pages   = {35--41},
+  year    = {1977},
+  doi     = {10.2307/3033543}
+}
+@article{vonluxburg2007tutorial,
+  author  = {von Luxburg, Ulrike},
+  title   = {A tutorial on spectral clustering},
+  journal = {Statistics and Computing},
+  volume  = {17},
+  number  = {4},
+  pages   = {395--416},
+  year    = {2007},
+  doi     = {10.1007/s11222-007-9033-z}
+}
+
+
+% ---------------------------------------------------------------------
+% 4장 그래프 신경망: 그래프 필터, 스펙트럴 GNN, GCN, ChebNet
+% ---------------------------------------------------------------------
+@inproceedings{gori2005new,
+  author    = {Gori, Marco and Monfardini, Gabriele and Scarselli, Franco},
+  title     = {A new model for learning in graph domains},
+  booktitle = {Proceedings of the IEEE International Joint Conference on Neural Networks},
+  volume    = {2},
+  pages     = {729--734},
+  year      = {2005},
+  doi       = {10.1109/IJCNN.2005.1555942}
+}
+@article{scarselli2009graph,
+  author  = {Scarselli, Franco and Gori, Marco and Tsoi, Ah Chung and Hagenbuchner, Markus and Monfardini, Gabriele},
+  title   = {The graph neural network model},
+  journal = {IEEE Transactions on Neural Networks},
+  volume  = {20},
+  number  = {1},
+  pages   = {61--80},
+  year    = {2009},
+  doi     = {10.1109/TNN.2008.2005605}
+}
+@inproceedings{bruna2014spectral,
+  author     = {Bruna, Joan and Zaremba, Wojciech and Szlam, Arthur and LeCun, Yann},
+  title      = {Spectral networks and locally connected networks on graphs},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2014},
+  eprint     = {1312.6203},
+  eprinttype = {arxiv}
+}
+@article{hammond2011wavelets,
+  author  = {Hammond, David K. and Vandergheynst, Pierre and Gribonval, R{\'e}mi},
+  title   = {Wavelets on graphs via spectral graph theory},
+  journal = {Applied and Computational Harmonic Analysis},
+  volume  = {30},
+  number  = {2},
+  pages   = {129--150},
+  year    = {2011},
+  doi     = {10.1016/j.acha.2010.04.005}
+}
+@inproceedings{defferrard2016convolutional,
+  author     = {Defferrard, Micha{\"e}l and Bresson, Xavier and Vandergheynst, Pierre},
+  title      = {Convolutional neural networks on graphs with fast localized spectral filtering},
+  booktitle  = {Advances in Neural Information Processing Systems},
+  volume     = {29},
+  pages      = {3844--3852},
+  year       = {2016},
+  eprint     = {1606.09375},
+  eprinttype = {arxiv}
+}
+@inproceedings{kipf2017semi,
+  author     = {Kipf, Thomas N. and Welling, Max},
+  title      = {Semi-supervised classification with graph convolutional networks},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2017},
+  eprint     = {1609.02907},
+  eprinttype = {arxiv}
+}
+@article{wu2021comprehensive,
+  author  = {Wu, Zonghan and Pan, Shirui and Chen, Fengwen and Long, Guodong and Zhang, Chengqi and Yu, Philip S.},
+  title   = {A comprehensive survey on graph neural networks},
+  journal = {IEEE Transactions on Neural Networks and Learning Systems},
+  volume  = {32},
+  number  = {1},
+  pages   = {4--24},
+  year    = {2021},
+  doi     = {10.1109/TNNLS.2020.2978386}
+}
+@book{hamilton2020graph,
+  author    = {Hamilton, William L.},
+  title     = {Graph Representation Learning},
+  series    = {Synthesis Lectures on Artificial Intelligence and Machine Learning},
+  publisher = {Morgan \& Claypool},
+  year      = {2020},
+  doi       = {10.2200/S01045ED1V01Y202009AIM046}
+}
+
+
+% ---------------------------------------------------------------------
+% 5장 메시지 패싱 신경망: 공간적 접근, 메시지 패싱, 어텐션, GAT
+% ---------------------------------------------------------------------
+@inproceedings{gilmer2017neural,
+  author    = {Gilmer, Justin and Schoenholz, Samuel S. and Riley, Patrick F. and Vinyals, Oriol and Dahl, George E.},
+  title     = {Neural message passing for quantum chemistry},
+  booktitle = {Proceedings of the 34th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {70},
+  pages     = {1263--1272},
+  year      = {2017}
+}
+@inproceedings{hamilton2017inductive,
+  author    = {Hamilton, William L. and Ying, Rex and Leskovec, Jure},
+  title     = {Inductive representation learning on large graphs},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  pages     = {1024--1034},
+  year      = {2017}
+}
+@inproceedings{bahdanau2015neural,
+  author     = {Bahdanau, Dzmitry and Cho, Kyunghyun and Bengio, Yoshua},
+  title      = {Neural machine translation by jointly learning to align and translate},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2015},
+  eprint     = {1409.0473},
+  eprinttype = {arxiv}
+}
+@inproceedings{vaswani2017attention,
+  author    = {Vaswani, Ashish and Shazeer, Noam and Parmar, Niki and Uszkoreit, Jakob and Jones, Llion and Gomez, Aidan N. and Kaiser, {\L}ukasz and Polosukhin, Illia},
+  title     = {Attention is all you need},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  pages     = {5998--6008},
+  year      = {2017}
+}
+@inproceedings{velickovic2018graph,
+  author     = {Veli{\v{c}}kovi{\'c}, Petar and Cucurull, Guillem and Casanova, Arantxa and Romero, Adriana and Li{\`o}, Pietro and Bengio, Yoshua},
+  title      = {Graph attention networks},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2018},
+  eprint     = {1710.10903},
+  eprinttype = {arxiv}
+}
+@inproceedings{brody2022attentive,
+  author     = {Brody, Shaked and Alon, Uri and Yahav, Eran},
+  title      = {How attentive are graph attention networks?},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2022},
+  eprint     = {2105.14491},
+  eprinttype = {arxiv}
+}
+
+
+% ---------------------------------------------------------------------
+% 6장 그래프 신경망의 한계: WL 테스트, 구별 능력, 오버스무딩/오버스쿼싱
+% ---------------------------------------------------------------------
+@article{weisfeiler1968reduction,
+  author  = {Weisfeiler, Boris and Leman, Andrei},
+  title   = {The reduction of a graph to canonical form and the algebra which appears therein},
+  journal = {Nauchno-Technicheskaya Informatsia},
+  series  = {2},
+  number  = {9},
+  pages   = {12--16},
+  year    = {1968}
+}
+@inproceedings{xu2019powerful,
+  author     = {Xu, Keyulu and Hu, Weihua and Leskovec, Jure and Jegelka, Stefanie},
+  title      = {How powerful are graph neural networks?},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2019},
+  eprint     = {1810.00826},
+  eprinttype = {arxiv}
+}
+@inproceedings{morris2019weisfeiler,
+  author    = {Morris, Christopher and Ritzert, Martin and Fey, Matthias and Hamilton, William L. and Lenssen, Jan Eric and Rattan, Gaurav and Grohe, Martin},
+  title     = {Weisfeiler and {Leman} go neural: Higher-order graph neural networks},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  volume    = {33},
+  number    = {01},
+  pages     = {4602--4609},
+  year      = {2019},
+  doi       = {10.1609/aaai.v33i01.33014602}
+}
+@inproceedings{chen2020can,
+  author     = {Chen, Zhengdao and Chen, Lei and Villar, Soledad and Bruna, Joan},
+  title      = {Can graph neural networks count substructures?},
+  booktitle  = {Advances in Neural Information Processing Systems},
+  volume     = {33},
+  pages      = {10383--10395},
+  year       = {2020},
+  eprint     = {2002.04025},
+  eprinttype = {arxiv}
+}
+@article{bouritsas2023improving,
+  author  = {Bouritsas, Giorgos and Frasca, Fabrizio and Zafeiriou, Stefanos and Bronstein, Michael M.},
+  title   = {Improving graph neural network expressivity via subgraph isomorphism counting},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {45},
+  number  = {1},
+  pages   = {657--668},
+  year    = {2023},
+  doi     = {10.1109/TPAMI.2022.3154319}
+}
+@inproceedings{li2018deeper,
+  author    = {Li, Qimai and Han, Zhichao and Wu, Xiao-Ming},
+  title     = {Deeper insights into graph convolutional networks for semi-supervised learning},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  volume    = {32},
+  number    = {1},
+  pages     = {3538--3545},
+  year      = {2018},
+  doi       = {10.1609/aaai.v32i1.11604}
+}
+@inproceedings{oono2020graph,
+  author     = {Oono, Kenta and Suzuki, Taiji},
+  title      = {Graph neural networks exponentially lose expressive power for node classification},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2020},
+  eprint     = {1905.10947},
+  eprinttype = {arxiv}
+}
+@misc{rusch2023survey,
+  author     = {Rusch, T. Konstantin and Bronstein, Michael M. and Mishra, Siddhartha},
+  title      = {A survey on oversmoothing in graph neural networks},
+  year       = {2023},
+  eprint     = {2303.10993},
+  eprinttype = {arxiv}
+}
+@inproceedings{alon2021bottleneck,
+  author     = {Alon, Uri and Yahav, Eran},
+  title      = {On the bottleneck of graph neural networks and its practical implications},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2021},
+  eprint     = {2006.05205},
+  eprinttype = {arxiv}
+}
+@inproceedings{topping2022understanding,
+  author     = {Topping, Jake and Di Giovanni, Francesco and Chamberlain, Benjamin Paul and Dong, Xiaowen and Bronstein, Michael M.},
+  title      = {Understanding over-squashing and bottlenecks on graphs via curvature},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2022},
+  eprint     = {2111.14522},
+  eprinttype = {arxiv}
+}
+
+
+% ---------------------------------------------------------------------
+% 7장 집합 이론과 대수적 구조: 군, 환과 체, 준동형·동형
+% ---------------------------------------------------------------------
+@book{dummit2004abstract,
+  author    = {Dummit, David S. and Foote, Richard M.},
+  title     = {Abstract Algebra},
+  edition   = {3},
+  publisher = {Wiley},
+  year      = {2004},
+  isbn      = {9780471433347}
+}
+
+
+% ---------------------------------------------------------------------
+% 8장 위상 공간과 다양체: 위상·거리 공간, 단체 복합체, 호몰로지,
+%      다양체 가설과 내재적 차원
+% ---------------------------------------------------------------------
+@book{munkres2000topology,
+  author    = {Munkres, James R.},
+  title     = {Topology},
+  edition   = {2},
+  publisher = {Prentice Hall},
+  address   = {Upper Saddle River, NJ},
+  year      = {2000},
+  isbn      = {0131816292}
+}
+@book{lee2011introduction,
+  author    = {Lee, John M.},
+  title     = {Introduction to Topological Manifolds},
+  edition   = {2},
+  series    = {Graduate Texts in Mathematics},
+  volume    = {202},
+  publisher = {Springer},
+  address   = {New York},
+  year      = {2011},
+  isbn      = {9781441979391},
+  doi       = {10.1007/978-1-4419-7940-7}
+}
+@book{hatcher2002algebraic,
+  author    = {Hatcher, Allen},
+  title     = {Algebraic Topology},
+  publisher = {Cambridge University Press},
+  address   = {Cambridge},
+  year      = {2002},
+  isbn      = {0521795400}
+}
+@book{munkres1984elements,
+  author    = {Munkres, James R.},
+  title     = {Elements of Algebraic Topology},
+  publisher = {Addison-Wesley},
+  address   = {Menlo Park, CA},
+  year      = {1984},
+  isbn      = {0201045869}
+}
 @book{ito1993encyclopedic,
-	title={Encyclopedic dictionary of mathematics},
-	author={It{\=o}, Kiyosi},
-	volume={1},
-	year={1993},
-	publisher={MIT Press}
+  editor    = {It{\^o}, Kiyosi},
+  title     = {Encyclopedic Dictionary of Mathematics},
+  edition   = {2},
+  volume    = {1},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {1993},
+  isbn      = {0262590204},
+  note      = {Mathematical Society of Japan. English 2nd edition first published 1987}
+}
+@article{tenenbaum2000global,
+  author  = {Tenenbaum, Joshua B. and de Silva, Vin and Langford, John C.},
+  title   = {A global geometric framework for nonlinear dimensionality reduction},
+  journal = {Science},
+  volume  = {290},
+  number  = {5500},
+  pages   = {2319--2323},
+  year    = {2000},
+  doi     = {10.1126/science.290.5500.2319}
+}
+@article{roweis2000nonlinear,
+  author  = {Roweis, Sam T. and Saul, Lawrence K.},
+  title   = {Nonlinear dimensionality reduction by locally linear embedding},
+  journal = {Science},
+  volume  = {290},
+  number  = {5500},
+  pages   = {2323--2326},
+  year    = {2000},
+  doi     = {10.1126/science.290.5500.2323}
+}
+@inproceedings{levina2004maximum,
+  author    = {Levina, Elizaveta and Bickel, Peter J.},
+  title     = {Maximum likelihood estimation of intrinsic dimension},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {17},
+  pages     = {777--784},
+  year      = {2004}
+}
+@article{fefferman2016testing,
+  author  = {Fefferman, Charles and Mitter, Sanjoy and Narayanan, Hariharan},
+  title   = {Testing the manifold hypothesis},
+  journal = {Journal of the American Mathematical Society},
+  volume  = {29},
+  number  = {4},
+  pages   = {983--1049},
+  year    = {2016},
+  doi     = {10.1090/jams/852}
+}
+@article{carlsson2009topology,
+  author  = {Carlsson, Gunnar},
+  title   = {Topology and data},
+  journal = {Bulletin of the American Mathematical Society},
+  volume  = {46},
+  number  = {2},
+  pages   = {255--308},
+  year    = {2009},
+  doi     = {10.1090/S0273-0979-09-01249-X}
+}
+
+
+% ---------------------------------------------------------------------
+% 9장 지속 호몰로지: 필트레이션, 바코드, 안정성, 벡터화
+% ---------------------------------------------------------------------
+@article{edelsbrunner2002topological,
+  author  = {Edelsbrunner, Herbert and Letscher, David and Zomorodian, Afra},
+  title   = {Topological persistence and simplification},
+  journal = {Discrete \& Computational Geometry},
+  volume  = {28},
+  number  = {4},
+  pages   = {511--533},
+  year    = {2002},
+  doi     = {10.1007/s00454-002-2885-2}
+}
+@article{zomorodian2005computing,
+  author  = {Zomorodian, Afra and Carlsson, Gunnar},
+  title   = {Computing persistent homology},
+  journal = {Discrete \& Computational Geometry},
+  volume  = {33},
+  number  = {2},
+  pages   = {249--274},
+  year    = {2005},
+  doi     = {10.1007/s00454-004-1146-y}
+}
+@article{cohensteiner2007stability,
+  author  = {Cohen-Steiner, David and Edelsbrunner, Herbert and Harer, John},
+  title   = {Stability of persistence diagrams},
+  journal = {Discrete \& Computational Geometry},
+  volume  = {37},
+  number  = {1},
+  pages   = {103--120},
+  year    = {2007},
+  doi     = {10.1007/s00454-006-1276-5}
+}
+@article{ghrist2008barcodes,
+  author  = {Ghrist, Robert},
+  title   = {Barcodes: The persistent topology of data},
+  journal = {Bulletin of the American Mathematical Society},
+  volume  = {45},
+  number  = {1},
+  pages   = {61--75},
+  year    = {2008},
+  doi     = {10.1090/S0273-0979-07-01191-3}
+}
+@book{edelsbrunner2010computational,
+  author    = {Edelsbrunner, Herbert and Harer, John L.},
+  title     = {Computational Topology: An Introduction},
+  publisher = {American Mathematical Society},
+  address   = {Providence, RI},
+  year      = {2010},
+  isbn      = {9780821849255},
+  doi       = {10.1090/mbk/069}
+}
+@article{otter2017roadmap,
+  author  = {Otter, Nina and Porter, Mason A. and Tillmann, Ulrike and Grindrod, Peter and Harrington, Heather A.},
+  title   = {A roadmap for the computation of persistent homology},
+  journal = {EPJ Data Science},
+  volume  = {6},
+  number  = {1},
+  pages   = {17},
+  year    = {2017},
+  doi     = {10.1140/epjds/s13688-017-0109-5}
+}
+@article{chazal2021introduction,
+  author  = {Chazal, Fr{\'e}d{\'e}ric and Michel, Bertrand},
+  title   = {An introduction to topological data analysis: Fundamental and practical aspects for data scientists},
+  journal = {Frontiers in Artificial Intelligence},
+  volume  = {4},
+  pages   = {667963},
+  year    = {2021},
+  doi     = {10.3389/frai.2021.667963}
+}
+@article{perea2015sliding,
+  author  = {Perea, Jose A. and Harer, John},
+  title   = {Sliding windows and persistence: An application of topological methods to signal analysis},
+  journal = {Foundations of Computational Mathematics},
+  volume  = {15},
+  number  = {3},
+  pages   = {799--838},
+  year    = {2015},
+  doi     = {10.1007/s10208-014-9206-z}
+}
+@article{bubenik2015statistical,
+  author  = {Bubenik, Peter},
+  title   = {Statistical topological data analysis using persistence landscapes},
+  journal = {Journal of Machine Learning Research},
+  volume  = {16},
+  number  = {3},
+  pages   = {77--102},
+  year    = {2015}
+}
+@article{adams2017persistence,
+  author  = {Adams, Henry and Emerson, Tegan and Kirby, Michael and Neville, Rachel and Peterson, Chris and Shipman, Patrick and Chepushtanova, Sofya and Hanson, Eric and Motta, Francis and Ziegelmeier, Lori},
+  title   = {Persistence images: A stable vector representation of persistent homology},
+  journal = {Journal of Machine Learning Research},
+  volume  = {18},
+  number  = {8},
+  pages   = {1--35},
+  year    = {2017}
+}
+
+
+% ---------------------------------------------------------------------
+% 10장 호지 라플라시안과 위상 신호 처리
+% ---------------------------------------------------------------------
+@article{lim2020hodge,
+  author  = {Lim, Lek-Heng},
+  title   = {Hodge {Laplacians} on graphs},
+  journal = {SIAM Review},
+  volume  = {62},
+  number  = {3},
+  pages   = {685--715},
+  year    = {2020},
+  doi     = {10.1137/18M1223101}
+}
+@article{schaub2020random,
+  author  = {Schaub, Michael T. and Benson, Austin R. and Horn, Paul and Lippner, Gabor and Jadbabaie, Ali},
+  title   = {Random walks on simplicial complexes and the normalized {Hodge} 1-{Laplacian}},
+  journal = {SIAM Review},
+  volume  = {62},
+  number  = {2},
+  pages   = {353--391},
+  year    = {2020},
+  doi     = {10.1137/18M1201019}
+}
+@article{barbarossa2020topological,
+  author  = {Barbarossa, Sergio and Sardellitti, Stefania},
+  title   = {Topological signal processing over simplicial complexes},
+  journal = {IEEE Transactions on Signal Processing},
+  volume  = {68},
+  pages   = {2992--3007},
+  year    = {2020},
+  doi     = {10.1109/TSP.2020.2981920}
+}
+@article{schaub2021signal,
+  author  = {Schaub, Michael T. and Zhu, Yu and Seby, Jean-Baptiste and Roddenberry, T. Mitchell and Segarra, Santiago},
+  title   = {Signal processing on higher-order networks: Livin' on the edge... and beyond},
+  journal = {Signal Processing},
+  volume  = {187},
+  pages   = {108149},
+  year    = {2021},
+  doi     = {10.1016/j.sigpro.2021.108149}
+}
+@article{hansen2019toward,
+  author  = {Hansen, Jakob and Ghrist, Robert},
+  title   = {Toward a spectral theory of cellular sheaves},
+  journal = {Journal of Applied and Computational Topology},
+  volume  = {3},
+  number  = {4},
+  pages   = {315--358},
+  year    = {2019},
+  doi     = {10.1007/s41468-019-00038-7}
+}
+
+
+% ---------------------------------------------------------------------
+% 11장 고차 관계 도메인: 하이퍼그래프, 단체·셀·조합 복합체
+%       (1장의 battiston2020networks, hajij2022topological도 함께 인용)
+% ---------------------------------------------------------------------
+@article{bick2023what,
+  author  = {Bick, Christian and Gross, Elizabeth and Harrington, Heather A. and Schaub, Michael T.},
+  title   = {What are higher-order networks?},
+  journal = {SIAM Review},
+  volume  = {65},
+  number  = {3},
+  pages   = {686--731},
+  year    = {2023},
+  doi     = {10.1137/21M1414024}
+}
+@inproceedings{feng2019hypergraph,
+  author    = {Feng, Yifan and You, Haoxuan and Zhang, Zizhao and Ji, Rongrong and Gao, Yue},
+  title     = {Hypergraph neural networks},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  volume    = {33},
+  number    = {01},
+  pages     = {3558--3565},
+  year      = {2019},
+  doi       = {10.1609/aaai.v33i01.33013558}
+}
+
+
+% ---------------------------------------------------------------------
+% 12장 위상 신경망과 고차 메시지 패싱: SCNN, MPSN, CWN, SAN, 시프 신경망
+% ---------------------------------------------------------------------
+@misc{ebli2020simplicial,
+  author       = {Ebli, Stefania and Defferrard, Micha{\"e}l and Spreemann, Gard},
+  title        = {Simplicial neural networks},
+  howpublished = {NeurIPS 2020 Workshop on Topological Data Analysis and Beyond},
+  year         = {2020},
+  eprint       = {2010.03633},
+  eprinttype   = {arxiv}
+}
+@inproceedings{yang2022simplicial,
+  author    = {Yang, Maosheng and Isufi, Elvin and Leus, Geert},
+  title     = {Simplicial convolutional neural networks},
+  booktitle = {ICASSP 2022 -- 2022 IEEE International Conference on Acoustics, Speech and Signal Processing},
+  pages     = {8847--8851},
+  year      = {2022},
+  doi       = {10.1109/ICASSP43922.2022.9746017}
+}
+@misc{hajij2020cell,
+  author       = {Hajij, Mustafa and Istvan, Kyle and Zamzmi, Ghada},
+  title        = {Cell complex neural networks},
+  howpublished = {NeurIPS 2020 Workshop on Topological Data Analysis and Beyond},
+  year         = {2020},
+  eprint       = {2010.00743},
+  eprinttype   = {arxiv}
+}
+@inproceedings{bodnar2021weisfeiler,
+  author    = {Bodnar, Cristian and Frasca, Fabrizio and Wang, Yuguang and Otter, Nina and Montufar, Guido F. and Li{\`o}, Pietro and Bronstein, Michael},
+  title     = {Weisfeiler and {Lehman} go topological: Message passing simplicial networks},
+  booktitle = {Proceedings of the 38th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {139},
+  pages     = {1026--1037},
+  year      = {2021}
+}
+@inproceedings{bodnar2021cellular,
+  author    = {Bodnar, Cristian and Frasca, Fabrizio and Otter, Nina and Wang, Yuguang and Li{\`o}, Pietro and Montufar, Guido F. and Bronstein, Michael},
+  title     = {Weisfeiler and {Lehman} go cellular: {CW} networks},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {34},
+  pages     = {2625--2640},
+  year      = {2021}
+}
+@inproceedings{roddenberry2021principled,
+  author    = {Roddenberry, T. Mitchell and Glaze, Nicholas and Segarra, Santiago},
+  title     = {Principled simplicial neural networks for trajectory prediction},
+  booktitle = {Proceedings of the 38th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {139},
+  pages     = {9020--9029},
+  year      = {2021}
+}
+@misc{giusti2022simplicial,
+  author     = {Giusti, L. and Battiloro, C. and Di Lorenzo, P. and Sardellitti, S. and Barbarossa, S.},
+  title      = {Simplicial attention neural networks},
+  year       = {2022},
+  eprint     = {2203.07485},
+  eprinttype = {arxiv}
+}
+@inproceedings{bodnar2022neural,
+  author    = {Bodnar, Cristian and Di Giovanni, Francesco and Chamberlain, Benjamin and Li{\`o}, Pietro and Bronstein, Michael},
+  title     = {Neural sheaf diffusion: A topological perspective on heterophily and oversmoothing in {GNNs}},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {35},
+  pages     = {18527--18541},
+  year      = {2022}
+}
+@misc{papillon2023architectures,
+  author     = {Papillon, Mathilde and Sanborn, Sophia and Hajij, Mustafa and Miolane, Nina},
+  title      = {Architectures of topological deep learning: A survey of message-passing topological neural networks},
+  year       = {2023},
+  eprint     = {2304.10031},
+  eprinttype = {arxiv}
+}
+
+
+% ---------------------------------------------------------------------
+% 13장 표현력과 대칭성
+%       (6장의 xu2019powerful·morris2019weisfeiler, 12장의 bodnar2021weisfeiler·
+%        bodnar2021cellular도 함께 인용)
+% ---------------------------------------------------------------------
+@inproceedings{jogl2023expressivity,
+  author    = {Jogl, Fabian and Thiessen, Maximilian and G{\"a}rtner, Thomas},
+  title     = {Expressivity-preserving {GNN} simulation},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  pages     = {74544--74581},
+  year      = {2023}
+}
+
+
+% ---------------------------------------------------------------------
+% 14장 지속 호몰로지와 딥러닝: 위상 서명, PersLay, TOGL, 위상 손실
+% ---------------------------------------------------------------------
+@inproceedings{hofer2017deep,
+  author    = {Hofer, Christoph and Kwitt, Roland and Niethammer, Marc and Uhl, Andreas},
+  title     = {Deep learning with topological signatures},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  pages     = {1634--1644},
+  year      = {2017}
+}
+@inproceedings{carriere2020perslay,
+  author    = {Carri{\`e}re, Mathieu and Chazal, Fr{\'e}d{\'e}ric and Ike, Yuichi and Lacombe, Th{\'e}o and Royer, Martin and Umeda, Yuhei},
+  title     = {{PersLay}: A neural network layer for persistence diagrams and new graph topological signatures},
+  booktitle = {Proceedings of the Twenty Third International Conference on Artificial Intelligence and Statistics},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {108},
+  pages     = {2786--2796},
+  year      = {2020}
+}
+@inproceedings{moor2020topological,
+  author    = {Moor, Michael and Horn, Max and Rieck, Bastian and Borgwardt, Karsten},
+  title     = {Topological autoencoders},
+  booktitle = {Proceedings of the 37th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {119},
+  pages     = {7045--7054},
+  year      = {2020}
+}
+@inproceedings{hofer2020graph,
+  author    = {Hofer, Christoph and Graf, Florian and Rieck, Bastian and Niethammer, Marc and Kwitt, Roland},
+  title     = {Graph filtration learning},
+  booktitle = {Proceedings of the 37th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {119},
+  pages     = {4314--4323},
+  year      = {2020}
+}
+@inproceedings{horn2022topological,
+  author     = {Horn, Max and De Brouwer, Edward and Moor, Michael and Moreau, Yves and Rieck, Bastian and Borgwardt, Karsten},
+  title      = {Topological graph neural networks},
+  booktitle  = {International Conference on Learning Representations},
+  year       = {2022},
+  eprint     = {2102.07835},
+  eprinttype = {arxiv}
+}
+@article{hensel2021survey,
+  author  = {Hensel, Felix and Moor, Michael and Rieck, Bastian},
+  title   = {A survey of topological machine learning methods},
+  journal = {Frontiers in Artificial Intelligence},
+  volume  = {4},
+  pages   = {681108},
+  year    = {2021},
+  doi     = {10.3389/frai.2021.681108}
+}
+
+
+% ---------------------------------------------------------------------
+% 15장 응용: 분자·형상에서 뇌 신호까지
+%       (1장의 jumper2021highly도 함께 인용. 투고 중인 EEG 사례 논문은 넣지 않음)
+% ---------------------------------------------------------------------
+@inproceedings{singh2007topological,
+  author    = {Singh, Gurjeet and M{\'e}moli, Facundo and Carlsson, Gunnar},
+  title     = {Topological methods for the analysis of high dimensional data sets and {3D} object recognition},
+  booktitle = {Eurographics Symposium on Point-Based Graphics},
+  pages     = {91--100},
+  year      = {2007},
+  doi       = {10.2312/SPBG/SPBG07/091-100}
+}
+@article{nicolau2011topology,
+  author  = {Nicolau, Monica and Levine, Arnold J. and Carlsson, Gunnar},
+  title   = {Topology based data analysis identifies a subgroup of breast cancers with a unique mutational profile and excellent survival},
+  journal = {Proceedings of the National Academy of Sciences},
+  volume  = {108},
+  number  = {17},
+  pages   = {7265--7270},
+  year    = {2011},
+  doi     = {10.1073/pnas.1102826108}
+}
+@article{cang2017topologynet,
+  author  = {Cang, Zixuan and Wei, Guo-Wei},
+  title   = {{TopologyNet}: Topology based deep convolutional and multi-task neural networks for biomolecular property predictions},
+  journal = {PLOS Computational Biology},
+  volume  = {13},
+  number  = {7},
+  pages   = {e1005690},
+  year    = {2017},
+  doi     = {10.1371/journal.pcbi.1005690}
+}
+@article{lee2012persistent,
+  author  = {Lee, Hyekyoung and Kang, Hyejin and Chung, Moo K. and Kim, Bung-Nyun and Lee, Dong Soo},
+  title   = {Persistent brain network homology from the perspective of dendrogram},
+  journal = {IEEE Transactions on Medical Imaging},
+  volume  = {31},
+  number  = {12},
+  pages   = {2267--2277},
+  year    = {2012},
+  doi     = {10.1109/TMI.2012.2219590}
+}
+@article{petri2014homological,
+  author  = {Petri, G. and Expert, P. and Turkheimer, F. and Carhart-Harris, R. and Nutt, D. and Hellyer, P. J. and Vaccarino, F.},
+  title   = {Homological scaffolds of brain functional networks},
+  journal = {Journal of the Royal Society Interface},
+  volume  = {11},
+  number  = {101},
+  pages   = {20140873},
+  year    = {2014},
+  doi     = {10.1098/rsif.2014.0873}
+}
+@article{giusti2015clique,
+  author  = {Giusti, Chad and Pastalkova, Eva and Curto, Carina and Itskov, Vladimir},
+  title   = {Clique topology reveals intrinsic geometric structure in neural correlations},
+  journal = {Proceedings of the National Academy of Sciences},
+  volume  = {112},
+  number  = {44},
+  pages   = {13455--13460},
+  year    = {2015},
+  doi     = {10.1073/pnas.1506407112}
+}
+@article{sizemore2018cliques,
+  author  = {Sizemore, Ann E. and Giusti, Chad and Kahn, Ari and Vettel, Jean M. and Betzel, Richard F. and Bassett, Danielle S.},
+  title   = {Cliques and cavities in the human connectome},
+  journal = {Journal of Computational Neuroscience},
+  volume  = {44},
+  number  = {1},
+  pages   = {115--145},
+  year    = {2018},
+  doi     = {10.1007/s10827-017-0672-6}
+}
+
+
+% ---------------------------------------------------------------------
+% 16장 소프트웨어·벤치마크·열린 문제
+%       (1장의 papamarkou2024position도 함께 인용)
+% ---------------------------------------------------------------------
+@article{hajij2024topox,
+  author  = {Hajij, Mustafa and Papillon, Mathilde and Frantzen, Florian and Agerberg, Jens and AlJabea, Ibrahem and Ballester, Rub{\'e}n and Battiloro, Claudio and Bern{\'a}rdez, Guillermo and Birdal, Tolga and Brent, Aiden and Chin, Peter and Escalera, Sergio and Fiorellino, Simone and Gardaa, Odin Hoff and Gopalakrishnan, Gurusankar and Govil, Devendra and Hoppe, Josef and Karri, Maneel Reddy and Khouja, Jude and Lecha, Manuel and Livesay, Neal and Mei{\ss}ner, Jan and Mukherjee, Soham and Nikitin, Alexander and Papamarkou, Theodore and Pr{\'i}lepok, Jaro and Natesan Ramamurthy, Karthikeyan and Rosen, Paul and Guzm{\'a}n-S{\'a}enz, Aldo and Salatiello, Alessandro and Samaga, Shreyas N. and Scardapane, Simone and Schaub, Michael T. and Scofano, Luca and Spinelli, Indro and Telyatnikov, Lev and Truong, Quang and Walters, Robin and Yang, Maosheng and Zaghen, Olga and Zamzmi, Ghada and Zia, Ali and Miolane, Nina},
+  title   = {{TopoX}: A suite of {Python} packages for machine learning on topological domains},
+  journal = {Journal of Machine Learning Research},
+  volume  = {25},
+  number  = {374},
+  pages   = {1--8},
+  year    = {2024}
+}
+@misc{telyatnikov2024topobench,
+  author     = {Telyatnikov, Lev and Bernardez, Guillermo and Montagna, Marco and Hajij, Mustafa and Carrasco, Martin and Vasylenko, Pavlo and Papillon, Mathilde and Zamzmi, Ghada and Schaub, Michael T. and Verhellen, Jonas and Snopov, Pavel and Miquel-Oliver, Bertran and Gil-Sorribes, Manel and Molina, Alexis and Guallar, Victor and Long, Theodore and Suk, Julian and Rygiel, Patryk and Nikitin, Alexander and Escalona, Giordan and Banf, Michael and Filipiak, Dominik and Schattauer, Max and Imasheva, Liliya and Martinez, Alvaro and Fritze, Halley and Masden, Marissa and S{\'a}nchez, Valentina and Lecha, Manuel and Cavallo, Andrea and Battiloro, Claudio and Piekenbrock, Matt and Tec, Mauricio and Dasoulas, George and Miolane, Nina and Scardapane, Simone and Papamarkou, Theodore},
+  title      = {{TopoBench}: A framework for benchmarking topological deep learning},
+  year       = {2024},
+  eprint     = {2406.06642},
+  eprinttype = {arxiv}
+}
+@inproceedings{maria2014gudhi,
+  author    = {Maria, Cl{\'e}ment and Boissonnat, Jean-Daniel and Glisse, Marc and Yvinec, Mariette},
+  title     = {The {Gudhi} library: Simplicial complexes and persistent homology},
+  booktitle = {Mathematical Software -- ICMS 2014},
+  series    = {Lecture Notes in Computer Science},
+  publisher = {Springer},
+  address   = {Berlin, Heidelberg},
+  pages     = {167--174},
+  year      = {2014},
+  doi       = {10.1007/978-3-662-44199-2_28}
+}
+@article{tauzin2021giotto,
+  author  = {Tauzin, Guillaume and Lupo, Umberto and Tunstall, Lewis and Burella P{\'e}rez, Julian and Caorsi, Matteo and Medina-Mardones, Anibal M. and Dassatti, Alberto and Hess, Kathryn},
+  title   = {giotto-tda: A topological data analysis toolkit for machine learning and data exploration},
+  journal = {Journal of Machine Learning Research},
+  volume  = {22},
+  number  = {39},
+  pages   = {1--6},
+  year    = {2021}
+}
+@misc{fey2019fast,
+  author     = {Fey, Matthias and Lenssen, Jan Eric},
+  title      = {Fast graph representation learning with {PyTorch Geometric}},
+  year       = {2019},
+  eprint     = {1903.02428},
+  eprinttype = {arxiv}
 }
